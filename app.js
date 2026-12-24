@@ -358,19 +358,20 @@ function render() {
   cx.fillStyle = pal.shallow; cx.fillRect(0, 0, W, H);
   rings(geo.d200); cx.fillStyle = pal.shelf; cx.fill('evenodd'); cx.strokeStyle = pal.line; cx.lineWidth = 1; cx.stroke();
   rings(geo.d1000); cx.fillStyle = pal.deep; cx.fill('evenodd'); cx.stroke();
-  if (layer && onlyTrip) drawLayer();
+  if (layer) drawLayer();
   const x0 = cam.x - W / 2 / cam.s, x1 = cam.x + W / 2 / cam.s, y0 = iy(cam.y - H / 2 / cam.s), y1 = iy(cam.y + H / 2 / cam.s);
   const step = [5, 2, 1, .5, .25, 1 / 6, 1 / 12, 1 / 60, 1 / 120].find(s => s * cam.s < 170) || 1 / 120; cx.globalAlpha = .55; cx.beginPath();
   for (let v = Math.ceil(x0 / step) * step; v < x1; v += step) { cx.moveTo(X(v), 0); cx.lineTo(X(v), H); } for (let v = Math.ceil(y0 / step) * step; v < y1; v += step) { cx.moveTo(0, Y(v)); cx.lineTo(W, Y(v)); } cx.stroke(); cx.globalAlpha = 1;
   rings(geo.land); cx.fillStyle = pal.land; cx.fill('evenodd'); cx.strokeStyle = pal.coast; cx.lineWidth = 1; cx.stroke();
-  if (layer && onlyTrip) $('key').innerHTML = layKey(); else if (mode === 'heat') heat(); else rate(); /* a layer replaces the fish shading, and the fish show as dots */
+  if (layer) $('key').innerHTML = layKey(); else if (mode === 'heat') heat(); else rate(); /* a layer replaces the fish shading, and the fish show as dots */
   if (onlyTrip) { const t = items.get(onlyTrip); if (t && t.track) { cx.beginPath(); t.track.forEach((p, i) => i ? cx.lineTo(X(p[2]), Y(p[1])) : cx.moveTo(X(p[2]), Y(p[1]))); cx.strokeStyle = pal.ink; cx.lineWidth = 1.5; cx.setLineDash([5, 4]); cx.stroke(); cx.setLineDash([]); } }
   for (const e of unapproved()) { if (e.lat == null) continue; cx.beginPath(); cx.arc(X(e.lon), Y(e.lat), 8, 0, 7); cx.setLineDash([3, 3]); cx.strokeStyle = pal.ink; cx.lineWidth = 2; cx.stroke(); cx.setLineDash([]); }
-  if (cam.s > 260 || onlyTrip) for (const e of shown) { const x = X(e.lon), y = Y(e.lat); if (x < -9 || y < -9 || x > W + 9 || y > H + 9) continue; cx.beginPath(); cx.arc(x, y, 5, 0, 7); cx.lineWidth = 2; cx.fillStyle = e.count > 0 ? pal.ink : pal.bg; cx.fill(); cx.strokeStyle = e.count > 0 ? pal.bg : pal.ink; cx.stroke(); }
-  cx.font = '13px B612,Verdana,sans-serif'; cx.lineJoin = 'round'; const boxes = [[W - 64, 0, 64, 160], [0, 0, onlyTrip ? 300 : 220, onlyTrip ? 104 : 60], [0, H - 44, 250, 44]];
+  if (cam.s > 260 || onlyTrip || layer) for (const e of shown) { const x = X(e.lon), y = Y(e.lat); if (x < -9 || y < -9 || x > W + 9 || y > H + 9) continue; cx.beginPath(); cx.arc(x, y, 5, 0, 7); cx.lineWidth = 2; cx.fillStyle = e.count > 0 ? pal.ink : pal.bg; cx.fill(); cx.strokeStyle = e.count > 0 ? pal.bg : pal.ink; cx.stroke(); }
+  cx.font = '13px B612,Verdana,sans-serif'; cx.lineJoin = 'round'; const boxes = [[W - 64, 0, 64, 160], [0, 0, 310, 104], [0, H - 44, 250, 44]];
   const label = (n, la, lo, right, dot) => { const x = X(lo), y = Y(la), w = cx.measureText(n).width, bx = right ? x - w - 8 : x + 8; if (x < 0 || x > W || y < 0 || y > H || boxes.some(b => bx < b[0] + b[2] && bx + w > b[0] && y - 9 < b[1] + b[3] && y + 9 > b[1])) return; if (bx < 2 || bx + w > W - 2) return; boxes.push([bx, y - 9, w, 18]); cx.lineWidth = 3; cx.strokeStyle = pal.bg; cx.fillStyle = pal.ink; if (dot) { cx.beginPath(); cx.arc(x, y, 2.5, 0, 7); cx.fill(); } cx.strokeText(n, bx, y + 4); cx.fillText(n, bx, y + 4); };
   if (cam.s > 90) for (const s of spots()) label(s.name, s.lat, s.lon, false, 1); if (cam.s > 35) NAMES.forEach(n => label(...n));
   if (picked) { cx.beginPath(); cx.arc(X(picked.lon), Y(picked.lat), 26, 0, 7); cx.strokeStyle = pal.ink; cx.lineWidth = 2.5; cx.stroke(); }
+  if (layer && !onlyTrip) fcWatch();
 }
 function heat() {
   $('key').innerHTML = shown.length ? 'Fewer<i></i>More fish' : 'No fish match these filters'; if (!shown.length) return;
@@ -397,7 +398,7 @@ function drawMap() {
   $('f-mode').innerHTML = opt([['', 'All kinds'], ...Object.entries(L.MODES)], f.mode); $('f-dir').innerHTML = opt([['', 'Any direction'], ...['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'].map(d => [d, d])], f.dir); $('f-tide').innerHTML = opt([['', 'Any tide'], ...Object.entries(L.TIDES)], f.tide); $('f-result').value = f.result;
   $('monthRow').innerHTML = MON.map((m, i) => `<button type="button" data-mo="${i}" aria-label="${m}" aria-pressed="${f.months.includes(i)}">${m[0]}</button>`).join('');
   document.querySelectorAll('#modeSw button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === mode));
-  $('laySw').hidden = !onlyTrip; $('laySw').innerHTML = Object.entries(LAYERS).map(([k, n]) => `<button type="button" data-l="${k}" aria-pressed="${layer === k}">${n}</button>`).join('');
+  $('fcBar').hidden = !layer || !!onlyTrip; $('chart').classList.toggle('fc', !!layer && !onlyTrip); $('laySw').innerHTML = Object.entries(LAYERS).map(([k, n]) => `<button type="button" data-l="${k}" aria-pressed="${layer === k}">${n}</button>`).join('');
   sel = select(); shown = sel.fish;
   const n = shown.reduce((a, e) => a + L.weight(e, f), 0), landed = shown.reduce((a, e) => a + (e.count || 0), 0), tr = new Set(shown.map(e => e.tripId)).size, hrs = sel.st.reduce((a, s) => a + s.hours, 0), one = onlyTrip && items.get(onlyTrip);
   $('mapTitle').textContent = n ? `${n} ${f.species ? f.species.toLowerCase() : 'fish'}${f.result ? ' ' + f.result : ''} ${one ? 'on ' + tname(one) : 'on ' + plural(tr, 'trip')}` : es.length ? 'No fish match' : 'No approved fish yet';
@@ -416,13 +417,13 @@ function drawMap() {
 }
 function drawHits() {
   if (!picked) { $('hits').innerHTML = ''; return; }
-  const lv = layer && lay && lay.g ? L.gridAt(lay.g, picked.lat, picked.lon) : null, lt = lv == null ? '' : layer === 'temp' ? 'Water temp there that day: ' + lv.toFixed(1) + '°F' : layer === 'cur' ? 'Current there: ' + Math.hypot(lv[0], lv[1]).toFixed(1) + ' kt toward ' + L.compass(Math.atan2(lv[0], lv[1]) * 180 / Math.PI) : 'Wind there: ' + Math.round(Math.hypot(lv[0], lv[1])) + ' kt from ' + L.compass(Math.atan2(-lv[0], -lv[1]) * 180 / Math.PI);
+  const lv = layer && lay && lay.g ? L.gridAt(lay.g, picked.lat, picked.lon) : null, lt = lv == null ? '' : layer === 'temp' ? 'Water temp there: ' + lv.toFixed(1) + '°F' : layer === 'cur' ? 'Current there: ' + Math.hypot(lv[0], lv[1]).toFixed(1) + ' kt toward ' + L.compass(Math.atan2(lv[0], lv[1]) * 180 / Math.PI) : (layer === 'wind' ? 'Wind there: ' + Math.round(Math.hypot(lv[0], lv[1])) + ' kt' : 'Waves there: ' + Math.hypot(lv[0], lv[1]).toFixed(1) + ' ft') + ' from ' + L.compass(Math.atan2(-lv[0], -lv[1]) * 180 / Math.PI);
   const r = 26 / cam.s * 60 * Math.cos(picked.lat * Math.PI / 180), h = shown.filter(e => L.nm(picked.lat, picked.lon, e.lat, e.lon) <= r).sort((a, b) => b.t - a.t);
   $('hits').innerHTML = `<h2>${h.length ? plural(h.length, 'catch', 'catches') + ' within ' + (r < 1 ? r.toFixed(1) : Math.round(r)) + ' miles of that point' : 'No catches right there'}</h2><p>${L.ddm(picked.lat, 1)}, ${L.ddm(picked.lon, 0)}${lt ? '<br>' + lt : ''}</p>` + h.slice(0, 40).map(e => { const c = e.cond || {}, w = L.temp(e); return row(e).replace(/<time>.*?<\/time>/, `<time>${day(e.t)}</time>`).replace(/<\/span><\/button>$/, `<q>${esc([w != null ? 'water ' + w + '°F' : '', c.wind != null ? 'wind ' + c.wind + ' kt ' + L.compass(c.windDir) : '', c.wave != null ? 'seas ' + c.wave + ' ft' : '', L.tideText(c.tide)].filter(Boolean).join(', '))}</q></span></button>`); }).join('') + (h.length > 40 ? `<p>Zoom in to see the other ${h.length - 40}.</p>` : '');
 }
-/* ---------- ocean layers under one trip: that day's water temp, current and wind ---------- */
+/* ---------- ocean layers: water temp, current, wind and waves. Under one trip they show that day; otherwise the forecast (further down) ---------- */
 /* NOAA's servers do not let a web page read them, so those requests go to /erddap on this site and Netlify passes them on (the _redirects file). */
-const LAYERS = {temp: 'Water temp', cur: 'Current', wind: 'Wind'}, layCache = new Map();
+const LAYERS = {temp: 'Water temp', cur: 'Current', wind: 'Wind', wave: 'Waves'}, layCache = new Map();
 let layer = '', lay = null;
 const jget = u => fetch(u).then(r => r.ok ? r.json() : Promise.reject(r.status));
 const erd = (id, vars, time, a, st) => jget('erddap/griddap/' + id + '.json?' + encodeURIComponent(vars.map(v => `${v}[(${time})][(${a.la0}):${st}:(${a.la1})][(${a.lo0}):${st}:(${a.lo1})]`).join(','))).then(j => L.grid(j.table) || Promise.reject(0));
@@ -434,40 +435,82 @@ function area(t) { /* the water around a trip, and the middle of its day */
   const box = v => { const a = Math.min(...v), b = Math.max(...v), h = Math.min(3, Math.max(1, (b - a) / 2 + .5)); return [+((a + b) / 2 - h).toFixed(2), +((a + b) / 2 + h).toFixed(2)]; }, [la0, la1] = box(p.map(x => x[0])), [lo0, lo1] = box(p.map(x => x[1])), ts = es.map(e => e.t).sort((x, y) => x - y);
   return {la0, la1, lo0, lo1, t: ts.length ? ts[ts.length >> 1] : (t.start + (t.end || t.start)) / 2};
 }
-async function meteo(a, sea) { /* wind or current from the weather service, on an 11 by 11 grid for one hour */
-  const n = 11, la = [], lo = [], h = new Date(a.t).toISOString().slice(0, 13) + ':00';
+const MODEL = { /* what to ask the weather service for. k turns speed and direction into arrows: minus where the direction given is where it comes from */
+  temp: {sea: 1, q: 'sea_surface_temperature', src: 'Ocean model'},
+  cur: {sea: 1, q: 'ocean_current_velocity,ocean_current_direction', k: 1 / 1.852, src: 'Ocean model'},
+  wind: {sea: 0, q: 'wind_speed_10m,wind_direction_10m&wind_speed_unit=kn', k: -1, src: 'Weather model'},
+  wave: {sea: 1, q: 'wave_height,wave_direction', k: -3.28084, src: 'Wave model'}
+};
+/* One request for an n by n grid over the box. when: one past hour like 2026-12-19T15:00, or nothing for now and the next 7 days. Gives the hours and a way to build the grid for any of them. */
+async function meteo(a, kind, n, when) {
+  const M = MODEL[kind], la = [], lo = [];
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { la.push((a.la0 + (a.la1 - a.la0) * i / (n - 1)).toFixed(3)); lo.push((a.lo0 + (a.lo1 - a.lo0) * j / (n - 1)).toFixed(3)); }
-  const r = await jget((sea ? 'https://marine-api.open-meteo.com/v1/marine?' : Date.now() - a.t > 80 * 864e5 ? 'https://archive-api.open-meteo.com/v1/archive?' : 'https://api.open-meteo.com/v1/forecast?') + `latitude=${la}&longitude=${lo}&timezone=GMT&start_hour=${h}&end_hour=${h}&hourly=` + (sea ? 'ocean_current_velocity,ocean_current_direction' : 'wind_speed_10m,wind_direction_10m&wind_speed_unit=kn'));
-  const g = {la0: a.la0, lo0: a.lo0, dla: (a.la1 - a.la0) / (n - 1), dlo: (a.lo1 - a.lo0) / (n - 1), n, m: n, t: Date.parse(h + 'Z'), a: new Float32Array(n * n).fill(NaN), b: new Float32Array(n * n).fill(NaN)};
-  r.forEach((x, i) => { const s = x.hourly[sea ? 'ocean_current_velocity' : 'wind_speed_10m'][0], d = x.hourly[sea ? 'ocean_current_direction' : 'wind_direction_10m'][0]; if (s == null || d == null) return; const v = sea ? s / 1.852 : -s, q = d * Math.PI / 180; g.a[i] = v * Math.sin(q); g.b[i] = v * Math.cos(q); }); /* current is given as going to, wind as coming from */
-  return filled(g) ? g : Promise.reject(0);
+  const r = await jget((M.sea ? 'https://marine-api.open-meteo.com/v1/marine?' : when && Date.now() - a.t > 80 * 864e5 ? 'https://archive-api.open-meteo.com/v1/archive?' : 'https://api.open-meteo.com/v1/forecast?') + `latitude=${la}&longitude=${lo}&timeformat=unixtime&timezone=GMT&${when ? 'start_hour=' + when + '&end_hour=' + when : 'forecast_days=8'}&hourly=` + M.q);
+  const [ka, kb] = M.q.split('&')[0].split(','), T = r[0].hourly.time.map(x => x * 1000);
+  const frame = i => { const g = {la0: a.la0, lo0: a.lo0, dla: (a.la1 - a.la0) / (n - 1), dlo: (a.lo1 - a.lo0) / (n - 1), n, m: n, t: T[i], a: new Float32Array(n * n).fill(NaN), b: kb ? new Float32Array(n * n).fill(NaN) : null};
+    r.forEach((x, p) => { const s = x.hourly[ka][i]; if (s == null) return; if (!kb) { g.a[p] = s * 1.8 + 32; return; } const d = x.hourly[kb][i]; if (d == null) return; const q = d * Math.PI / 180; g.a[p] = M.k * s * Math.sin(q); g.b[p] = M.k * s * Math.cos(q); }); return g; };
+  return {T, frame};
 }
-const LOAD = { /* each gives {g: grid, src, hour: timed to the hour, not the day}. Arrows are knots east and north. */
+const range = gs => { let lo = Infinity, hi = -Infinity; for (const g of gs) for (let i = 0; i < g.a.length; i++) { const v = g.b ? Math.hypot(g.a[i], g.b[i]) : g.a[i]; if (v === v) { if (v < lo) lo = v; if (v > hi) hi = v; } } return [lo, hi]; };
+const one = async (a, kind) => { const g = (await meteo(a, kind, 11, new Date(a.t).toISOString().slice(0, 13) + ':00')).frame(0); return filled(g) ? {g, src: MODEL[kind].src, hour: 1} : Promise.reject(0); };
+const LOAD = { /* for a past trip. Each gives {g: grid, src, hour: timed to the hour, not the day}. Arrows are east and north parts, in knots or feet. */
   async temp(a) { const g = await near('jplMURSST41', ['analysed_sst'], a, Math.max(1, Math.ceil((a.la1 - a.la0) / 2.2)), 3 * 864e5); g.a = g.a.map(v => v * 1.8 + 32); return {g, src: 'Satellite'}; },
   async cur(a) { /* shore radar measures the real water, but only close to the coast and for recent months. It is used when it covers a good part of the trip's water; otherwise the ocean model, then satellite. */
     try { const g = await near('ucsdHfrE2', ['water_u', 'water_v'], a, Math.max(1, Math.ceil((a.la1 - a.la0) / 2)), 72e5); if (filled(g) > g.n * g.m * .35) return {g: times(g, 1.94384), src: 'Shore radar', hour: 1}; } catch (_) {}
-    try { return {g: await meteo(a, 1), src: 'Ocean model', hour: 1}; } catch (_) {}
+    try { return await one(a, 'cur'); } catch (_) {}
     return {g: times(await near('nesdisSSH1day', ['ugos', 'vgos'], a, 1, 3 * 864e5), 1.94384), src: 'Satellite'};
   },
-  async wind(a) { return {g: await meteo(a), src: 'Weather model', hour: 1}; }
+  wind: a => one(a, 'wind'), wave: a => one(a, 'wave')
 };
 async function setLayer(k) {
-  layer = layer === k ? '' : k; lay = null; const t = items.get(onlyTrip), key = onlyTrip + '|' + layer;
+  layer = layer === k ? '' : k; lay = null; fc = null; fstep = 0; const t = items.get(onlyTrip), key = onlyTrip + '|' + layer;
   if (layer && t) {
     if (!layCache.has(key)) {
       lay = {wait: 1}; drawMap(); let r = null; const a = area(t);
-      try { if (a && !PREVIEW) { r = await LOAD[layer](a); r.at = a.t; const v = r.g.b ? r.g.a.map((u, i) => Math.hypot(u, r.g.b[i])) : r.g.a; r.lo = v.reduce((m, x) => x < m ? x : m, Infinity); r.hi = v.reduce((m, x) => x > m ? x : m, -Infinity); layCache.set(key, r); } } catch (_) { r = null; }
+      try { if (a && !PREVIEW) { r = await LOAD[layer](a); r.at = a.t; [r.lo, r.hi] = range([r.g]); layCache.set(key, r); } } catch (_) { r = null; }
       if (onlyTrip + '|' + layer !== key) return; lay = r || {fail: 1};
     } else lay = layCache.get(key);
-  }
+  } else if (layer) { lay = {wait: 1}; drawMap(); return loadFc(); }
   drawMap();
 }
+
+/* ---------- forecast: the same layers from now to 7 days out, over whatever water is on screen ---------- */
+/* Shown when no single trip is picked. One request covers every hour, so sliding through time needs no more service. */
+let fc = null, fstep = 0, fcTimer = 0;
+const viewBox = pad => { const w = W / cam.s * pad / 2, h = H / cam.s * pad / 2, r = v => +v.toFixed(2); return {la0: r(Math.max(-75, iy(cam.y - h))), la1: r(Math.min(75, iy(cam.y + h))), lo0: r(cam.x - w), lo1: r(cam.x + w)}; };
+async function loadFc() {
+  if (!layer || onlyTrip || !cam || !W) return;
+  const a = viewBox(1.5), key = layer + '|' + [a.la0, a.la1, a.lo0, a.lo1]; if (fc && fc.key === key) return;
+  const old = fc, mine = fc = {key, a, lays: []}; if (!(lay && lay.g)) lay = {wait: 1}; paint();
+  try {
+    /* water temp also gets the newest real satellite picture, as the "Now" step */
+    const [f, sat] = await Promise.all([meteo(a, layer, layer === 'temp' ? 16 : 12).catch(() => null), layer === 'temp' && a.la1 - a.la0 < 25 ? erd('jplMURSST41', ['analysed_sst'], 'last', a, Math.max(1, Math.ceil((a.la1 - a.la0) / 2.6))).catch(() => null) : null]);
+    if (fc !== mine) return;
+    const gs = []; if (f) for (let i = Math.max(0, f.T.findLastIndex(t => t <= Date.now())); i < f.T.length; i += 3) gs.push(f.frame(i));
+    if (gs.some(filled)) { const [lo, hi] = range(gs); mine.lays = gs.map(g => ({g, src: MODEL[layer].src + ' forecast', hour: 1, lo, hi})); } /* one scale for every hour, so colors and arrow lengths compare as you slide */
+    if (sat) { sat.a = sat.a.map(v => v * 1.8 + 32); const [l, h] = range([sat]); mine.sat = {g: sat, src: 'Latest satellite picture', lo: l, hi: h}; }
+    if (!mine.lays.length) { if (!mine.sat) throw 0; mine.lays = [mine.sat]; toast('The forecast did not load. This is the latest satellite picture only.'); }
+  } catch (_) {
+    if (fc !== mine) return;
+    /* the weather service allows only so many grid points a minute: keep the last good picture and wait before asking again */
+    if (old && old.lays.length && old.key.startsWith(layer + '|')) { fc = old; fc.hold = Date.now() + 6e4; toast('The weather service is busy. Showing the last picture for now.'); } else mine.fail = 1;
+  }
+  showFc();
+}
+function showFc() {
+  if (!fc || !layer || onlyTrip) return; const n = fc.lays.length; fstep = Math.min(fstep, Math.max(0, n - 1));
+  lay = fc.fail || !n ? {fail: 1} : fstep === 0 && fc.sat ? fc.sat : fc.lays[fstep];
+  const s = $('fcT'); s.max = Math.max(1, n - 1); s.value = fstep; $('fcL').textContent = !lay.g ? '' : fstep === 0 ? 'Now' : new Date(lay.g.t).toLocaleString([], {weekday: 'short', hour: 'numeric'});
+  drawHits(); paint();
+}
+/* after a pan or zoom: fetch again only if the screen left the water already fetched, or zoomed in far enough to want finer detail */
+function fcWatch() { const v = viewBox(1), a = fc && fc.a; if (fc && fc.hold > Date.now()) return; if (a && v.la0 >= a.la0 && v.la1 <= a.la1 && v.lo0 >= a.lo0 && v.lo1 <= a.lo1 && v.lo1 - v.lo0 > (a.lo1 - a.lo0) / 4) return; clearTimeout(fcTimer); fcTimer = setTimeout(loadFc, 700); }
 const utcDay = t => new Date(t).toLocaleDateString([], {month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC'});
 function layKey() {
-  const n = LAYERS[layer].toLowerCase(); if (!lay || lay.wait) return 'Getting the ' + n + ' for that day';
-  if (lay.fail) return PREVIEW ? 'Layers work in the installed app, not in this preview' : navigator.onLine ? 'No ' + n + ' picture could be loaded for that day' : 'Layers need service';
-  const g = lay.g, when = lay.src + ', ' + (lay.hour ? clock(g.t) + ' ' + day(g.t) : utcDay(g.t)) + (Math.abs(g.t - lay.at) > 129600000 ? ', the nearest day with data' : '');
-  return layer === 'temp' ? `${lay.lo.toFixed(1)}°F<i class="t"></i>${lay.hi.toFixed(1)}°F. ${when}` : `Arrows show where the ${layer === 'cur' ? 'water is going' : 'wind is blowing to'}, up to ${lay.hi < 10 ? lay.hi.toFixed(1) : Math.round(lay.hi)} kt. ${when}`;
+  const n = LAYERS[layer].toLowerCase(); if (!lay || lay.wait) return 'Getting the ' + n;
+  if (lay.fail) return PREVIEW ? 'Layers work in the installed app, not in this preview' : navigator.onLine ? 'No ' + n + ' picture could be loaded' + (onlyTrip ? ' for that day' : '. Try again in a minute') : 'Layers need service';
+  const g = lay.g, when = lay.src + ', ' + (lay.hour ? clock(g.t) + ' ' + day(g.t) : utcDay(g.t)) + (lay.at && Math.abs(g.t - lay.at) > 129600000 ? ', the nearest day with data' : '');
+  return layer === 'temp' ? `${lay.lo.toFixed(1)}°F<i class="t"></i>${lay.hi.toFixed(1)}°F. ${when}` : `Arrows show where the ${layer === 'cur' ? 'water is going' : layer === 'wind' ? 'wind is blowing to' : 'waves are heading'}, up to ${lay.hi < 10 ? lay.hi.toFixed(1) : Math.round(lay.hi)} ${layer === 'wave' ? 'ft' : 'kt'}. ${when}`;
 }
 function drawLayer() {
   const d = lay && lay.g; if (!d) return;
@@ -520,9 +563,10 @@ async function syncSat() {
 }
 $('modeSw').addEventListener('click', e => { if (e.target.dataset.m) { mode = e.target.dataset.m; drawMap(); } });
 $('laySw').addEventListener('click', e => { if (e.target.dataset.l) setLayer(e.target.dataset.l); });
+$('fcT').addEventListener('input', e => { fstep = +e.target.value; showFc(); });
 $('monthRow').addEventListener('click', e => { const i = e.target.dataset.mo; if (i === undefined) return; f.months = f.months.includes(+i) ? f.months.filter(x => x !== +i) : [...f.months, +i]; drawMap(); });
 $('side').addEventListener('input', e => { const k = e.target.id.slice(2); if (e.target.id.startsWith('f-') && k in f) { f[k] = e.target.type === 'number' ? num(e.target.value) : e.target.value; drawMap(); } });
-function clearF() { Object.assign(f, {months: [], species: '', result: '', mode: '', year: '', dir: '', tide: '', q: '', t0: null, t1: null, d0: null, d1: null, wave: null, wind: null}); document.querySelectorAll('#side input').forEach(i => i.value = ''); onlyTrip = null; picked = null; layer = ''; lay = null; }
+function clearF() { Object.assign(f, {months: [], species: '', result: '', mode: '', year: '', dir: '', tide: '', q: '', t0: null, t1: null, d0: null, d1: null, wave: null, wind: null}); document.querySelectorAll('#side input').forEach(i => i.value = ''); onlyTrip = null; picked = null; layer = ''; lay = null; fc = null; fstep = 0; }
 $('clearF').addEventListener('click', () => { clearF(); drawMap(); });
 $('cal').addEventListener('click', e => { const b = e.target.closest('[data-cs]'); if (!b) return; f.species = b.dataset.cs === 'Unknown' ? '' : b.dataset.cs; f.months = [+b.dataset.cm]; picked = null; drawMap(); fit(); paint(); scrollTo({top: 0}); });
 
@@ -584,7 +628,7 @@ function drawMore() {
   $('v-more').innerHTML = `<h1>More</h1>
   <section><h2>Backup</h2><p>Your log lives only on this phone. Clearing browser data or losing the phone erases it, so save a copy after each trip. The file holds your spots, photos and recordings.</p><p>${c.backed ? 'Last backup: ' + day(c.backed) : real ? 'Never backed up' : 'Nothing to back up yet'}</p><div class="row wrap"><button type="button" class="go" data-a="backup">${ready ? 'Save backup file' : 'Make a backup'}</button><button type="button" data-a="restore">Load a backup</button><button type="button" data-a="csv">Export spreadsheet</button></div></section>
   <section><h2>Speech</h2><p>Recordings turn into words on this phone a few seconds after you stop talking, with or without service. The speech model is a one-time download of about 100 MB, so get it on wifi before a trip.</p><p>${c.asr ? 'The speech model is on this phone.' : 'The speech model is not on this phone yet.'}</p>${c.asr ? '' : '<button type="button" class="go" data-a="getasr">Get the speech model</button>'}<label class="row"><input type="checkbox" id="c-later" ${c.later ? '' : 'checked'}> Turn each recording into words right away. Turn this off to do them all later from Review</label></section>
-  <section><h2>Weather, waves and tide</h2><p>Air, wind, waves, current, water temp and tide from Open-Meteo, matched to each entry's hour and place. Tide is the hours before or after the nearest high or low water at that position. These are model estimates for an area. Water temp also comes from NOAA satellite pictures, which are used ahead of the model. What you say about the water always wins.</p><p>To see a whole day's water temp, current or wind, open a trip in Trips, press Show on map, then pick a layer. Layers need service and show conditions, not where fish will bite.</p><button type="button" data-a="weather">Fill in missing weather</button></section>
+  <section><h2>Weather, waves and tide</h2><p>Air, wind, waves, current, water temp and tide from Open-Meteo, matched to each entry's hour and place. Tide is the hours before or after the nearest high or low water at that position. These are model estimates for an area. Water temp also comes from NOAA satellite pictures, which are used ahead of the model. What you say about the water always wins.</p><p>On the Map, pick Water temp, Current, Wind or Waves to see now and the next 7 days, then slide through time. To see the day of a past trip instead, open it in Trips and press Show on map. Layers need service. Forecasts come from weather and ocean models and show conditions, not where fish will bite.</p><button type="button" data-a="weather">Fill in missing weather</button></section>
   <section><h2>Spots</h2><p>${plural(spots().length, 'spot')} saved. Naming a wreck on the boat adds it, or bring in waypoints from your plotter as a GPX file.</p><button type="button" data-a="gpxs">Import waypoints</button></section>
   <section><h2>Setup</h2><div class="fields"><label>Boat<input id="c-boat" value="${esc(c.boat)}"></label><label>Home port<input id="c-port" value="${esc(c.port)}"></label><label class="full">Your name, for sharing trips later<input id="c-author" value="${esc(c.author)}"></label></div><label class="row"><input type="checkbox" id="c-dim" ${c.dim ? '' : 'checked'}> Keep the screen on during a trip, so the track has no gaps</label></section>
   <section><h2>About the chart</h2><p>Coastline and depth lines (200 and 1,000 meters) are from Natural Earth. For looking back at trips only, never for navigation.</p></section>`;

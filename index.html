@@ -22,7 +22,8 @@
   <div id="chart"><canvas id="cv" tabindex="0" aria-label="Chart of fish. Drag to move, pinch or use the buttons to zoom."></canvas>
     <div id="zoom"><button type="button" data-z="1.6" aria-label="Zoom in">+</button><button type="button" data-z="0.625" aria-label="Zoom out">−</button><button type="button" data-z="0">Fit</button></div>
     <div id="modeSw" role="group" aria-label="Map shows"><button type="button" data-m="heat">Fish</button><button type="button" data-m="rate">Fish per hour</button></div>
-    <div id="laySw" role="group" aria-label="Show under this trip" hidden></div>
+    <div id="laySw" role="group" aria-label="Layer"></div>
+    <div id="fcBar" hidden><label for="fcT" id="fcL">Now</label><input id="fcT" type="range" min="0" max="56" step="1" value="0" aria-label="Forecast time, from now to 7 days out"></div>
     <div id="key"></div></div>
   <aside id="side">
     <h1 id="mapTitle"></h1>

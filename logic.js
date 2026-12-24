@@ -7,7 +7,7 @@ const L = {};
 const UNITS = {zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19};
 const TENS = {twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90};
 L.digits = function (s) {
-  s = s.toLowerCase().replace(/[’]/g, "'").replace(/(\d),(\d{3})/g, '$1$2').replace(/½/g, '.5')
+  s = s.toLowerCase().replace(/[’]/g, "'").replace(/(\d),(\d{3})/g, '$1$2').replace(/½/g, '.5').replace(/(\d)c ?bass\b/g, '$1 sea bass').replace(/,\s*(?=tipped with\b)/g, ' ') /* the speech model hears "5 sea bass" as "5C bass" */
     .replace(/\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)-/g, '$1 ');
   const tok = s.split(/(\s+|[,.;!?](?=\s|$))/), out = [];
   let cur = null, last = '', gap = '';
@@ -218,12 +218,12 @@ L.matchSpot = function (e, spots) {
 };
 
 /* ---------- filters ---------- */
-L.temp = e => e.waterTemp != null ? e.waterTemp : e.cond && e.cond.sst != null ? e.cond.sst : null;
+L.temp = e => e.waterTemp != null ? e.waterTemp : e.cond && e.cond.sat != null ? e.cond.sat : e.cond && e.cond.sst != null ? e.cond.sst : null; /* yours, then satellite, then the model */
 const rng = (v, a, b) => (a == null && b == null) || (v != null && (a == null || v >= a) && (b == null || v <= b));
 L.placeOk = function (e, f, mode) { /* applies to stops and fish alike */
   const d = new Date(e.t), c = e.cond || {};
   return (!f.months.length || f.months.includes(d.getMonth())) && (!f.year || d.getFullYear() === +f.year) && (!f.mode || mode === f.mode) &&
-    rng(L.temp(e), f.t0, f.t1) && rng(c.wave, null, f.wave) && rng(c.wind, null, f.wind) && (!f.dir || (c.windDir != null && L.compass(c.windDir) === f.dir)) &&
+    rng(L.temp(e), f.t0, f.t1) && rng(c.wave, null, f.wave) && rng(c.wind, null, f.wind) && (!f.tide || L.tideStage(c.tide) === f.tide) && (!f.dir || (c.windDir != null && L.compass(c.windDir) === f.dir)) &&
     rng(e.waterDepth != null ? e.waterDepth : e.stopDepth, f.d0, f.d1);
 };
 L.fishOk = function (e, f) {
@@ -265,12 +265,40 @@ L.exifTime = function (buf) {
   return null;
 };
 
+/* ---------- map layers: a reply of [time, lat, lon, value, value] rows to an even grid ---------- */
+L.grid = function (tb) {
+  const r = tb && tb.rows || [], up = (a, b) => a - b, la = [...new Set(r.map(x => x[1]))].sort(up), lo = [...new Set(r.map(x => x[2]))].sort(up), n = la.length, m = lo.length;
+  if (n < 2 || m < 2) return null;
+  const g = {la0: la[0], lo0: lo[0], dla: (la[n - 1] - la[0]) / (n - 1), dlo: (lo[m - 1] - lo[0]) / (m - 1), n, m, t: Date.parse(r[0][0]), a: new Float32Array(n * m).fill(NaN), b: r[0].length > 4 ? new Float32Array(n * m).fill(NaN) : null};
+  for (const x of r) { const k = Math.round((x[1] - g.la0) / g.dla) * m + Math.round((x[2] - g.lo0) / g.dlo); if (x[3] != null && (!g.b || x[4] != null)) { g.a[k] = x[3]; if (g.b) g.b[k] = x[4]; } }
+  return g;
+};
+/* the value in the grid square holding a point: a number, or [east, north] for arrows, or null where there is no data */
+L.gridAt = function (g, la, lo) { const i = Math.round((la - g.la0) / g.dla), j = Math.round((lo - g.lo0) / g.dlo), k = i * g.m + j; return i < 0 || j < 0 || i >= g.n || j >= g.m || g.a[k] !== g.a[k] ? null : g.b ? [g.a[k], g.b[k]] : g.a[k]; };
+
+/* ---------- tide: hours before or after the nearest high or low water ---------- */
+/* Reads hourly sea level at the entry's position. h is hours since that high or low, so minus means before it. */
+L.tide = function (t, sea) {
+  const h = sea && sea.hourly, v = h && h.sea_level_height_msl; if (!v || !h.time) return null;
+  let b = null;
+  for (let i = 1; i < v.length - 1; i++) {
+    const a = v[i - 1], m = v[i], c = v[i + 1]; if (a == null || m == null || c == null) continue;
+    const k = m > a && m >= c ? 'high' : m < a && m <= c ? 'low' : ''; if (!k) continue;
+    const d = a - 2 * m + c, at = (h.time[i] + (d ? .5 * (a - c) / d : 0) * 3600) * 1000, gap = (t - at) / 36e5; /* a curve through three hours finds the turn between them */
+    if (Math.abs(gap) < 7 && (!b || Math.abs(gap) < Math.abs(b.gap))) b = {k, gap, at};
+  }
+  return b ? {k: b.k, h: Math.round(b.gap * 10) / 10 || 0, at: Math.round(b.at)} : null;
+};
+L.tideText = d => !d ? '' : d.h ? Math.abs(d.h) + ' h ' + (d.h < 0 ? 'before ' : 'after ') + d.k + ' tide' : 'at ' + d.k + ' tide';
+L.TIDES = {high: 'Around high', falling: 'Falling', low: 'Around low', rising: 'Rising'};
+L.tideStage = d => !d ? '' : Math.abs(d.h) <= 1 ? d.k : (d.k === 'high') === (d.h > 0) ? 'falling' : 'rising';
+
 /* ---------- weather replies to one plain record ---------- */
 L.cond = function (t, wx, sea) {
   const pick = (j, k) => { if (!j || !j.hourly || !j.hourly[k]) return null; let b = null, bd = 54e5; j.hourly.time.forEach((x, i) => { const d = Math.abs(x * 1000 - t); if (d < bd && j.hourly[k][i] != null) { bd = d; b = j.hourly[k][i]; } }); return b; };
   const r = (v, n) => v == null ? null : +v.toFixed(n || 0), ft = v => v == null ? null : v * 3.28084, F = v => v == null ? null : v * 1.8 + 32, kn = v => v == null ? null : v / 1.852;
   return {air: r(F(pick(wx, 'temperature_2m'))), wind: r(kn(pick(wx, 'wind_speed_10m'))), gust: r(kn(pick(wx, 'wind_gusts_10m'))), windDir: r(pick(wx, 'wind_direction_10m')), press: r(pick(wx, 'pressure_msl')), cloud: r(pick(wx, 'cloud_cover')),
-    wave: r(ft(pick(sea, 'wave_height')), 1), period: r(pick(sea, 'wave_period')), waveDir: r(pick(sea, 'wave_direction')), sst: r(F(pick(sea, 'sea_surface_temperature')), 1), cur: r(kn(pick(sea, 'ocean_current_velocity')), 1), curDir: r(pick(sea, 'ocean_current_direction'))};
+    wave: r(ft(pick(sea, 'wave_height')), 1), period: r(pick(sea, 'wave_period')), waveDir: r(pick(sea, 'wave_direction')), sst: r(F(pick(sea, 'sea_surface_temperature')), 1), cur: r(kn(pick(sea, 'ocean_current_velocity')), 1), curDir: r(pick(sea, 'ocean_current_direction')), tide: L.tide(t, sea)};
 };
 
 /* ---------- made-up sample season ---------- */
@@ -295,7 +323,8 @@ L.sample = function () {
   const sst = [42, 40, 42, 47, 55, 65, 73, 76, 73, 65, 56, 48], items = [], blobs = [];
   for (const k in spots) items.push({id: 's-spot-' + k, kind: 'spot', name: spots[k][0], lat: spots[k][1], lon: spots[k][2], depth: spots[k][3], sample: 1, u: 1});
   let n = 0;
-  const mk = (trip, t, lat, lon, o) => { const m = new Date(t).getMonth(), off = lon > -72.9 ? 2 : 0; const w = trip.wx; const e = Object.assign({id: 's-e-' + (n++), kind: 'entry', tripId: trip.id, t, lat, lon, acc: 6, status: 'approved', sample: 1, u: 1, cond: {air: Math.round(sst[m] + G(2, 6)), wind: Math.max(2, Math.round(w.wind + G(0, 3))), windDir: w.dir, wave: +Math.max(.5, w.wave + G(0, .6)).toFixed(1), period: w.per, press: w.press, sst: +(sst[m] + off + w.dt).toFixed(1), cur: +(R() * 1.2).toFixed(1), curDir: 200}}, o); items.push(e); return e; };
+  const tide = t => { const p = t / 36e5 % 12.42, k = p < 3.105 || p >= 9.315 ? 'high' : 'low'; return {k, h: +(k === 'low' ? p - 6.21 : p < 6 ? p : p - 12.42).toFixed(1) || 0}; };
+  const mk = (trip, t, lat, lon, o) => { const m = new Date(t).getMonth(), off = lon > -72.9 ? 2 : 0; const w = trip.wx; const e = Object.assign({id: 's-e-' + (n++), kind: 'entry', tripId: trip.id, t, lat, lon, acc: 6, status: 'approved', sample: 1, u: 1, cond: {air: Math.round(sst[m] + G(2, 6)), wind: Math.max(2, Math.round(w.wind + G(0, 3))), windDir: w.dir, wave: +Math.max(.5, w.wave + G(0, .6)).toFixed(1), period: w.per, press: w.press, sst: +(sst[m] + off + w.dt).toFixed(1), cur: +(R() * 1.2).toFixed(1), curDir: 200, tide: tide(t)}}, o); items.push(e); return e; };
   for (const y of [2024, 2025, 2026]) plan.forEach((p, pi) => { for (const mo of p[0]) for (let r = 0; r < 1 + (R() > .5); r++) {
     const day = new Date(y, mo, 2 + Math.floor(R() * 26), 5, 10 + Math.floor(R() * 40)).getTime();
     if (day > new Date(2026, 11, 15).getTime()) continue;

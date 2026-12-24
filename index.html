@@ -22,6 +22,7 @@
   <div id="chart"><canvas id="cv" tabindex="0" aria-label="Chart of fish. Drag to move, pinch or use the buttons to zoom."></canvas>
     <div id="zoom"><button type="button" data-z="1.6" aria-label="Zoom in">+</button><button type="button" data-z="0.625" aria-label="Zoom out">−</button><button type="button" data-z="0">Fit</button></div>
     <div id="modeSw" role="group" aria-label="Map shows"><button type="button" data-m="heat">Fish</button><button type="button" data-m="rate">Fish per hour</button></div>
+    <div id="laySw" role="group" aria-label="Show under this trip" hidden></div>
     <div id="key"></div></div>
   <aside id="side">
     <h1 id="mapTitle"></h1>
@@ -32,7 +33,7 @@
       <label>Water from °F<input id="f-t0" type="number" inputmode="decimal"></label><label>Water to °F<input id="f-t1" type="number" inputmode="decimal"></label>
       <label>Depth from ft<input id="f-d0" type="number" inputmode="numeric"></label><label>Depth to ft<input id="f-d1" type="number" inputmode="numeric"></label>
       <label>Waves up to ft<input id="f-wave" type="number" inputmode="decimal"></label><label>Wind up to kt<input id="f-wind" type="number" inputmode="numeric"></label>
-      <label>Wind from<select id="f-dir"></select></label><label>Gear, bait or notes<input id="f-q" type="search"></label></div></details>
+      <label>Wind from<select id="f-dir"></select></label><label>Tide<select id="f-tide"></select></label><label>Gear, bait or notes<input id="f-q" type="search"></label></div></details>
     <button id="clearF" type="button" hidden>Clear filters</button>
     <div id="cond"></div>
   </aside></div>

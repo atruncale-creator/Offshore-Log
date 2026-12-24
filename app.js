@@ -110,21 +110,22 @@ let rec = null;
 async function talk() {
   if (rec) return stopTalk();
   const e = stamp({audio: false}), r = rec = {e, chunks: [], start: Date.now()};
+  live.add(e.id); if (auto() && !ear) hear(null).catch(() => {}); /* wake the speech model while you talk */
   if (navigator.vibrate) navigator.vibrate(60);
   $('talk').classList.add('on'); $('talkMain').textContent = 'Getting the mic'; $('talkSub').textContent = 'Position and time are saved';
   try {
     if (!navigator.mediaDevices || !window.MediaRecorder) throw Error('nomic');
     r.stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: true, autoGainControl: true}});
-    if (rec !== r) { r.stream.getTracks().forEach(x => x.stop()); return; }
+    if (rec !== r) { live.delete(e.id); r.stream.getTracks().forEach(x => x.stop()); return; }
     const type = ['audio/webm;codecs=opus', 'audio/mp4'].find(x => MediaRecorder.isTypeSupported(x));
     r.mr = new MediaRecorder(r.stream, type ? {mimeType: type} : {});
     const save = () => { if (r.chunks.length) { if (!e.audio) { e.audio = true; put(e); } return putBlob('a-' + e.id, new Blob(r.chunks, {type: r.mr.mimeType || type || 'audio/mp4'})); } };
     r.mr.ondataavailable = v => { if (v.data.size) { r.chunks.push(v.data); save(); } };
-    r.mr.onstop = async () => { r.stream.getTracks().forEach(x => x.stop()); await save(); e.secs = Math.round((Date.now() - r.start) / 1000); await put(e); changed(); toast(e.audio ? 'Saved ' + e.secs + ' seconds, ' + clock(e.t) : 'Time and place saved, but no sound was recorded', e); };
+    r.mr.onstop = async () => { r.stream.getTracks().forEach(x => x.stop()); await save(); live.delete(e.id); e.secs = Math.round((Date.now() - r.start) / 1000); await put(e); changed(); toast(e.audio ? 'Saved ' + e.secs + ' seconds, ' + clock(e.t) : 'Time and place saved, but no sound was recorded', e); autoWords(); };
     r.start = Date.now(); r.mr.start(4000);
     $('talkMain').textContent = 'Listening'; const tick = () => { if (rec !== r) return; const s = Math.floor((Date.now() - r.start) / 1000); $('talkSub').textContent = 'Press to finish. ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); if (s > 300) stopTalk(); else setTimeout(tick, 500); }; tick();
   } catch (x) {
-    rec = null; resetTalk();
+    rec = null; live.delete(e.id); resetTalk();
     toast(PREVIEW ? 'The mic does not work in this preview. Type the entry instead.' : x.name === 'NotAllowedError' ? 'The mic is blocked, but the time and place were saved' : 'No mic available, but the time and place were saved', e);
     if (PREVIEW) { items.delete(e.id); store('items', s => s.delete(e.id)); const t = items.get(e.tripId); if (!entries().some(y => y.tripId === t.id)) { items.delete(t.id); store('items', s => s.delete(t.id)); } changed(); $('typed').focus(); }
   }
@@ -147,7 +148,7 @@ function headline(e) {
 const flagHtml = f => f.length ? '<span class="fl">' + f.map(x => '<span>' + esc(x[1]) + '</span>').join('') + '</span>' : '';
 function row(e, flags, noLoc) {
   const sub = e.type === 'fish' ? [e.bait, e.position].filter(Boolean).join(', ') : e.type === 'start' ? e.spread || '' : '';
-  return `<button type="button" class="item" data-e="${esc(e.id)}"><span class="lead">${icon(e.audio && !e.text && !e.touched ? 'audio' : e.type)}<time>${clock(e.t)}</time></span><span><b>${esc(rec && rec.e === e ? 'Recording now' : e.audio && !e.text && !e.touched ? 'Recording, ' + (e.secs || '?') + ' seconds' : headline(e))}</b>${sub ? '<span>' + esc(sub) + '</span>' : ''}${e.text ? '<q>“' + esc(e.text) + '”</q>' : e.notes ? '<q>' + esc(e.notes) + '</q>' : ''}${noLoc ? `<span class="fl"><span>${pending.has(e.id) ? 'Finding location' : 'No location'}</span></span>` : ''}${flags ? flagHtml(flags) : ''}</span></button>`;
+  return `<button type="button" class="item" data-e="${esc(e.id)}"><span class="lead">${icon(e.audio && !e.text && !e.touched ? 'audio' : e.type)}<time>${clock(e.t)}</time></span><span><b>${esc(rec && rec.e === e ? 'Recording now' : e.audio && !e.text && !e.touched ? hearing === e.id ? 'Turning it into words' : 'Recording, ' + (e.secs || '?') + ' seconds' : headline(e))}</b>${sub ? '<span>' + esc(sub) + '</span>' : ''}${e.text ? '<q>“' + esc(e.text) + '”</q>' : e.notes ? '<q>' + esc(e.notes) + '</q>' : ''}${noLoc ? `<span class="fl"><span>${pending.has(e.id) ? 'Finding location' : 'No location'}</span></span>` : ''}${flags ? flagHtml(flags) : ''}</span></button>`;
 }
 
 /* ---------- screens ---------- */
@@ -189,7 +190,7 @@ function drawReview() {
   const c = w.map(e => [e, L.flags(e, ctx(e))]), clear = c.filter(x => !x[1].length), audio = w.filter(e => e.audio && !e.text);
   $('revTitle').textContent = w.length ? plural(w.length, 'entry', 'entries') + ' to review' : 'All caught up';
   $('revSub').textContent = w.length ? 'Answer the gaps, then approve. Approved fish go on the heat map.' : 'New entries show up here after you log them.';
-  $('revTools').innerHTML = (audio.length ? `<button type="button" class="go" data-a="transcribe">Turn ${plural(audio.length, 'recording')} into words</button>` : '') + (clear.length ? `<button type="button" class="${audio.length ? '' : 'go'}" data-a="clear">Approve ${plural(clear.length, 'complete entry', 'complete entries')}</button>` : '');
+  $('revTools').innerHTML = (audio.length ? busy ? `<button type="button" disabled>Turning ${plural(audio.length, 'recording')} into words</button>` : `<button type="button" class="go" data-a="transcribe">Turn ${plural(audio.length, 'recording')} into words</button>` : '') + (clear.length ? `<button type="button" class="${audio.length ? '' : 'go'}" data-a="clear">Approve ${plural(clear.length, 'complete entry', 'complete entries')}</button>` : '');
   let last = ''; $('revList').innerHTML = c.map(([e, f]) => { const t = items.get(e.tripId), h = e.tripId !== last ? `<h2>${esc(tname(t))}, ${day(e.t)}</h2>` : ''; last = e.tripId; const q = quick(e, f), rest = f.filter(x => !(QUICK.has(x[1]) || (x[1] === 'Bait or lure?' && q.includes('data-k="bait"')))); return h + `<article class="rev${f.length ? '' : ' done'}">${row(e, rest)}${q}<div class="revact"><button type="button" data-e="${esc(e.id)}">Edit</button><button type="button" class="${f.length ? '' : 'go'}" data-a="ok1" data-id="${esc(e.id)}">Approve</button></div></article>`; }).join('');
 }
 async function approve(e) {
@@ -229,7 +230,7 @@ function edit(e) {
   ed = e; const c = ctx(e), f = e.status === 'approved' ? [] : L.flags(e, c), t = items.get(e.tripId);
   const I = (k, n, ty, full) => `<label${full ? ' class="full"' : ''}>${n}<input id="e-${k}" data-k="${k}" ${ty ? 'type="number" step="any" inputmode="decimal"' : 'list="dl-' + k + '" autocomplete="off"'} value="${esc(e[k])}"></label>${ty ? '' : `<datalist id="dl-${k}">${(k === 'species' ? L.SPECIES.map(x => x[0]) : k === 'spot' ? spots().map(s => s.name) : used(k)).map(x => `<option value="${esc(x)}">`).join('')}</datalist>`}`;
   const S = (k, n, o) => `<label>${n}<select id="e-${k}" data-k="${k}">${opt([['', 'Not set'], ...o], e[k])}</select></label>`;
-  const C = e.cond, W = C ? [C.wind != null ? 'Wind ' + C.wind + ' kt ' + (C.windDir != null ? L.compass(C.windDir) : '') : '', C.wave != null ? 'seas ' + C.wave + ' ft' + (C.period ? ' at ' + C.period + ' s' : '') : '', C.sst != null ? 'water ' + C.sst + '°F' : '', C.air != null ? 'air ' + C.air + '°F' : '', C.press ? C.press + ' mb' : '', C.cur != null ? 'current ' + C.cur + ' kt' + (C.curDir != null ? ' toward ' + L.compass(C.curDir) : '') : ''].filter(Boolean).join(', ') : '';
+  const C = e.cond, W = C ? [C.wind != null ? 'Wind ' + C.wind + ' kt ' + (C.windDir != null ? L.compass(C.windDir) : '') : '', C.wave != null ? 'seas ' + C.wave + ' ft' + (C.period ? ' at ' + C.period + ' s' : '') : '', C.sat != null ? 'satellite water ' + C.sat + '°F' : '', C.sst != null ? 'model water ' + C.sst + '°F' : '', C.air != null ? 'air ' + C.air + '°F' : '', C.press ? C.press + ' mb' : '', C.cur != null ? 'current ' + C.cur + ' kt' + (C.curDir != null ? ' toward ' + L.compass(C.curDir) : '') : '', L.tideText(C.tide)].filter(Boolean).join(', ') : '';
   show(`<h2 id="dlgT">${esc(L.TYPES[e.type] || 'Entry')}, ${clock(e.t)}</h2>${f.length ? flagHtml(f) : ''}<div id="aud"></div>
   <label style="margin-top:12px">What you said<textarea id="e-text" data-k="text" rows="3">${esc(e.text)}</textarea></label><button type="button" class="quiet" data-a="reread" style="margin-top:6px">Fill the fields from these words</button>
   ${c.near && e.spot && c.near.name.toLowerCase() !== e.spot.toLowerCase() ? `<button type="button" data-a="usespot" data-n="${esc(c.near.name)}">Use ${esc(c.near.name)}</button>` : ''}
@@ -243,7 +244,7 @@ function edit(e) {
   <label>Latitude<input id="e-lat" value="${e.lat == null ? '' : esc(L.ddm(e.lat, 1))}" placeholder="39 35.200 N"></label><label>Longitude<input id="e-lon" value="${e.lon == null ? '' : esc(L.ddm(e.lon, 0))}" placeholder="72 24.500 W"></label>
   ${t && L.at(t.track, e.t) ? `<label class="full">Move back along the track: <span id="slideV">${e.slide || 0} seconds</span><input id="slide" type="range" min="0" max="180" step="5" value="${e.slide || 0}"></label>` : ''}<div class="row wrap full"><button type="button" data-a="pick">Pick on the map</button>${PREVIEW ? '' : '<button type="button" data-a="here">Use where I am now</button>'}</div></div></details><div class="fields"><label class="full">Notes<textarea id="e-notes" data-k="notes" rows="2">${esc(e.notes)}</textarea></label>
 </div>
-  <p>${W ? 'From the weather model: ' + esc(W) : 'Weather fills in when you are back online.'}</p><div class="photos" id="ePh"></div>
+  <p>${W ? 'From satellite and weather models: ' + esc(W) : 'Weather and tide fill in when you are back online.'}</p><div class="photos" id="ePh"></div>
   <div class="acts"><button type="button" class="go" data-a="save">${e.status === 'approved' ? 'Save' : 'Approve'}</button><button type="button" class="quiet" data-a="close">Close</button><button type="button" class="quiet" data-a="del">Delete</button></div>`);
   if (e.audio) getBlob('a-' + e.id).then(b => { if (b && ed === e && $('aud')) { const a = document.createElement('audio'); a.controls = true; a.src = URL.createObjectURL(b); $('aud').append(a); } });
   const ph = all('photo').filter(p => p.entryId === e.id).map(p => p.id); if (ph.length) thumbs($('ePh'), ph);
@@ -265,26 +266,46 @@ $('dlg').addEventListener('close', () => { ed = null; $('dlgF').innerHTML = ''; 
 let undo = null, tt = 0;
 function toast(m, e, un) { $('toast').hidden = false; $('toast').innerHTML = `<span>${esc(m)}</span>` + (un ? '<button type="button" data-a="undo">Undo</button>' : ''); undo = un || null; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, un ? 8000 : 4500); }
 
-/* ---------- recordings to words, on this phone ---------- */
-let asr = null, busy = false;
-async function transcribe() {
-  if (busy) return; busy = true;
-  const b = $('revTools').querySelector('[data-a=transcribe]'), say = m => { if (b && b.isConnected) b.textContent = m; else toast(m); }; if (b) b.disabled = true;
+/* ---------- recordings to words, on this phone, a few seconds after each one ends ---------- */
+/* The model runs in asr.js, off this page, so the Talk button never freezes while it works. */
+let ear = null, earN = 0, earSay = null, busy = false, hearing = '';
+const earWait = new Map(), tried = new Set(), live = new Set(); /* live: still recording, so not ready to read */
+const auto = () => !PREVIEW && !!cfg().asr && !cfg().later, autoWords = () => { if (auto()) transcribe(); };
+function hear(pcm) { /* one job for the speech model. With no sound it only loads the model. */
+  if (!ear) {
+    const w = ear = new Worker('asr.js', {type: 'module'});
+    w.onmessage = v => { const d = v.data, p = earWait.get(d.id); if (d.mb) { if (earSay) earSay('Getting the speech model, ' + d.mb[0] + ' of ' + d.mb[1] + ' MB'); return; } if (!p) return; earWait.delete(d.id); if (d.err) p[1](Error(d.err)); else p[0](d.text || ''); };
+    w.onerror = () => { const q = [...earWait.values()]; earWait.clear(); w.terminate(); if (ear === w) ear = null; q.forEach(p => p[1](Error('load'))); };
+  }
+  return new Promise((a, b) => { const id = ++earN; earWait.set(id, [a, b]); ear.postMessage({id, pcm}, pcm ? [pcm.buffer] : []); });
+}
+async function pcmOf(e) { /* the saved recording as plain sound at the rate the model wants */
+  const blob = await getBlob('a-' + e.id), ac = new (window.AudioContext || window.webkitAudioContext)(); let buf;
+  try { buf = await ac.decodeAudioData(await blob.arrayBuffer()); } finally { ac.close(); }
+  const off = new OfflineAudioContext(1, Math.ceil(buf.duration * 16000), 16000), src = off.createBufferSource(); src.buffer = buf; src.connect(off.destination); src.start();
+  return (await off.startRendering()).getChannelData(0).slice();
+}
+/* the app's own offline copy must be in charge before the first download, or the speech files are not kept */
+const swReady = () => !navigator.serviceWorker || !location.protocol.startsWith('http') ? Promise.resolve() : Promise.race([navigator.serviceWorker.ready.then(() => navigator.serviceWorker.controller || new Promise(r => navigator.serviceWorker.addEventListener('controllerchange', r, {once: true}))), new Promise(r => setTimeout(r, 4000))]);
+async function transcribe(loud) { /* loud: a person pressed a button and wants to hear how it went */
+  if (PREVIEW) { if (loud) toast('This works in the installed app, not in this preview'); return; }
+  if (busy) { if (loud) toast('Already turning recordings into words'); return; }
+  busy = true; let n = 0, bad = 0, last = null; const first = !cfg().asr, btn = loud && $('v-' + view).querySelector('[data-a=transcribe],[data-a=getasr]'); if (loud) tried.clear();
+  earSay = loud ? m => { if (btn && btn.isConnected) { btn.disabled = true; btn.textContent = m; } else toast(m); } : null;
   try {
-    if (!asr) { say('Getting the speech model'); const T = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.6'); asr = await T.pipeline('automatic-speech-recognition', 'onnx-community/whisper-base.en', {dtype: 'q8', device: 'wasm', progress_callback: p => { if (p.status === 'progress' && p.total > 1e6) say('Getting the speech model, ' + Math.round(p.loaded / 1e6) + ' of ' + Math.round(p.total / 1e6) + ' MB'); }}); }
-    const w = waiting().filter(e => e.audio && !e.text); let i = 0, bad = 0;
-    for (const e of w) {
-      say('Listening to ' + (++i) + ' of ' + w.length);
+    if (first) { earSay && earSay('Getting the speech model'); await swReady(); }
+    await hear(null); if (first) await put(Object.assign(cfg(), {asr: 1}));
+    for (let e; (e = waiting().find(x => x.audio && !x.text && !tried.has(x.id) && !live.has(x.id)));) {
+      tried.add(e.id); hearing = e.id; if (earSay) earSay('Listening to recording ' + (n + bad + 1)); else if (!$('dlg').open) draw();
       try {
-        const blob = await getBlob('a-' + e.id), ac = new (window.AudioContext || window.webkitAudioContext)(), buf = await ac.decodeAudioData(await blob.arrayBuffer()); ac.close();
-        const off = new OfflineAudioContext(1, Math.ceil(buf.duration * 16000), 16000), src = off.createBufferSource(); src.buffer = buf; src.connect(off.destination); src.start();
-        const pcm = (await off.startRendering()).getChannelData(0), out = await asr(pcm, {chunk_length_s: 30, stride_length_s: 5});
-        e.text = (out.text || '').replace(/\[[^\]]*\]|\([^)]*\)/g, '').trim(); if (e.text) { readWords(e, e.touched); e.auto = 1; await put(e); } else bad++;
-      } catch (_) { bad++; }
+        const text = (await hear(await pcmOf(e))).replace(/\[[^\]]*\]|\([^)]*\)/g, '').trim();
+        if (!text) bad++; else if (!e.text && !e.deleted) { e.text = text; readWords(e, e.touched); e.auto = 1; await put(e); n++; last = e; joined = null; if (ed === e && $('e-text') && !$('e-text').value) edit(e); }
+      } catch (x) { if (x.message === 'load') throw x; bad++; }
     }
-    toast(bad ? plural(bad, 'recording') + ' could not be read. Open it, play it back and dictate the words.' : 'Done. Check the words against the recordings.');
-  } catch (x) { asr = null; toast(PREVIEW ? 'This works in the installed app, not in this preview' : navigator.onLine ? 'The speech model did not load. You can play each recording and dictate it instead.' : 'Get back online first. The recordings are safe.'); }
-  busy = false; changed();
+    if (loud) toast(bad ? plural(bad, 'recording') + ' could not be read. Open it, play it back and dictate the words.' : n ? 'Done. Check the words against the recordings.' : 'The speech model is on this phone. Recordings now turn into words by themselves.');
+    else if (n) toast(n === 1 ? 'Heard: ' + headline(last) : 'Turned ' + plural(n, 'recording') + ' into words');
+  } catch (x) { if (loud) toast(navigator.onLine ? 'The speech model did not load. You can play each recording and dictate it instead.' : first ? 'Get back online first. The recordings are safe.' : 'The speech model is missing from this phone. Get back online and try again. The recordings are safe.'); }
+  busy = false; hearing = ''; earSay = null; joined = null; if (!$('dlg').open) draw();
 }
 
 /* ---------- weather and waves for each entry ---------- */
@@ -293,16 +314,16 @@ async function syncWeather(loud) {
   if (syncing || PREVIEW || !navigator.onLine) { if (loud) toast(PREVIEW ? 'Weather works in the installed app, not in this preview' : navigator.onLine ? 'Already working on it' : 'You are offline'); return; }
   syncing = true; let n = 0, bad = 0;
   const g = new Map();
-  for (const e of entries()) if (!e.sample && (!e.cond || e.part) && e.lat != null && Date.now() - e.t > 6e5) { const k = new Date(e.t).toISOString().slice(0, 10) + '|' + e.lat.toFixed(1) + '|' + e.lon.toFixed(1); if (!g.has(k)) g.set(k, []); g.get(k).push(e); }
+  for (const e of entries()) if (!e.sample && (!e.cond || e.part || e.cond.tide === undefined) && e.lat != null && Date.now() - e.t > 6e5) { const k = new Date(e.t).toISOString().slice(0, 10) + '|' + e.lat.toFixed(1) + '|' + e.lon.toFixed(1); if (!g.has(k)) g.set(k, []); g.get(k).push(e); }
   for (const [k, es] of [...g].slice(0, 80)) {
     const [d, la, lo] = k.split('|'), old = Date.now() - new Date(d) > 80 * 864e5, q = `latitude=${la}&longitude=${lo}&start_date=${d}&end_date=${d}&timeformat=unixtime&timezone=GMT&hourly=`;
-    const get = u => fetch(u).then(r => r.ok ? r.json() : Promise.reject(r.status)).catch(() => null);
-    const [wx, sea] = await Promise.all([get((old ? 'https://archive-api.open-meteo.com/v1/archive?' : 'https://api.open-meteo.com/v1/forecast?') + q + 'temperature_2m,pressure_msl,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m'), get('https://marine-api.open-meteo.com/v1/marine?' + q + 'wave_height,wave_period,wave_direction,sea_surface_temperature,ocean_current_velocity,ocean_current_direction')]);
+    const get = u => fetch(u).then(r => r.ok ? r.json() : Promise.reject(r.status)).catch(() => null), near = n => new Date(new Date(d).getTime() + n * 864e5).toISOString().slice(0, 10); /* the sea needs the days either side, to find the tide's turn */
+    const [wx, sea] = await Promise.all([get((old ? 'https://archive-api.open-meteo.com/v1/archive?' : 'https://api.open-meteo.com/v1/forecast?') + q + 'temperature_2m,pressure_msl,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m'), get('https://marine-api.open-meteo.com/v1/marine?' + q.replace('start_date=' + d, 'start_date=' + near(-1)).replace('end_date=' + d, 'end_date=' + near(1)) + 'wave_height,wave_period,wave_direction,sea_surface_temperature,ocean_current_velocity,ocean_current_direction,sea_level_height_msl')]);
     if (!wx && !sea) { bad++; continue; }
-    for (const e of es) { e.cond = L.cond(e.t, wx, sea); if (wx && sea) delete e.part; else e.part = 1; await put(e); n++; }
+    for (const e of es) { const c = L.cond(e.t, wx, sea), o = e.cond || {}; for (const k in o) if (c[k] == null && o[k] != null) c[k] = o[k]; e.cond = c; if (wx && sea) delete e.part; else e.part = 1; await put(e); n++; }
   }
-  syncing = false; if (n) changed();
-  if (loud || (n && !loud)) toast(n ? 'Added weather to ' + plural(n, 'entry', 'entries') : bad ? 'The weather service did not answer' : 'Every entry already has weather');
+  syncing = false; if (n) changed(); syncSat();
+  if (loud || (n && !loud)) toast(n ? 'Added weather and tide to ' + plural(n, 'entry', 'entries') : bad ? 'The weather service did not answer' : 'Every entry already has weather');
 }
 window.addEventListener('online', () => { status(); syncWeather(); }); window.addEventListener('offline', status);
 
@@ -311,7 +332,7 @@ const cv = $('cv'), cx = cv.getContext('2d'), my = la => Math.log(Math.tan(Math.
 const geo = {}; for (const k in window.GEO) geo[k] = window.GEO[k].map(a => { const p = new Float32Array(a.length); let x = 0, y = 0; for (let i = 0; i < a.length; i += 2) { x += a[i]; y += a[i + 1]; p[i] = x / 1000; p[i + 1] = my(y / 1000); } return p; });
 const NAMES = [['Manasquan', 40.1, -74.05, 1], ['Montauk', 41.05, -71.9, 1], ['Barnegat', 39.76, -74.12, 1], ['Cape May', 38.94, -74.92, 1], ['Ocean City', 38.33, -75.1, 1], ['Virginia Beach', 36.85, -76, 1], ['Oregon Inlet', 35.77, -75.54, 1], ['Hudson Canyon', 39.55, -72.4], ['Wilmington Canyon', 38.42, -73.5], ['Baltimore Canyon', 38.13, -73.82], ['Norfolk Canyon', 37.06, -74.6]];
 let cam = null, W = 0, H = 0, mode = 'heat', shown = [], picked = null, onlyTrip = null;
-const f = {months: [], species: '', result: '', mode: '', year: '', dir: '', q: '', t0: null, t1: null, d0: null, d1: null, wave: null, wind: null};
+const f = {months: [], species: '', result: '', mode: '', year: '', dir: '', tide: '', q: '', t0: null, t1: null, d0: null, d1: null, wave: null, wind: null};
 const X = lo => (lo - cam.x) * cam.s + W / 2, Y = la => (cam.y - my(la)) * cam.s + H / 2;
 function select() {
   const j = join(), st = [], fish = [];
@@ -325,7 +346,7 @@ function select() {
 function fit() { const real = [...shown, ...unapproved()].filter(e => e.lat != null && !e.sample), p = real.length ? real : shown.length ? shown : entries().filter(e => e.lat != null); if (!W) return; if (!p.length) { cam = {x: -73.4, y: my(39.6), s: W / 5}; return; } const a = p.map(e => e.lon).sort((x, y) => x - y), b = p.map(e => my(e.lat)).sort((x, y) => x - y), q = (r, z) => r[Math.round((r.length - 1) * z)]; const x0 = q(a, .01), x1 = q(a, .99), y0 = q(b, .01), y1 = q(b, .99); cam = {x: (x0 + x1) / 2, y: (y0 + y1) / 2, s: Math.min(real.length && real.length < 5 ? 900 : 4000, W / (x1 - x0 + .5), H / (y1 - y0 + .5))}; }
 let raf = 0; const paint = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(); }); };
 let pal = null;
-function colors() { const m = {}; for (const k of ['shallow', 'shelf', 'deep', 'land', 'coast', 'line', 'ink', 'soft', 'mag', 'bg', 'h1', 'h2', 'h3', 'h4']) m[k] = css(k); const g = document.createElement('canvas'); g.width = 256; g.height = 1; const c = g.getContext('2d', {willReadFrequently: true}), l = c.createLinearGradient(0, 0, 256, 0); ['h1', 'h2', 'h3', 'h4'].forEach((k, i) => l.addColorStop(i / 3, m[k])); c.fillStyle = l; c.fillRect(0, 0, 256, 1); m.ramp = c.getImageData(0, 0, 256, 1).data; return m; }
+function colors() { const m = {}; for (const k of ['shallow', 'shelf', 'deep', 'land', 'coast', 'line', 'ink', 'soft', 'mag', 'bg', 'h1', 'h2', 'h3', 'h4']) m[k] = css(k); const g = document.createElement('canvas'); g.width = 256; g.height = 1; const c = g.getContext('2d', {willReadFrequently: true}), l = c.createLinearGradient(0, 0, 256, 0); ['h1', 'h2', 'h3', 'h4'].forEach((k, i) => l.addColorStop(i / 3, m[k])); c.fillStyle = l; c.fillRect(0, 0, 256, 1); m.ramp = c.getImageData(0, 0, 256, 1).data; const l2 = c.createLinearGradient(0, 0, 256, 0); ['t1', 't2', 't3', 't4'].forEach((k, i) => l2.addColorStop(i / 3, css(k))); c.fillStyle = l2; c.fillRect(0, 0, 256, 1); m.tramp = c.getImageData(0, 0, 256, 1).data; return m; }
 function rings(rs) { cx.beginPath(); const kx = W / 2 - cam.x * cam.s, ky = H / 2 + cam.y * cam.s; for (const p of rs) { for (let i = 0; i < p.length; i += 2) { const x = p[i] * cam.s + kx, y = ky - p[i + 1] * cam.s; i ? cx.lineTo(x, y) : cx.moveTo(x, y); } cx.closePath(); } }
 let cells = [], refit = false, seen = '', placing = null;
 const unapproved = () => waiting().filter(e => e.type === 'fish'), nowhere = () => entries().filter(e => e.type === 'fish' && e.status === 'approved' && e.lat == null);
@@ -337,15 +358,16 @@ function render() {
   cx.fillStyle = pal.shallow; cx.fillRect(0, 0, W, H);
   rings(geo.d200); cx.fillStyle = pal.shelf; cx.fill('evenodd'); cx.strokeStyle = pal.line; cx.lineWidth = 1; cx.stroke();
   rings(geo.d1000); cx.fillStyle = pal.deep; cx.fill('evenodd'); cx.stroke();
+  if (layer && onlyTrip) drawLayer();
   const x0 = cam.x - W / 2 / cam.s, x1 = cam.x + W / 2 / cam.s, y0 = iy(cam.y - H / 2 / cam.s), y1 = iy(cam.y + H / 2 / cam.s);
   const step = [5, 2, 1, .5, .25, 1 / 6, 1 / 12, 1 / 60, 1 / 120].find(s => s * cam.s < 170) || 1 / 120; cx.globalAlpha = .55; cx.beginPath();
   for (let v = Math.ceil(x0 / step) * step; v < x1; v += step) { cx.moveTo(X(v), 0); cx.lineTo(X(v), H); } for (let v = Math.ceil(y0 / step) * step; v < y1; v += step) { cx.moveTo(0, Y(v)); cx.lineTo(W, Y(v)); } cx.stroke(); cx.globalAlpha = 1;
   rings(geo.land); cx.fillStyle = pal.land; cx.fill('evenodd'); cx.strokeStyle = pal.coast; cx.lineWidth = 1; cx.stroke();
-  if (mode === 'heat') heat(); else rate();
+  if (layer && onlyTrip) $('key').innerHTML = layKey(); else if (mode === 'heat') heat(); else rate(); /* a layer replaces the fish shading, and the fish show as dots */
   if (onlyTrip) { const t = items.get(onlyTrip); if (t && t.track) { cx.beginPath(); t.track.forEach((p, i) => i ? cx.lineTo(X(p[2]), Y(p[1])) : cx.moveTo(X(p[2]), Y(p[1]))); cx.strokeStyle = pal.ink; cx.lineWidth = 1.5; cx.setLineDash([5, 4]); cx.stroke(); cx.setLineDash([]); } }
   for (const e of unapproved()) { if (e.lat == null) continue; cx.beginPath(); cx.arc(X(e.lon), Y(e.lat), 8, 0, 7); cx.setLineDash([3, 3]); cx.strokeStyle = pal.ink; cx.lineWidth = 2; cx.stroke(); cx.setLineDash([]); }
   if (cam.s > 260 || onlyTrip) for (const e of shown) { const x = X(e.lon), y = Y(e.lat); if (x < -9 || y < -9 || x > W + 9 || y > H + 9) continue; cx.beginPath(); cx.arc(x, y, 5, 0, 7); cx.lineWidth = 2; cx.fillStyle = e.count > 0 ? pal.ink : pal.bg; cx.fill(); cx.strokeStyle = e.count > 0 ? pal.bg : pal.ink; cx.stroke(); }
-  cx.font = '13px B612,Verdana,sans-serif'; cx.lineJoin = 'round'; const boxes = [[W - 64, 0, 64, 160], [0, 0, 220, 60], [0, H - 44, 250, 44]];
+  cx.font = '13px B612,Verdana,sans-serif'; cx.lineJoin = 'round'; const boxes = [[W - 64, 0, 64, 160], [0, 0, onlyTrip ? 300 : 220, onlyTrip ? 104 : 60], [0, H - 44, 250, 44]];
   const label = (n, la, lo, right, dot) => { const x = X(lo), y = Y(la), w = cx.measureText(n).width, bx = right ? x - w - 8 : x + 8; if (x < 0 || x > W || y < 0 || y > H || boxes.some(b => bx < b[0] + b[2] && bx + w > b[0] && y - 9 < b[1] + b[3] && y + 9 > b[1])) return; if (bx < 2 || bx + w > W - 2) return; boxes.push([bx, y - 9, w, 18]); cx.lineWidth = 3; cx.strokeStyle = pal.bg; cx.fillStyle = pal.ink; if (dot) { cx.beginPath(); cx.arc(x, y, 2.5, 0, 7); cx.fill(); } cx.strokeText(n, bx, y + 4); cx.fillText(n, bx, y + 4); };
   if (cam.s > 90) for (const s of spots()) label(s.name, s.lat, s.lon, false, 1); if (cam.s > 35) NAMES.forEach(n => label(...n));
   if (picked) { cx.beginPath(); cx.arc(X(picked.lon), Y(picked.lat), 26, 0, 7); cx.strokeStyle = pal.ink; cx.lineWidth = 2.5; cx.stroke(); }
@@ -372,16 +394,17 @@ function drawMap() {
   const es = entries().filter(e => e.type === 'fish' && e.status === 'approved'), sp = {}; es.forEach(e => { if (e.species) sp[e.species] = (sp[e.species] || 0) + (e.count || 0) + (e.lost || 0); });
   const names = Object.keys(sp).sort((a, b) => sp[b] - sp[a]), yrs = [...new Set(es.map(e => new Date(e.t).getFullYear()))].sort();
   $('f-species').innerHTML = opt([['', 'All species'], ...names.map(n => [n, n])], f.species); $('f-year').innerHTML = opt([['', 'All years'], ...yrs.map(y => [String(y), String(y)])], f.year);
-  $('f-mode').innerHTML = opt([['', 'All kinds'], ...Object.entries(L.MODES)], f.mode); $('f-dir').innerHTML = opt([['', 'Any direction'], ...['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'].map(d => [d, d])], f.dir); $('f-result').value = f.result;
+  $('f-mode').innerHTML = opt([['', 'All kinds'], ...Object.entries(L.MODES)], f.mode); $('f-dir').innerHTML = opt([['', 'Any direction'], ...['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'].map(d => [d, d])], f.dir); $('f-tide').innerHTML = opt([['', 'Any tide'], ...Object.entries(L.TIDES)], f.tide); $('f-result').value = f.result;
   $('monthRow').innerHTML = MON.map((m, i) => `<button type="button" data-mo="${i}" aria-label="${m}" aria-pressed="${f.months.includes(i)}">${m[0]}</button>`).join('');
   document.querySelectorAll('#modeSw button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === mode));
+  $('laySw').hidden = !onlyTrip; $('laySw').innerHTML = Object.entries(LAYERS).map(([k, n]) => `<button type="button" data-l="${k}" aria-pressed="${layer === k}">${n}</button>`).join('');
   sel = select(); shown = sel.fish;
   const n = shown.reduce((a, e) => a + L.weight(e, f), 0), landed = shown.reduce((a, e) => a + (e.count || 0), 0), tr = new Set(shown.map(e => e.tripId)).size, hrs = sel.st.reduce((a, s) => a + s.hours, 0), one = onlyTrip && items.get(onlyTrip);
   $('mapTitle').textContent = n ? `${n} ${f.species ? f.species.toLowerCase() : 'fish'}${f.result ? ' ' + f.result : ''} ${one ? 'on ' + tname(one) : 'on ' + plural(tr, 'trip')}` : es.length ? 'No fish match' : 'No approved fish yet';
-  const k = ['mode', 'year', 'dir', 'q', 't0', 't1', 'd0', 'd1', 'wave', 'wind'].filter(x => f[x] !== '' && f[x] != null).length; $('fCount').textContent = k ? ` (${k} on)` : ''; $('clearF').hidden = !(k || f.months.length || f.species || f.result || onlyTrip);
+  const k = ['mode', 'year', 'dir', 'tide', 'q', 't0', 't1', 'd0', 'd1', 'wave', 'wind'].filter(x => f[x] !== '' && f[x] != null).length; $('fCount').textContent = k ? ` (${k} on)` : ''; $('clearF').hidden = !(k || f.months.length || f.species || f.result || onlyTrip);
   const R = (a, u) => a ? a[0] === a[1] ? a[0] + u : a[0] + ' to ' + a[1] + u : null, dirs = {}; shown.forEach(e => { if (e.cond && e.cond.windDir != null) { const d = L.compass(e.cond.windDir); dirs[d] = (dirs[d] || 0) + L.weight(e, f); } });
-  const td = Object.entries(dirs).sort((a, b) => b[1] - a[1])[0], tot = Object.values(dirs).reduce((a, b) => a + b, 0), baits = {}; shown.forEach(e => { if (e.bait) baits[e.bait] = (baits[e.bait] || 0) + L.weight(e, f); }); const tb = Object.entries(baits).sort((a, b) => b[1] - a[1])[0];
-  const rows = [['Landed', n && !f.result ? Math.round(landed / n * 100) + '% of ' + n + ' hooked' : null], ['Water', R(mid(shown.map(L.temp)), '°F')], ['Waves', R(mid(shown.map(e => e.cond && e.cond.wave)), ' ft')], ['Wind', R(mid(shown.map(e => e.cond && e.cond.wind)), ' kt')], ['Top wind direction', td ? td[0] + ', ' + Math.round(td[1] / tot * 100) + '% of fish' : null], ['Depth', R(mid(shown.map(e => e.waterDepth ?? e.stopDepth)), ' ft')], ['Top bait', tb ? tb[0] : null], ['Time fished', hrs && !f.species && !f.q && !f.result ? hrs.toFixed(0) + ' hours, ' + (n / hrs).toFixed(1) + ' fish an hour' : hrs ? hrs.toFixed(0) + ' hours in these conditions' : null]].filter(r => r[1]);
+  const td = Object.entries(dirs).sort((a, b) => b[1] - a[1])[0], tot = Object.values(dirs).reduce((a, b) => a + b, 0), tides = {}, baits = {}; shown.forEach(e => { const s = L.tideStage(e.cond && e.cond.tide); if (s) tides[s] = (tides[s] || 0) + L.weight(e, f); }); const tt2 = Object.entries(tides).sort((a, b) => b[1] - a[1])[0], ttot = Object.values(tides).reduce((a, b) => a + b, 0); shown.forEach(e => { if (e.bait) baits[e.bait] = (baits[e.bait] || 0) + L.weight(e, f); }); const tb = Object.entries(baits).sort((a, b) => b[1] - a[1])[0];
+  const rows = [['Landed', n && !f.result ? Math.round(landed / n * 100) + '% of ' + n + ' hooked' : null], ['Water', R(mid(shown.map(L.temp)), '°F')], ['Waves', R(mid(shown.map(e => e.cond && e.cond.wave)), ' ft')], ['Wind', R(mid(shown.map(e => e.cond && e.cond.wind)), ' kt')], ['Top wind direction', td ? td[0] + ', ' + Math.round(td[1] / tot * 100) + '% of fish' : null], ['Top tide', tt2 ? L.TIDES[tt2[0]] + ', ' + Math.round(tt2[1] / ttot * 100) + '% of fish' : null], ['Depth', R(mid(shown.map(e => e.waterDepth ?? e.stopDepth)), ' ft')], ['Top bait', tb ? tb[0] : null], ['Time fished', hrs && !f.species && !f.q && !f.result ? hrs.toFixed(0) + ' hours, ' + (n / hrs).toFixed(1) + ' fish an hour' : hrs ? hrs.toFixed(0) + ' hours in these conditions' : null]].filter(r => r[1]);
   $('cond').innerHTML = rows.length ? '<h2>Usual conditions</h2><p>Ranges cover the middle half of these entries.</p><dl>' + rows.map(r => `<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('') + '</dl>' : '';
   const save = f.months, savs = f.species; f.months = []; f.species = ''; const base = select().fish; f.months = save; f.species = savs;
   const m = {}; let mx = 1; base.forEach(e => { const s = e.species || 'Unknown', r = m[s] || (m[s] = Array(12).fill(0)), i = new Date(e.t).getMonth(); mx = Math.max(mx, r[i] += L.weight(e, f)); });
@@ -393,9 +416,94 @@ function drawMap() {
 }
 function drawHits() {
   if (!picked) { $('hits').innerHTML = ''; return; }
+  const lv = layer && lay && lay.g ? L.gridAt(lay.g, picked.lat, picked.lon) : null, lt = lv == null ? '' : layer === 'temp' ? 'Water temp there that day: ' + lv.toFixed(1) + '°F' : layer === 'cur' ? 'Current there: ' + Math.hypot(lv[0], lv[1]).toFixed(1) + ' kt toward ' + L.compass(Math.atan2(lv[0], lv[1]) * 180 / Math.PI) : 'Wind there: ' + Math.round(Math.hypot(lv[0], lv[1])) + ' kt from ' + L.compass(Math.atan2(-lv[0], -lv[1]) * 180 / Math.PI);
   const r = 26 / cam.s * 60 * Math.cos(picked.lat * Math.PI / 180), h = shown.filter(e => L.nm(picked.lat, picked.lon, e.lat, e.lon) <= r).sort((a, b) => b.t - a.t);
-  $('hits').innerHTML = `<h2>${h.length ? plural(h.length, 'catch', 'catches') + ' within ' + (r < 1 ? r.toFixed(1) : Math.round(r)) + ' miles of that point' : 'No catches right there'}</h2><p>${L.ddm(picked.lat, 1)}, ${L.ddm(picked.lon, 0)}</p>` + h.slice(0, 40).map(e => { const c = e.cond || {}, w = L.temp(e); return row(e).replace(/<time>.*?<\/time>/, `<time>${day(e.t)}</time>`).replace(/<\/span><\/button>$/, `<q>${esc([w != null ? 'water ' + w + '°F' : '', c.wind != null ? 'wind ' + c.wind + ' kt ' + L.compass(c.windDir) : '', c.wave != null ? 'seas ' + c.wave + ' ft' : ''].filter(Boolean).join(', '))}</q></span></button>`); }).join('') + (h.length > 40 ? `<p>Zoom in to see the other ${h.length - 40}.</p>` : '');
+  $('hits').innerHTML = `<h2>${h.length ? plural(h.length, 'catch', 'catches') + ' within ' + (r < 1 ? r.toFixed(1) : Math.round(r)) + ' miles of that point' : 'No catches right there'}</h2><p>${L.ddm(picked.lat, 1)}, ${L.ddm(picked.lon, 0)}${lt ? '<br>' + lt : ''}</p>` + h.slice(0, 40).map(e => { const c = e.cond || {}, w = L.temp(e); return row(e).replace(/<time>.*?<\/time>/, `<time>${day(e.t)}</time>`).replace(/<\/span><\/button>$/, `<q>${esc([w != null ? 'water ' + w + '°F' : '', c.wind != null ? 'wind ' + c.wind + ' kt ' + L.compass(c.windDir) : '', c.wave != null ? 'seas ' + c.wave + ' ft' : '', L.tideText(c.tide)].filter(Boolean).join(', '))}</q></span></button>`); }).join('') + (h.length > 40 ? `<p>Zoom in to see the other ${h.length - 40}.</p>` : '');
 }
+/* ---------- ocean layers under one trip: that day's water temp, current and wind ---------- */
+/* NOAA's servers do not let a web page read them, so those requests go to /erddap on this site and Netlify passes them on (the _redirects file). */
+const LAYERS = {temp: 'Water temp', cur: 'Current', wind: 'Wind'}, layCache = new Map();
+let layer = '', lay = null;
+const jget = u => fetch(u).then(r => r.ok ? r.json() : Promise.reject(r.status));
+const erd = (id, vars, time, a, st) => jget('erddap/griddap/' + id + '.json?' + encodeURIComponent(vars.map(v => `${v}[(${time})][(${a.la0}):${st}:(${a.la1})][(${a.lo0}):${st}:(${a.lo1})]`).join(','))).then(j => L.grid(j.table) || Promise.reject(0));
+/* the picture nearest the trip's time, or nothing if the nearest one is further off than tol */
+const near = (id, vars, a, st, tol) => erd(id, vars, new Date(a.t).toISOString(), a, st).catch(() => erd(id, vars, 'last', a, st)).then(g => Math.abs(g.t - a.t) <= tol ? g : Promise.reject(0));
+const times = (g, k) => { g.a = g.a.map(v => v * k); g.b = g.b.map(v => v * k); return g; }, filled = g => g.a.reduce((n, v) => n + (v === v), 0);
+function area(t) { /* the water around a trip, and the middle of its day */
+  const es = entries().filter(e => e.tripId === t.id), p = [...(t.track || []).map(x => [x[1], x[2]]), ...es.filter(e => e.lat != null).map(e => [e.lat, e.lon])]; if (!p.length) return null;
+  const box = v => { const a = Math.min(...v), b = Math.max(...v), h = Math.min(3, Math.max(1, (b - a) / 2 + .5)); return [+((a + b) / 2 - h).toFixed(2), +((a + b) / 2 + h).toFixed(2)]; }, [la0, la1] = box(p.map(x => x[0])), [lo0, lo1] = box(p.map(x => x[1])), ts = es.map(e => e.t).sort((x, y) => x - y);
+  return {la0, la1, lo0, lo1, t: ts.length ? ts[ts.length >> 1] : (t.start + (t.end || t.start)) / 2};
+}
+async function meteo(a, sea) { /* wind or current from the weather service, on an 11 by 11 grid for one hour */
+  const n = 11, la = [], lo = [], h = new Date(a.t).toISOString().slice(0, 13) + ':00';
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { la.push((a.la0 + (a.la1 - a.la0) * i / (n - 1)).toFixed(3)); lo.push((a.lo0 + (a.lo1 - a.lo0) * j / (n - 1)).toFixed(3)); }
+  const r = await jget((sea ? 'https://marine-api.open-meteo.com/v1/marine?' : Date.now() - a.t > 80 * 864e5 ? 'https://archive-api.open-meteo.com/v1/archive?' : 'https://api.open-meteo.com/v1/forecast?') + `latitude=${la}&longitude=${lo}&timezone=GMT&start_hour=${h}&end_hour=${h}&hourly=` + (sea ? 'ocean_current_velocity,ocean_current_direction' : 'wind_speed_10m,wind_direction_10m&wind_speed_unit=kn'));
+  const g = {la0: a.la0, lo0: a.lo0, dla: (a.la1 - a.la0) / (n - 1), dlo: (a.lo1 - a.lo0) / (n - 1), n, m: n, t: Date.parse(h + 'Z'), a: new Float32Array(n * n).fill(NaN), b: new Float32Array(n * n).fill(NaN)};
+  r.forEach((x, i) => { const s = x.hourly[sea ? 'ocean_current_velocity' : 'wind_speed_10m'][0], d = x.hourly[sea ? 'ocean_current_direction' : 'wind_direction_10m'][0]; if (s == null || d == null) return; const v = sea ? s / 1.852 : -s, q = d * Math.PI / 180; g.a[i] = v * Math.sin(q); g.b[i] = v * Math.cos(q); }); /* current is given as going to, wind as coming from */
+  return filled(g) ? g : Promise.reject(0);
+}
+const LOAD = { /* each gives {g: grid, src, hour: timed to the hour, not the day}. Arrows are knots east and north. */
+  async temp(a) { const g = await near('jplMURSST41', ['analysed_sst'], a, Math.max(1, Math.ceil((a.la1 - a.la0) / 2.2)), 3 * 864e5); g.a = g.a.map(v => v * 1.8 + 32); return {g, src: 'Satellite'}; },
+  async cur(a) { /* shore radar measures the real water, but only close to the coast and for recent months. It is used when it covers a good part of the trip's water; otherwise the ocean model, then satellite. */
+    try { const g = await near('ucsdHfrE2', ['water_u', 'water_v'], a, Math.max(1, Math.ceil((a.la1 - a.la0) / 2)), 72e5); if (filled(g) > g.n * g.m * .35) return {g: times(g, 1.94384), src: 'Shore radar', hour: 1}; } catch (_) {}
+    try { return {g: await meteo(a, 1), src: 'Ocean model', hour: 1}; } catch (_) {}
+    return {g: times(await near('nesdisSSH1day', ['ugos', 'vgos'], a, 1, 3 * 864e5), 1.94384), src: 'Satellite'};
+  },
+  async wind(a) { return {g: await meteo(a), src: 'Weather model', hour: 1}; }
+};
+async function setLayer(k) {
+  layer = layer === k ? '' : k; lay = null; const t = items.get(onlyTrip), key = onlyTrip + '|' + layer;
+  if (layer && t) {
+    if (!layCache.has(key)) {
+      lay = {wait: 1}; drawMap(); let r = null; const a = area(t);
+      try { if (a && !PREVIEW) { r = await LOAD[layer](a); r.at = a.t; const v = r.g.b ? r.g.a.map((u, i) => Math.hypot(u, r.g.b[i])) : r.g.a; r.lo = v.reduce((m, x) => x < m ? x : m, Infinity); r.hi = v.reduce((m, x) => x > m ? x : m, -Infinity); layCache.set(key, r); } } catch (_) { r = null; }
+      if (onlyTrip + '|' + layer !== key) return; lay = r || {fail: 1};
+    } else lay = layCache.get(key);
+  }
+  drawMap();
+}
+const utcDay = t => new Date(t).toLocaleDateString([], {month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC'});
+function layKey() {
+  const n = LAYERS[layer].toLowerCase(); if (!lay || lay.wait) return 'Getting the ' + n + ' for that day';
+  if (lay.fail) return PREVIEW ? 'Layers work in the installed app, not in this preview' : navigator.onLine ? 'No ' + n + ' picture could be loaded for that day' : 'Layers need service';
+  const g = lay.g, when = lay.src + ', ' + (lay.hour ? clock(g.t) + ' ' + day(g.t) : utcDay(g.t)) + (Math.abs(g.t - lay.at) > 129600000 ? ', the nearest day with data' : '');
+  return layer === 'temp' ? `${lay.lo.toFixed(1)}°F<i class="t"></i>${lay.hi.toFixed(1)}°F. ${when}` : `Arrows show where the ${layer === 'cur' ? 'water is going' : 'wind is blowing to'}, up to ${lay.hi < 10 ? lay.hi.toFixed(1) : Math.round(lay.hi)} kt. ${when}`;
+}
+function drawLayer() {
+  const d = lay && lay.g; if (!d) return;
+  if (layer === 'temp') {
+    const y1 = my(d.la0 + (d.n - .5) * d.dla), y0 = my(d.la0 - d.dla / 2), k = lay.hi - lay.lo || 1;
+    if (lay.pal !== pal) { /* painted once, with rows spaced the way the chart stretches latitude */
+      const im = new ImageData(d.m, d.n);
+      for (let r = 0; r < d.n; r++) { const i = Math.min(d.n - 1, Math.max(0, Math.round((iy(y1 - (r + .5) * (y1 - y0) / d.n) - d.la0) / d.dla))); for (let j = 0; j < d.m; j++) { const v = d.a[i * d.m + j]; if (v !== v) continue; const c = Math.round((v - lay.lo) / k * 255) * 4, o = (r * d.m + j) * 4; im.data[o] = pal.tramp[c]; im.data[o + 1] = pal.tramp[c + 1]; im.data[o + 2] = pal.tramp[c + 2]; im.data[o + 3] = 255; } }
+      lay.img = document.createElement('canvas'); lay.img.width = d.m; lay.img.height = d.n; lay.img.getContext('2d').putImageData(im, 0, 0); lay.pal = pal;
+    }
+    cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high'; cx.globalAlpha = .93; cx.drawImage(lay.img, X(d.lo0 - d.dlo / 2), H / 2 + (cam.y - y1) * cam.s, d.m * d.dlo * cam.s, (y1 - y0) * cam.s); cx.globalAlpha = 1;
+    cx.strokeStyle = pal.line; cx.lineWidth = 1; rings(geo.d200); cx.stroke(); rings(geo.d1000); cx.stroke();
+    return;
+  }
+  /* one arrow per grid square, thinned so they never crowd; length follows speed */
+  const st = Math.max(1, Math.round(46 / (d.dlo * cam.s))); cx.strokeStyle = pal.ink; cx.lineWidth = 1.6; cx.lineCap = 'round'; cx.globalAlpha = .8; cx.beginPath();
+  for (let i = st >> 1; i < d.n; i += st) for (let j = st >> 1; j < d.m; j += st) {
+    const u = d.a[i * d.m + j], v = d.b[i * d.m + j], s = Math.hypot(u, v), x = X(d.lo0 + j * d.dlo), y = Y(d.la0 + i * d.dla); if (!s || x < -40 || y < -40 || x > W + 40 || y > H + 40) continue;
+    const len = 9 + 25 * Math.min(1, s / lay.hi), ux = u / s, uy = -v / s, tx = x + ux * len / 2, ty = y + uy * len / 2;
+    cx.moveTo(x - ux * len / 2, y - uy * len / 2); cx.lineTo(tx, ty); cx.moveTo(tx - (ux * .8 - uy * .6) * 6, ty - (uy * .8 + ux * .6) * 6); cx.lineTo(tx, ty); cx.lineTo(tx - (ux * .8 + uy * .6) * 6, ty - (uy * .8 - ux * .6) * 6);
+  }
+  cx.stroke(); cx.globalAlpha = 1; cx.lineCap = 'butt'; cx.strokeStyle = pal.line; cx.lineWidth = 1;
+}
+/* satellite water temp at each entry's own spot and day, so many trips can be filtered by it */
+let satting = false;
+async function syncSat() {
+  if (satting || PREVIEW || !navigator.onLine) return; satting = true; let n = 0; const got = new Map();
+  for (const e of entries().filter(e => !e.sample && e.cond && e.cond.sat === undefined && e.lat != null && Date.now() - e.t > 6e5).slice(0, 60)) {
+    const d = new Date(e.t).toISOString().slice(0, 10), k = d + '|' + e.lat.toFixed(2) + '|' + e.lon.toFixed(2);
+    if (!got.has(k)) got.set(k, await jget('erddap/griddap/jplMURSST41.json?' + encodeURIComponent(`analysed_sst[(${d}T09:00:00Z)][(${e.lat.toFixed(2)})][(${e.lon.toFixed(2)})]`)).then(j => { const v = j.table.rows[0][3]; return v == null ? null : +(v * 1.8 + 32).toFixed(1); }, () => undefined));
+    const v = got.get(k); if (v === undefined) { if (Date.now() - e.t > 3 * 864e5) break; continue; } /* a new day is not out yet; an old day failing means the service is down, so stop */
+    e.cond.sat = v; await put(e); n++;
+  }
+  satting = false; if (n) changed();
+}
+
 { /* drag, pinch, wheel */
   const pt = new Map(); let moved = 0, gap = 0;
   const zoom = (k, x, y) => { const wx = cam.x + (x - W / 2) / cam.s, wy = cam.y - (y - H / 2) / cam.s; cam.s = Math.min(60000, Math.max(12, cam.s * k)); cam.x = wx - (x - W / 2) / cam.s; cam.y = wy + (y - H / 2) / cam.s; paint(); };
@@ -411,9 +519,10 @@ function drawHits() {
   const re = () => { pal = null; paint(); }; matchMedia('(prefers-color-scheme:dark)').addEventListener('change', re); new MutationObserver(re).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
 }
 $('modeSw').addEventListener('click', e => { if (e.target.dataset.m) { mode = e.target.dataset.m; drawMap(); } });
+$('laySw').addEventListener('click', e => { if (e.target.dataset.l) setLayer(e.target.dataset.l); });
 $('monthRow').addEventListener('click', e => { const i = e.target.dataset.mo; if (i === undefined) return; f.months = f.months.includes(+i) ? f.months.filter(x => x !== +i) : [...f.months, +i]; drawMap(); });
 $('side').addEventListener('input', e => { const k = e.target.id.slice(2); if (e.target.id.startsWith('f-') && k in f) { f[k] = e.target.type === 'number' ? num(e.target.value) : e.target.value; drawMap(); } });
-function clearF() { Object.assign(f, {months: [], species: '', result: '', mode: '', year: '', dir: '', q: '', t0: null, t1: null, d0: null, d1: null, wave: null, wind: null}); document.querySelectorAll('#side input').forEach(i => i.value = ''); onlyTrip = null; picked = null; }
+function clearF() { Object.assign(f, {months: [], species: '', result: '', mode: '', year: '', dir: '', tide: '', q: '', t0: null, t1: null, d0: null, d1: null, wave: null, wind: null}); document.querySelectorAll('#side input').forEach(i => i.value = ''); onlyTrip = null; picked = null; layer = ''; lay = null; }
 $('clearF').addEventListener('click', () => { clearF(); drawMap(); });
 $('cal').addEventListener('click', e => { const b = e.target.closest('[data-cs]'); if (!b) return; f.species = b.dataset.cs === 'Unknown' ? '' : b.dataset.cs; f.months = [+b.dataset.cm]; picked = null; drawMap(); fit(); paint(); scrollTo({top: 0}); });
 
@@ -467,19 +576,20 @@ async function restore() {
   } catch (_) { toast('That file is not an Offshore Log backup'); }
 }
 function csv() {
-  const j = join(), H = ['Trip', 'Date', 'Time', 'Kind', 'Fishing', 'Spot', 'Latitude', 'Longitude', 'Species', 'Landed', 'Kept', 'Lost', 'Smallest in', 'Biggest in', 'Weight lb', 'Bait', 'Rod position', 'Gear', 'Caught at ft', 'Water depth ft', 'Boat water temp F', 'Model water temp F', 'Water color', 'Structure', 'Air F', 'Wind kt', 'Wind from', 'Waves ft', 'Wave period s', 'Pressure mb', 'Current kt', 'Moon', 'Said', 'Notes', 'Approved'];
-  return L.csv([H, ...entries().filter(e => !e.sample || PREVIEW).sort((a, b) => a.t - b.t).map(e => { const t = items.get(e.tripId) || {}, s = (j.inStop.get(e.id) || {}).entry || (e.type === 'start' ? e : {}), c = e.cond || {}, d = local(e.t).split('T'); return [tname(t), d[0], d[1], L.TYPES[e.type], L.MODES[s.mode], s.spot, e.lat, e.lon, e.species, e.count, e.kept, e.lost, e.sizeMin, e.sizeMax, e.weight, e.bait, e.position, e.gear, e.depthCaught, e.waterDepth ?? s.waterDepth, e.waterTemp, c.sst, e.clarity, e.structure, c.air, c.wind, c.windDir != null ? L.compass(c.windDir) : '', c.wave, c.period, c.press, c.cur, L.moon(e.t), e.text, e.notes, e.status === 'approved' ? 'yes' : 'no']; })]);
+  const j = join(), H = ['Trip', 'Date', 'Time', 'Kind', 'Fishing', 'Spot', 'Latitude', 'Longitude', 'Species', 'Landed', 'Kept', 'Lost', 'Smallest in', 'Biggest in', 'Weight lb', 'Bait', 'Rod position', 'Gear', 'Caught at ft', 'Water depth ft', 'Boat water temp F', 'Satellite water temp F', 'Model water temp F', 'Water color', 'Structure', 'Air F', 'Wind kt', 'Wind from', 'Waves ft', 'Wave period s', 'Pressure mb', 'Current kt', 'Tide', 'Hours from tide', 'Moon', 'Said', 'Notes', 'Approved'];
+  return L.csv([H, ...entries().filter(e => !e.sample || PREVIEW).sort((a, b) => a.t - b.t).map(e => { const t = items.get(e.tripId) || {}, s = (j.inStop.get(e.id) || {}).entry || (e.type === 'start' ? e : {}), c = e.cond || {}, d = local(e.t).split('T'); return [tname(t), d[0], d[1], L.TYPES[e.type], L.MODES[s.mode], s.spot, e.lat, e.lon, e.species, e.count, e.kept, e.lost, e.sizeMin, e.sizeMax, e.weight, e.bait, e.position, e.gear, e.depthCaught, e.waterDepth ?? s.waterDepth, e.waterTemp, c.sat, c.sst, e.clarity, e.structure, c.air, c.wind, c.windDir != null ? L.compass(c.windDir) : '', c.wave, c.period, c.press, c.cur, c.tide ? c.tide.k : '', c.tide ? c.tide.h : '', L.moon(e.t), e.text, e.notes, e.status === 'approved' ? 'yes' : 'no']; })]);
 }
 function drawMore() {
   const c = cfg(), real = entries().filter(e => !e.sample).length;
   $('v-more').innerHTML = `<h1>More</h1>
   <section><h2>Backup</h2><p>Your log lives only on this phone. Clearing browser data or losing the phone erases it, so save a copy after each trip. The file holds your spots, photos and recordings.</p><p>${c.backed ? 'Last backup: ' + day(c.backed) : real ? 'Never backed up' : 'Nothing to back up yet'}</p><div class="row wrap"><button type="button" class="go" data-a="backup">${ready ? 'Save backup file' : 'Make a backup'}</button><button type="button" data-a="restore">Load a backup</button><button type="button" data-a="csv">Export spreadsheet</button></div></section>
-  <section><h2>Weather and waves</h2><p>Air, wind, waves, current and water temp from Open-Meteo, matched to each entry's hour and place. These are model estimates for an area. What you say about the water always wins.</p><button type="button" data-a="weather">Fill in missing weather</button></section>
+  <section><h2>Speech</h2><p>Recordings turn into words on this phone a few seconds after you stop talking, with or without service. The speech model is a one-time download of about 100 MB, so get it on wifi before a trip.</p><p>${c.asr ? 'The speech model is on this phone.' : 'The speech model is not on this phone yet.'}</p>${c.asr ? '' : '<button type="button" class="go" data-a="getasr">Get the speech model</button>'}<label class="row"><input type="checkbox" id="c-later" ${c.later ? '' : 'checked'}> Turn each recording into words right away. Turn this off to do them all later from Review</label></section>
+  <section><h2>Weather, waves and tide</h2><p>Air, wind, waves, current, water temp and tide from Open-Meteo, matched to each entry's hour and place. Tide is the hours before or after the nearest high or low water at that position. These are model estimates for an area. Water temp also comes from NOAA satellite pictures, which are used ahead of the model. What you say about the water always wins.</p><p>To see a whole day's water temp, current or wind, open a trip in Trips, press Show on map, then pick a layer. Layers need service and show conditions, not where fish will bite.</p><button type="button" data-a="weather">Fill in missing weather</button></section>
   <section><h2>Spots</h2><p>${plural(spots().length, 'spot')} saved. Naming a wreck on the boat adds it, or bring in waypoints from your plotter as a GPX file.</p><button type="button" data-a="gpxs">Import waypoints</button></section>
   <section><h2>Setup</h2><div class="fields"><label>Boat<input id="c-boat" value="${esc(c.boat)}"></label><label>Home port<input id="c-port" value="${esc(c.port)}"></label><label class="full">Your name, for sharing trips later<input id="c-author" value="${esc(c.author)}"></label></div><label class="row"><input type="checkbox" id="c-dim" ${c.dim ? '' : 'checked'}> Keep the screen on during a trip, so the track has no gaps</label></section>
   <section><h2>About the chart</h2><p>Coastline and depth lines (200 and 1,000 meters) are from Natural Earth. For looking back at trips only, never for navigation.</p></section>`;
 }
-$('v-more').addEventListener('change', e => { const k = e.target.id.slice(2); if (!e.target.id.startsWith('c-')) return; const c = cfg(); c[k] = e.target.type === 'checkbox' ? !e.target.checked : e.target.value.trim(); if (k === 'author') author = c.author; put(c); wake(); });
+$('v-more').addEventListener('change', e => { const k = e.target.id.slice(2); if (!e.target.id.startsWith('c-')) return; const c = cfg(); c[k] = e.target.type === 'checkbox' ? !e.target.checked : e.target.value.trim(); if (k === 'author') author = c.author; put(c); wake(); if (k === 'later') autoWords(); });
 function dropSample(quiet) { const ids = [...items.values()].filter(o => o.sample).map(o => o.id); ids.forEach(i => items.delete(i)); store('items', s => ids.forEach(i => s.delete(i))).catch(failed); const c = cfg(); c.noSample = 1; put(c); joined = null; clearF(); cam = null; W = 0; if (!quiet) { location.hash = 'log'; changed(); } }
 function tripDlg(t, fresh) {
   show(`<h2 id="dlgT">${fresh ? 'Add a past trip' : 'Edit trip'}</h2><div class="fields"><label class="full">Name<input id="t-name" value="${esc(t.name)}"></label><label>Started<input id="t-start" type="datetime-local" value="${local(t.start)}"></label><label>Ended<input id="t-end" type="datetime-local" value="${t.end ? local(t.end) : ''}"></label><label>Boat<input id="t-boat" value="${esc(t.boat)}"></label><label>Crew<input id="t-crew" value="${esc(t.crew)}"></label><label class="full">Notes<textarea id="t-notes" rows="3">${esc(t.notes)}</textarea></label></div><div class="acts"><button type="button" class="go" data-a="tsave" data-t="${esc(t.id)}">Save</button><button type="button" class="quiet" data-a="close">Close</button>${fresh ? '' : `<button type="button" class="quiet" data-a="tdel" data-t="${esc(t.id)}">Delete trip</button>`}</div>`);
@@ -494,7 +604,7 @@ const act = {
   here() { const e = ed; if (!fix || Date.now() - fix.t > 6e4) { gps(true); return toast('Still finding your position. Try again in a moment.'); } Object.assign(e, {lat: fix.lat, lon: fix.lon, acc: fix.acc}); delete e.late; delete e.cond; pending.delete(e.id); put(e); changed(); edit(e); },
   pick() { placing = ed; $('dlg').close(); clearF(); if (view === 'map') drawMap(); else location.hash = 'map'; }, place1() { placing = nowhere()[0]; drawMap(); scrollTo(0, 0); }, unplace() { placing = null; drawMap(); }, toreview() { location.hash = 'review'; },
   async ok1(b) { const e = items.get(b.dataset.id); await approve(e); changed(); toast(e.type === 'fish' && e.lat == null ? 'Approved, but it needs a location to show on the map' : 'Approved', null, () => { e.status = 'draft'; put(e); changed(); }); syncWeather(); },
-  transcribe, async clear() { const w = waiting().filter(e => !L.flags(e, ctx(e)).length); for (const e of w) await approve(e); changed(); toast(plural(w.length, 'entry', 'entries') + ' approved', null, () => { w.forEach(e => { e.status = 'draft'; put(e); }); changed(); }); },
+  transcribe() { transcribe(true); }, getasr() { transcribe(true); }, async clear() { const w = waiting().filter(e => !L.flags(e, ctx(e)).length); for (const e of w) await approve(e); changed(); toast(plural(w.length, 'entry', 'entries') + ' approved', null, () => { w.forEach(e => { e.status = 'draft'; put(e); }); changed(); }); },
   reread() { ed.text = $('e-text').value.trim(); readWords(ed); delete ed.touched; put(ed); changed(); edit(ed); },
   usespot(b) { ed.spot = b.dataset.n; ed.touched = 1; put(ed); changed(); edit(ed); },
   async save() { const e = ed, was = e.status; if (document.activeElement) document.activeElement.blur(); await approve(e); joined = null; const nx = was !== 'approved' && view === 'review' && waiting().find(x => x.t > e.t && L.flags(x, ctx(x)).length); if (nx) { if (nx.status === 'raw' && nx.text) readWords(nx); draw(); edit(nx); } else $('dlg').close(); syncWeather(); },
@@ -527,7 +637,7 @@ window.addEventListener('hashchange', route);
   if (!cfg().noSample && !all('trip').length) await putMany(L.sample());
   entries().forEach(e => { if (e.lat == null && Date.now() - e.t < LATE) pending.add(e.id); });
   if (wantGps()) gps(true); wake();
-  route(); syncWeather(); setInterval(gpsCheck, 15000);
+  route(); syncWeather(); autoWords(); setInterval(gpsCheck, 15000);
   if ('serviceWorker' in navigator && !PREVIEW && location.protocol.startsWith('http')) { const had = navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !rec && !$('dlg').open) location.reload(); }); navigator.serviceWorker.register('sw.js').catch(() => {}); }
 })();
 }

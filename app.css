@@ -1,5 +1,5 @@
 /* Colours follow a paper nautical chart: buff land, blue shallows, white deep water, magenta marks. */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1a20);--ink:light-dark(#10191d,#eef4f5);--soft:light-dark(#4a5a61,#a9bac0);--rule:light-dark(#b9cbd2,#2f454e);--panel:light-dark(#eaf4f7,#142831);--shallow:light-dark(#cfe6ee,#1b3843);--shelf:light-dark(#e9f4f7,#122a34);--deep:light-dark(#fff,#0b1a21);--land:light-dark(#ecdcae,#4a432c);--coast:light-dark(#7d6c3b,#a4935d);--line:light-dark(#8fb6c4,#335764);--mag:light-dark(#b0126b,#ff7fbf);--onmag:light-dark(#fff,#2a0418);--h1:light-dark(#f7c3dd,#5a1f42);--h2:light-dark(#dc5a9d,#c94a8f);--h3:light-dark(#9a0f5e,#ff9ccd);--h4:light-dark(#4d0630,#ffe3f1)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1a20);--ink:light-dark(#10191d,#eef4f5);--soft:light-dark(#4a5a61,#a9bac0);--rule:light-dark(#b9cbd2,#2f454e);--panel:light-dark(#eaf4f7,#142831);--shallow:light-dark(#cfe6ee,#1b3843);--shelf:light-dark(#e9f4f7,#122a34);--deep:light-dark(#fff,#0b1a21);--land:light-dark(#ecdcae,#4a432c);--coast:light-dark(#7d6c3b,#a4935d);--line:light-dark(#8fb6c4,#335764);--mag:light-dark(#b0126b,#ff7fbf);--onmag:light-dark(#fff,#2a0418);--h1:light-dark(#f7c3dd,#5a1f42);--h2:light-dark(#dc5a9d,#c94a8f);--h3:light-dark(#9a0f5e,#ff9ccd);--h4:light-dark(#4d0630,#ffe3f1);--t1:light-dark(#fff1dc,#3b1a0c);--t2:light-dark(#f9b46a,#a8431a);--t3:light-dark(#d9541e,#f08c3f);--t4:light-dark(#6b1505,#ffe6c4)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html,body{height:100%}
@@ -79,3 +79,5 @@ dialog{background:var(--card)}.acts{background:var(--card)}
 @media(min-width:900px){#chart{margin:0;border-radius:14px;border:0}#mapNote:not(:empty){margin-bottom:4px}}
 @media(max-width:360px){#monthRow{grid-template-columns:repeat(6,1fr)}}
 label.btn button{color:var(--ink)}
+/* layers under one trip: same look as the Fish switch, one row lower. Water temp runs pale to dark, one hue */
+#laySw{position:absolute;left:10px;top:56px;display:flex}#laySw[hidden]{display:none}#laySw button{border-radius:0;font-size:14px;padding:6px 10px;background:var(--card);box-shadow:0 1px 4px #0004}#laySw button+button{border-left:0}#laySw button:first-child{border-radius:10px 0 0 10px}#laySw button:last-child{border-radius:0 10px 10px 0}#laySw [aria-pressed=true]{background:var(--mag);color:var(--onmag)}#key i.t{background:linear-gradient(90deg,var(--t1),var(--t2),var(--t3),var(--t4))}

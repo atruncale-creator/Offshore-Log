@@ -13,7 +13,7 @@ On the boat: leave the app open with the phone plugged in. The track stops if th
 On the boat: words show up a few seconds after you stop talking. Check them on land in Review, where weather and tide also fill in once you have service.
 After every trip: More > Make a backup, and keep the file somewhere other than the phone.
 
-Not for navigation. Weather by Open-Meteo.com (CC BY 4.0). Chart outlines from Natural Earth.
+Not for navigation. Weather by Open-Meteo.com (CC BY 4.0). Chart outlines from Natural Earth. Detailed chart from NOAA ENC Online.
 UPDATING: More > Make a backup first. Then drag this folder onto the SAME Netlify site's Deploys page.
 Open the app with service, close it fully, and open it again. Your log stays.
 

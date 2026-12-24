@@ -348,28 +348,55 @@ let raf = 0; const paint = () => { if (!raf) raf = requestAnimationFrame(() => {
 let pal = null;
 function colors() { const m = {}; for (const k of ['shallow', 'shelf', 'deep', 'land', 'coast', 'line', 'ink', 'soft', 'mag', 'bg', 'h1', 'h2', 'h3', 'h4']) m[k] = css(k); const g = document.createElement('canvas'); g.width = 256; g.height = 1; const c = g.getContext('2d', {willReadFrequently: true}), l = c.createLinearGradient(0, 0, 256, 0); ['h1', 'h2', 'h3', 'h4'].forEach((k, i) => l.addColorStop(i / 3, m[k])); c.fillStyle = l; c.fillRect(0, 0, 256, 1); m.ramp = c.getImageData(0, 0, 256, 1).data; const l2 = c.createLinearGradient(0, 0, 256, 0); ['t1', 't2', 't3', 't4'].forEach((k, i) => l2.addColorStop(i / 3, css(k))); c.fillStyle = l2; c.fillRect(0, 0, 256, 1); m.tramp = c.getImageData(0, 0, 256, 1).data; return m; }
 function rings(rs) { cx.beginPath(); const kx = W / 2 - cam.x * cam.s, ky = H / 2 + cam.y * cam.s; for (const p of rs) { for (let i = 0; i < p.length; i += 2) { const x = p[i] * cam.s + kx, y = ky - p[i + 1] * cam.s; i ? cx.lineTo(x, y) : cx.moveTo(x, y); } cx.closePath(); } }
+/* ---------- NOAA chart: the official electronic chart, drawn under everything once you zoom in ---------- */
+/* Shows inlets, soundings in feet, wrecks and buoys. Needs service: without it, or zoomed out, the built-in coastline shows instead. */
+const WMS = 'https://gis.charttools.noaa.gov/arcgis/rest/services/MCS/ENCOnline/MapServer/exts/MaritimeChartService/WMSServer?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=0,1,2,3,4,5,6,7&STYLES=&CRS=EPSG:3857&FORMAT=image/png&display_params=' + encodeURIComponent('{"ECDISParameters":{"version":"10.9.1","DynamicParameters":{"Parameter":[{"name":"DisplayDepthUnits","value":2}]}}}');
+const charts = []; let chartTimer = 0, chartCtl = null; /* the last few chart pictures, newest last: {x0, x1, y0, y1, s, im} in this chart's own units */
+const chartOn = () => !PREVIEW && !cfg().nochart && navigator.onLine && cam.s > 250;
+function drawChart() {
+  const w = W / 2 / cam.s, h = H / 2 / cam.s; let good = false;
+  for (const c of charts) { /* older pictures go underneath, stretched, so there is something to see while a sharper one loads */
+    if (c.x1 < cam.x - w || c.x0 > cam.x + w || c.y1 < cam.y - h || c.y0 > cam.y + h) continue;
+    cx.drawImage(c.im, X(c.x0), H / 2 + (cam.y - c.y1) * cam.s, (c.x1 - c.x0) * cam.s, (c.y1 - c.y0) * cam.s);
+    if (c.x0 <= cam.x - w && c.x1 >= cam.x + w && c.y0 <= cam.y - h && c.y1 >= cam.y + h && cam.s <= c.s * 1.6 && cam.s >= c.s / 3) good = true; /* covers the screen and is sharp enough */
+  }
+  clearTimeout(chartTimer); if (!good) chartTimer = setTimeout(chartGet, 300); /* ask only once the chart has stopped moving */
+}
+/* One picture for the whole screen and a margin round it. NOAA's server answers in about half a second but now and then leaves a request hanging, and asking again works, so: a 6 second limit and up to 4 asks. Many small pictures at once hang far more often. */
+async function chartGet() {
+  if (view !== 'map' || !cam || !chartOn()) return; if (chartCtl) chartCtl.abort();
+  const pad = 1.3, w = W / cam.s * pad / 2, h = H / cam.s * pad / 2, c = {x0: cam.x - w, x1: cam.x + w, y0: cam.y - h, y1: cam.y + h, s: cam.s}, pw = Math.min(2048, Math.round(W * pad * 2)), m = v => v * 20037508.342789244 / 180;
+  const u = WMS + `&WIDTH=${pw}&HEIGHT=${Math.round(pw * H / W)}&BBOX=${m(c.x0)},${m(c.y0)},${m(c.x1)},${m(c.y1)}`, ctl = chartCtl = new AbortController();
+  for (let k = 0; k < 4 && chartCtl === ctl; k++) {
+    const one = new AbortController(), stop = () => one.abort(), t = setTimeout(stop, 6000); ctl.signal.addEventListener('abort', stop);
+    try { const r = await fetch(u + (k ? '&try=' + k : ''), {signal: one.signal}); if (!r.ok || !/image/.test(r.headers.get('content-type') || '')) throw 0; c.im = await createImageBitmap(await r.blob()); clearTimeout(t); if (chartCtl !== ctl) return; charts.push(c); if (charts.length > 6) { const o = charts.shift(); if (o.im.close) o.im.close(); } chartCtl = null; paint(); return; } catch (_) {}
+    clearTimeout(t);
+  }
+  if (chartCtl === ctl) chartCtl = null;
+}
 let cells = [], refit = false, seen = '', placing = null;
 const unapproved = () => waiting().filter(e => e.type === 'fish'), nowhere = () => entries().filter(e => e.type === 'fish' && e.status === 'approved' && e.lat == null);
 function render() {
   if (view !== 'map') return;
   const r = cv.getBoundingClientRect(), dp = Math.min(2, devicePixelRatio || 1); if (!r.width) return;
   const first = !W; W = r.width; H = r.height; if (cv.width !== Math.round(W * dp) || cv.height !== Math.round(H * dp)) { cv.width = Math.round(W * dp); cv.height = Math.round(H * dp); }
-  if (first || !cam || refit) { fit(); refit = false; } pal = pal || colors(); cx.setTransform(dp, 0, 0, dp, 0, 0);
+  if (first || !cam || refit) { fit(); refit = false; } pal = pal || colors(); cx.setTransform(dp, 0, 0, dp, 0, 0); const ch = chartOn();
   cx.fillStyle = pal.shallow; cx.fillRect(0, 0, W, H);
   rings(geo.d200); cx.fillStyle = pal.shelf; cx.fill('evenodd'); cx.strokeStyle = pal.line; cx.lineWidth = 1; cx.stroke();
   rings(geo.d1000); cx.fillStyle = pal.deep; cx.fill('evenodd'); cx.stroke();
-  if (layer) drawLayer();
+  if (layer && !ch) drawLayer();
   const x0 = cam.x - W / 2 / cam.s, x1 = cam.x + W / 2 / cam.s, y0 = iy(cam.y - H / 2 / cam.s), y1 = iy(cam.y + H / 2 / cam.s);
   const step = [5, 2, 1, .5, .25, 1 / 6, 1 / 12, 1 / 60, 1 / 120].find(s => s * cam.s < 170) || 1 / 120; cx.globalAlpha = .55; cx.beginPath();
   for (let v = Math.ceil(x0 / step) * step; v < x1; v += step) { cx.moveTo(X(v), 0); cx.lineTo(X(v), H); } for (let v = Math.ceil(y0 / step) * step; v < y1; v += step) { cx.moveTo(0, Y(v)); cx.lineTo(W, Y(v)); } cx.stroke(); cx.globalAlpha = 1;
   rings(geo.land); cx.fillStyle = pal.land; cx.fill('evenodd'); cx.strokeStyle = pal.coast; cx.lineWidth = 1; cx.stroke();
+  if (ch) { drawChart(); if (layer) drawLayer(1); } /* the NOAA chart covers the built-in one, and a layer goes over it see-through */
   if (layer) $('key').innerHTML = layKey(); else if (mode === 'heat') heat(); else rate(); /* a layer replaces the fish shading, and the fish show as dots */
   if (onlyTrip) { const t = items.get(onlyTrip); if (t && t.track) { cx.beginPath(); t.track.forEach((p, i) => i ? cx.lineTo(X(p[2]), Y(p[1])) : cx.moveTo(X(p[2]), Y(p[1]))); cx.strokeStyle = pal.ink; cx.lineWidth = 1.5; cx.setLineDash([5, 4]); cx.stroke(); cx.setLineDash([]); } }
   for (const e of unapproved()) { if (e.lat == null) continue; cx.beginPath(); cx.arc(X(e.lon), Y(e.lat), 8, 0, 7); cx.setLineDash([3, 3]); cx.strokeStyle = pal.ink; cx.lineWidth = 2; cx.stroke(); cx.setLineDash([]); }
   if (cam.s > 260 || onlyTrip || layer) for (const e of shown) { const x = X(e.lon), y = Y(e.lat); if (x < -9 || y < -9 || x > W + 9 || y > H + 9) continue; cx.beginPath(); cx.arc(x, y, 5, 0, 7); cx.lineWidth = 2; cx.fillStyle = e.count > 0 ? pal.ink : pal.bg; cx.fill(); cx.strokeStyle = e.count > 0 ? pal.bg : pal.ink; cx.stroke(); }
-  cx.font = '13px B612,Verdana,sans-serif'; cx.lineJoin = 'round'; const boxes = [[W - 64, 0, 64, 160], [0, 0, 310, 104], [0, H - 44, 250, 44]];
+  cx.font = '13px B612,Verdana,sans-serif'; cx.lineJoin = 'round'; const boxes = [[W - 64, 0, 64, 215], [0, 0, 310, 104], [0, H - 44, 250, 44]];
   const label = (n, la, lo, right, dot) => { const x = X(lo), y = Y(la), w = cx.measureText(n).width, bx = right ? x - w - 8 : x + 8; if (x < 0 || x > W || y < 0 || y > H || boxes.some(b => bx < b[0] + b[2] && bx + w > b[0] && y - 9 < b[1] + b[3] && y + 9 > b[1])) return; if (bx < 2 || bx + w > W - 2) return; boxes.push([bx, y - 9, w, 18]); cx.lineWidth = 3; cx.strokeStyle = pal.bg; cx.fillStyle = pal.ink; if (dot) { cx.beginPath(); cx.arc(x, y, 2.5, 0, 7); cx.fill(); } cx.strokeText(n, bx, y + 4); cx.fillText(n, bx, y + 4); };
-  if (cam.s > 90) for (const s of spots()) label(s.name, s.lat, s.lon, false, 1); if (cam.s > 35) NAMES.forEach(n => label(...n));
+  if (cam.s > 90) for (const s of spots()) label(s.name, s.lat, s.lon, false, 1); if (cam.s > 35 && !ch) NAMES.forEach(n => label(...n));
   if (picked) { cx.beginPath(); cx.arc(X(picked.lon), Y(picked.lat), 26, 0, 7); cx.strokeStyle = pal.ink; cx.lineWidth = 2.5; cx.stroke(); }
   if (layer && !onlyTrip) fcWatch();
 }
@@ -397,7 +424,7 @@ function drawMap() {
   $('f-species').innerHTML = opt([['', 'All species'], ...names.map(n => [n, n])], f.species); $('f-year').innerHTML = opt([['', 'All years'], ...yrs.map(y => [String(y), String(y)])], f.year);
   $('f-mode').innerHTML = opt([['', 'All kinds'], ...Object.entries(L.MODES)], f.mode); $('f-dir').innerHTML = opt([['', 'Any direction'], ...['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'].map(d => [d, d])], f.dir); $('f-tide').innerHTML = opt([['', 'Any tide'], ...Object.entries(L.TIDES)], f.tide); $('f-result').value = f.result;
   $('monthRow').innerHTML = MON.map((m, i) => `<button type="button" data-mo="${i}" aria-label="${m}" aria-pressed="${f.months.includes(i)}">${m[0]}</button>`).join('');
-  document.querySelectorAll('#modeSw button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === mode));
+  document.querySelectorAll('#modeSw button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === mode)); $('chartBtn').setAttribute('aria-pressed', !cfg().nochart);
   $('fcBar').hidden = !layer || !!onlyTrip; $('chart').classList.toggle('fc', !!layer && !onlyTrip); $('laySw').innerHTML = Object.entries(LAYERS).map(([k, n]) => `<button type="button" data-l="${k}" aria-pressed="${layer === k}">${n}</button>`).join('');
   sel = select(); shown = sel.fish;
   const n = shown.reduce((a, e) => a + L.weight(e, f), 0), landed = shown.reduce((a, e) => a + (e.count || 0), 0), tr = new Set(shown.map(e => e.tripId)).size, hrs = sel.st.reduce((a, s) => a + s.hours, 0), one = onlyTrip && items.get(onlyTrip);
@@ -417,9 +444,12 @@ function drawMap() {
 }
 function drawHits() {
   if (!picked) { $('hits').innerHTML = ''; return; }
-  const lv = layer && lay && lay.g ? L.gridAt(lay.g, picked.lat, picked.lon) : null, lt = lv == null ? '' : layer === 'temp' ? 'Water temp there: ' + lv.toFixed(1) + '°F' : layer === 'cur' ? 'Current there: ' + Math.hypot(lv[0], lv[1]).toFixed(1) + ' kt toward ' + L.compass(Math.atan2(lv[0], lv[1]) * 180 / Math.PI) : (layer === 'wind' ? 'Wind there: ' + Math.round(Math.hypot(lv[0], lv[1])) + ' kt' : 'Waves there: ' + Math.hypot(lv[0], lv[1]).toFixed(1) + ' ft') + ' from ' + L.compass(Math.atan2(-lv[0], -lv[1]) * 180 / Math.PI);
+  const val = (v, word) => v == null ? '' : layer === 'temp' ? v.toFixed(1) + '°F' : layer === 'cur' ? Math.hypot(v[0], v[1]).toFixed(1) + ' kt ' + (word ? 'toward ' : '') + L.compass(Math.atan2(v[0], v[1]) * 180 / Math.PI) : (layer === 'wind' ? Math.round(Math.hypot(v[0], v[1])) + ' kt ' : Math.hypot(v[0], v[1]).toFixed(1) + ' ft ') + (word ? 'from ' : '') + L.compass(Math.atan2(-v[0], -v[1]) * 180 / Math.PI);
+  const lv = layer && lay && lay.g ? L.gridAt(lay.g, picked.lat, picked.lon) : null, lt = lv == null ? '' : LAYERS[layer] + ' there: ' + val(lv, 1);
+  /* the forecast for that one point, every 6 hours, read from the hours already loaded */
+  const wk = !onlyTrip && layer && fc && fc.lays.length > 2 ? fc.lays.filter((x, i) => i % 2 === 0 && x.hour).map(x => [x.g.t, val(L.gridAt(x.g, picked.lat, picked.lon))]) : [], week = wk.some(x => x[1]) ? `<h2>${LAYERS[layer]} at that point, next 7 days</h2><p>From the ${MODEL[layer].src.toLowerCase()}${layer === 'temp' ? '' : '. Directions are where the ' + (layer === 'cur' ? 'water is going' : layer + (layer === 'wave' ? 's come' : ' comes') + ' from')}.</p><div class="scroll"><table class="fct"><tr>${wk.map(x => '<th scope="col">' + new Date(x[0]).toLocaleString([], {weekday: 'short', hour: 'numeric'}) + '</th>').join('')}</tr><tr>${wk.map(x => '<td>' + (x[1] || 'none') + '</td>').join('')}</tr></table></div>` : '';
   const r = 26 / cam.s * 60 * Math.cos(picked.lat * Math.PI / 180), h = shown.filter(e => L.nm(picked.lat, picked.lon, e.lat, e.lon) <= r).sort((a, b) => b.t - a.t);
-  $('hits').innerHTML = `<h2>${h.length ? plural(h.length, 'catch', 'catches') + ' within ' + (r < 1 ? r.toFixed(1) : Math.round(r)) + ' miles of that point' : 'No catches right there'}</h2><p>${L.ddm(picked.lat, 1)}, ${L.ddm(picked.lon, 0)}${lt ? '<br>' + lt : ''}</p>` + h.slice(0, 40).map(e => { const c = e.cond || {}, w = L.temp(e); return row(e).replace(/<time>.*?<\/time>/, `<time>${day(e.t)}</time>`).replace(/<\/span><\/button>$/, `<q>${esc([w != null ? 'water ' + w + '°F' : '', c.wind != null ? 'wind ' + c.wind + ' kt ' + L.compass(c.windDir) : '', c.wave != null ? 'seas ' + c.wave + ' ft' : '', L.tideText(c.tide)].filter(Boolean).join(', '))}</q></span></button>`); }).join('') + (h.length > 40 ? `<p>Zoom in to see the other ${h.length - 40}.</p>` : '');
+  $('hits').innerHTML = `<h2>${h.length ? plural(h.length, 'catch', 'catches') + ' within ' + (r < 1 ? r.toFixed(1) : Math.round(r)) + ' miles of that point' : 'No catches right there'}</h2><p>${L.ddm(picked.lat, 1)}, ${L.ddm(picked.lon, 0)}${lt ? '<br>' + lt : ''}</p>` + week + h.slice(0, 40).map(e => { const c = e.cond || {}, w = L.temp(e); return row(e).replace(/<time>.*?<\/time>/, `<time>${day(e.t)}</time>`).replace(/<\/span><\/button>$/, `<q>${esc([w != null ? 'water ' + w + '°F' : '', c.wind != null ? 'wind ' + c.wind + ' kt ' + L.compass(c.windDir) : '', c.wave != null ? 'seas ' + c.wave + ' ft' : '', L.tideText(c.tide)].filter(Boolean).join(', '))}</q></span></button>`); }).join('') + (h.length > 40 ? `<p>Zoom in to see the other ${h.length - 40}.</p>` : '');
 }
 /* ---------- ocean layers: water temp, current, wind and waves. Under one trip they show that day; otherwise the forecast (further down) ---------- */
 /* NOAA's servers do not let a web page read them, so those requests go to /erddap on this site and Netlify passes them on (the _redirects file). */
@@ -512,7 +542,7 @@ function layKey() {
   const g = lay.g, when = lay.src + ', ' + (lay.hour ? clock(g.t) + ' ' + day(g.t) : utcDay(g.t)) + (lay.at && Math.abs(g.t - lay.at) > 129600000 ? ', the nearest day with data' : '');
   return layer === 'temp' ? `${lay.lo.toFixed(1)}°F<i class="t"></i>${lay.hi.toFixed(1)}°F. ${when}` : `Arrows show where the ${layer === 'cur' ? 'water is going' : layer === 'wind' ? 'wind is blowing to' : 'waves are heading'}, up to ${lay.hi < 10 ? lay.hi.toFixed(1) : Math.round(lay.hi)} ${layer === 'wave' ? 'ft' : 'kt'}. ${when}`;
 }
-function drawLayer() {
+function drawLayer(overChart) {
   const d = lay && lay.g; if (!d) return;
   if (layer === 'temp') {
     const y1 = my(d.la0 + (d.n - .5) * d.dla), y0 = my(d.la0 - d.dla / 2), k = lay.hi - lay.lo || 1;
@@ -521,18 +551,19 @@ function drawLayer() {
       for (let r = 0; r < d.n; r++) { const i = Math.min(d.n - 1, Math.max(0, Math.round((iy(y1 - (r + .5) * (y1 - y0) / d.n) - d.la0) / d.dla))); for (let j = 0; j < d.m; j++) { const v = d.a[i * d.m + j]; if (v !== v) continue; const c = Math.round((v - lay.lo) / k * 255) * 4, o = (r * d.m + j) * 4; im.data[o] = pal.tramp[c]; im.data[o + 1] = pal.tramp[c + 1]; im.data[o + 2] = pal.tramp[c + 2]; im.data[o + 3] = 255; } }
       lay.img = document.createElement('canvas'); lay.img.width = d.m; lay.img.height = d.n; lay.img.getContext('2d').putImageData(im, 0, 0); lay.pal = pal;
     }
-    cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high'; cx.globalAlpha = .93; cx.drawImage(lay.img, X(d.lo0 - d.dlo / 2), H / 2 + (cam.y - y1) * cam.s, d.m * d.dlo * cam.s, (y1 - y0) * cam.s); cx.globalAlpha = 1;
-    cx.strokeStyle = pal.line; cx.lineWidth = 1; rings(geo.d200); cx.stroke(); rings(geo.d1000); cx.stroke();
+    cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high'; cx.globalAlpha = overChart ? .62 : .93; cx.drawImage(lay.img, X(d.lo0 - d.dlo / 2), H / 2 + (cam.y - y1) * cam.s, d.m * d.dlo * cam.s, (y1 - y0) * cam.s); cx.globalAlpha = 1;
+    if (!overChart) { cx.strokeStyle = pal.line; cx.lineWidth = 1; rings(geo.d200); cx.stroke(); rings(geo.d1000); cx.stroke(); }
     return;
   }
   /* one arrow per grid square, thinned so they never crowd; length follows speed */
-  const st = Math.max(1, Math.round(46 / (d.dlo * cam.s))); cx.strokeStyle = pal.ink; cx.lineWidth = 1.6; cx.lineCap = 'round'; cx.globalAlpha = .8; cx.beginPath();
+  const st = Math.max(1, Math.round(46 / (d.dlo * cam.s))); cx.lineCap = cx.lineJoin = 'round'; cx.beginPath();
   for (let i = st >> 1; i < d.n; i += st) for (let j = st >> 1; j < d.m; j += st) {
     const u = d.a[i * d.m + j], v = d.b[i * d.m + j], s = Math.hypot(u, v), x = X(d.lo0 + j * d.dlo), y = Y(d.la0 + i * d.dla); if (!s || x < -40 || y < -40 || x > W + 40 || y > H + 40) continue;
     const len = 9 + 25 * Math.min(1, s / lay.hi), ux = u / s, uy = -v / s, tx = x + ux * len / 2, ty = y + uy * len / 2;
     cx.moveTo(x - ux * len / 2, y - uy * len / 2); cx.lineTo(tx, ty); cx.moveTo(tx - (ux * .8 - uy * .6) * 6, ty - (uy * .8 + ux * .6) * 6); cx.lineTo(tx, ty); cx.lineTo(tx - (ux * .8 + uy * .6) * 6, ty - (uy * .8 - ux * .6) * 6);
   }
-  cx.stroke(); cx.globalAlpha = 1; cx.lineCap = 'butt'; cx.strokeStyle = pal.line; cx.lineWidth = 1;
+  cx.strokeStyle = pal.bg; cx.lineWidth = 4.5; cx.stroke(); cx.strokeStyle = pal.ink; cx.lineWidth = 1.8; cx.stroke(); /* a pale edge keeps arrows readable over a busy chart */
+  cx.lineCap = 'butt'; cx.strokeStyle = pal.line; cx.lineWidth = 1;
 }
 /* satellite water temp at each entry's own spot and day, so many trips can be filtered by it */
 let satting = false;
@@ -631,7 +662,7 @@ function drawMore() {
   <section><h2>Weather, waves and tide</h2><p>Air, wind, waves, current, water temp and tide from Open-Meteo, matched to each entry's hour and place. Tide is the hours before or after the nearest high or low water at that position. These are model estimates for an area. Water temp also comes from NOAA satellite pictures, which are used ahead of the model. What you say about the water always wins.</p><p>On the Map, pick Water temp, Current, Wind or Waves to see now and the next 7 days, then slide through time. To see the day of a past trip instead, open it in Trips and press Show on map. Layers need service. Forecasts come from weather and ocean models and show conditions, not where fish will bite.</p><button type="button" data-a="weather">Fill in missing weather</button></section>
   <section><h2>Spots</h2><p>${plural(spots().length, 'spot')} saved. Naming a wreck on the boat adds it, or bring in waypoints from your plotter as a GPX file.</p><button type="button" data-a="gpxs">Import waypoints</button></section>
   <section><h2>Setup</h2><div class="fields"><label>Boat<input id="c-boat" value="${esc(c.boat)}"></label><label>Home port<input id="c-port" value="${esc(c.port)}"></label><label class="full">Your name, for sharing trips later<input id="c-author" value="${esc(c.author)}"></label></div><label class="row"><input type="checkbox" id="c-dim" ${c.dim ? '' : 'checked'}> Keep the screen on during a trip, so the track has no gaps</label></section>
-  <section><h2>About the chart</h2><p>Coastline and depth lines (200 and 1,000 meters) are from Natural Earth. For looking back at trips only, never for navigation.</p></section>`;
+  <section><h2>About the chart</h2><p>Zoomed in and with service, the Map shows NOAA's official electronic chart, with inlets, depths in feet, wrecks and buoys. The Chart button on the Map turns it off. </p><p>Otherwise it shows a built-in outline. Its coastline and depth lines (200 and 1,000 meters) are from Natural Earth. For looking back at trips only, never for navigation.</p></section>`;
 }
 $('v-more').addEventListener('change', e => { const k = e.target.id.slice(2); if (!e.target.id.startsWith('c-')) return; const c = cfg(); c[k] = e.target.type === 'checkbox' ? !e.target.checked : e.target.value.trim(); if (k === 'author') author = c.author; put(c); wake(); if (k === 'later') autoWords(); });
 function dropSample(quiet) { const ids = [...items.values()].filter(o => o.sample).map(o => o.id); ids.forEach(i => items.delete(i)); store('items', s => ids.forEach(i => s.delete(i))).catch(failed); const c = cfg(); c.noSample = 1; put(c); joined = null; clearF(); cam = null; W = 0; if (!quiet) { location.hash = 'log'; changed(); } }
@@ -653,6 +684,7 @@ const act = {
   usespot(b) { ed.spot = b.dataset.n; ed.touched = 1; put(ed); changed(); edit(ed); },
   async save() { const e = ed, was = e.status; if (document.activeElement) document.activeElement.blur(); await approve(e); joined = null; const nx = was !== 'approved' && view === 'review' && waiting().find(x => x.t > e.t && L.flags(x, ctx(x)).length); if (nx) { if (nx.status === 'raw' && nx.text) readWords(nx); draw(); edit(nx); } else $('dlg').close(); syncWeather(); },
   close() { $('dlg').close(); },
+  chart() { const c = cfg(); c.nochart = c.nochart ? 0 : 1; put(c); drawMap(); if (!c.nochart) toast(PREVIEW ? 'The NOAA chart works in the installed app, not in this preview' : !navigator.onLine ? 'The NOAA chart needs service' : cam && cam.s <= 250 ? 'Zoom in to see the NOAA chart' : 'NOAA chart on'); },
   del() { const e = ed; e.deleted = 1; put(e); $('dlg').close(); changed(); toast('Entry deleted', null, () => { delete e.deleted; put(e); changed(); }); },
   undo() { const u = undo; $('toast').hidden = true; if (u) u(); },
   backup, restore, csv() { give('offshore-log-' + today() + '.csv', new Blob(['\ufeff' + csv()], {type: 'text/csv'})); }, weather() { syncWeather(true); }, gpxs() { importGpx(); },

@@ -1,0 +1,533 @@
+{
+'use strict';
+const L = window.L, $ = id => document.getElementById(id), esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const PREVIEW = window.self !== window.top || !!window.claude;
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const clock = t => new Date(t).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'});
+const day = t => new Date(t).toLocaleDateString([], {month: 'short', day: 'numeric', year: 'numeric'});
+const num = v => { const n = parseFloat(v); return isNaN(n) ? null : n; };
+const plural = (n, s, p) => n + ' ' + (n === 1 ? s : p || s + 's');
+const css = n => { const e = document.createElement('i'); e.style.color = 'var(--' + n + ')'; document.body.append(e); const c = getComputedStyle(e).color; e.remove(); return c; };
+
+/* ---------- storage: everything stays on this phone ---------- */
+let db = null, items = new Map(), mem = new Map(), author = '';
+const req = r => new Promise((a, b) => { r.onsuccess = () => a(r.result); r.onerror = () => b(r.error); });
+const openDb = () => new Promise((a, b) => { const r = indexedDB.open('offshorelog', 1); r.onupgradeneeded = () => { r.result.createObjectStore('items', {keyPath: 'id'}); r.result.createObjectStore('blobs'); }; r.onsuccess = () => a(r.result); r.onerror = () => b(r.error); r.onblocked = () => b(Error('blocked')); });
+let saveBad = false;
+const store = (n, fn) => db ? new Promise((a, b) => { const t = db.transaction(n, 'readwrite'); fn(t.objectStore(n)); t.oncomplete = a; t.onerror = t.onabort = () => b(t.error); }) : Promise.resolve();
+const failed = e => { saveBad = true; status(); toast('This phone could not save that: ' + (e && e.name === 'QuotaExceededError' ? 'storage is full' : 'storage error') + '. Make a backup now.'); };
+function put(o) { o.u = Date.now(); if (!o.sample && !o.author) o.author = author; items.set(o.id, o); return store('items', s => s.put(o)).catch(failed); }
+const putMany = a => { a.forEach(o => items.set(o.id, o)); return store('items', s => a.forEach(o => s.put(o))).catch(failed); };
+const putBlob = (id, b) => { mem.set(id, b); return store('blobs', s => s.put(b, id)).then(() => { if (db) mem.delete(id); }).catch(failed); };
+const getBlob = id => mem.has(id) ? Promise.resolve(mem.get(id)) : db ? req(db.transaction('blobs').objectStore('blobs').get(id)) : Promise.resolve(null);
+const all = k => [...items.values()].filter(o => o.kind === k && !o.deleted);
+const cfg = () => items.get('cfg') || {id: 'cfg', kind: 'cfg'};
+const trips = () => all('trip').sort((a, b) => b.start - a.start), entries = () => all('entry');
+const active = () => trips().find(t => !t.end && !t.sample);
+const tname = t => { if (!t) return 'Trip'; if (t.name) return t.name; const s = (join().by.get(t.id) || []).filter(e => e.type === 'start').sort((a, b) => a.t - b.t).map(e => e.spot || (L.MODES[e.mode] || '') + ' trip'); return s.length ? [...new Set(s)].slice(0, 2).join(', ') : t.end ? 'Trip' : 'Trip under way'; };
+const photosOf = id => all('photo').filter(p => p.tripId === id);
+
+/* ---------- spots: saved ones plus every approved start with a name ---------- */
+function spots() {
+  const m = new Map();
+  for (const s of all('spot')) m.set(s.name.toLowerCase(), {name: s.name, lat: s.lat, lon: s.lon, n: 1, id: s.id});
+  for (const e of entries()) if (e.type === 'start' && e.status === 'approved' && e.spot && e.lat != null) { const k = e.spot.toLowerCase(), x = m.get(k); if (!x) m.set(k, {name: e.spot, lat: e.lat, lon: e.lon, n: 1}); }
+  return [...m.values()];
+}
+/* a view of every entry joined to its stop; rebuilt when data changes */
+let joined = null;
+function join() {
+  if (joined) return joined;
+  const by = new Map(), stops = [];
+  for (const e of entries()) { if (!by.has(e.tripId)) by.set(e.tripId, []); by.get(e.tripId).push(e); }
+  const inStop = new Map();
+  for (const t of trips()) for (const s of L.stops(t, by.get(t.id) || [])) { s.trip = t; stops.push(s); s.fish.forEach(e => inStop.set(e.id, s)); }
+  return joined = {by, stops, inStop};
+}
+const changed = () => { joined = null; draw(); };
+function ctx(e) {
+  const j = join(), near = e.type === 'start' ? L.matchSpot(e, spots().filter(s => !e.spot || s.name !== e.spot || true)) : null;
+  let target = null;
+  if (e.type === 'update') target = items.get(e.target) || (j.by.get(e.tripId) || []).filter(x => x.type === 'fish' && x.t <= e.t && x.count == null && x.lost == null).sort((a, b) => b.t - a.t)[0];
+  return {inStop: j.inStop.has(e.id), near, target};
+}
+const F = {start: ['mode', 'spot', 'hold', 'heading', 'rods', 'spread'], fish: ['species', 'count', 'kept', 'lost', 'sizeMin', 'sizeMax', 'weight', 'bait', 'position', 'gear', 'depthCaught'], all: ['type', 'waterDepth', 'waterTemp', 'clarity', 'structure']};
+function readWords(e, only) {
+  const p = L.parse(e.text), keys = [...F.all, ...F.start, ...F.fish];
+  for (const k of keys) if (!only || e[k] == null) { if (p[k] != null) e[k] = p[k]; else if (!only) delete e[k]; }
+  if (e.type === 'start') { const n = L.matchSpot(e, spots()); if (n && (!e.spot || n.close) && e.mode !== 'troll') e.spot = n.name; }
+  e.status = 'draft';
+}
+
+/* ---------- GPS and trip track ---------- */
+let fix = null, watch = null, lock = null, gpsErr = '', gpsAt = 0;
+const pending = new Set(), LATE = 6e5;
+const wantGps = () => !PREVIEW && !!navigator.geolocation && document.visibilityState === 'visible' && !!(active() || cfg().loc);
+function onFix(p) {
+  const n = {lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, t: Date.now()};
+  if (fix && n.t - fix.t < 2e4 && n.acc > fix.acc * 3 && n.acc > 60) return; /* do not swap a good fix for a rough one */
+  fix = n; gpsErr = ''; if (!cfg().loc) put(Object.assign(cfg(), {loc: 1}));
+  let hit = false;
+  for (const id of pending) { const e = items.get(id), gap = e ? n.t - e.t : Infinity; if (!e || gap > LATE) { pending.delete(id); continue; } if (e.lat == null || (gap < 6e4 && n.acc < e.acc)) { Object.assign(e, {lat: n.lat, lon: n.lon, acc: n.acc}); if (gap > 6e4) e.late = Math.round(gap / 6e4); put(e); hit = true; } if (n.acc < 50 || gap > 6e4) pending.delete(id); }
+  const t = active();
+  if (t && n.acc < 150) { const k = t.track || (t.track = []), l = k[k.length - 1]; if (!l || (n.t - l[0] > 2e4 && L.nm(l[1], l[2], n.lat, n.lon) > .015) || n.t - l[0] > 12e4) { k.push([n.t, +n.lat.toFixed(6), +n.lon.toFixed(6)]); put(t); } }
+  status(); if (hit) { joined = null; if (!$('dlg').open) draw(); }
+}
+function gps(again) {
+  if (PREVIEW) return; if (!navigator.geolocation) { gpsErr = 'none'; return status(); }
+  if (watch !== null) { if (!again) return; navigator.geolocation.clearWatch(watch); watch = null; }
+  gpsAt = Date.now(); if (gpsErr !== 'blocked') gpsErr = 'looking';
+  const bad = e => { if (e.code === 1) { gpsErr = 'blocked'; if (watch !== null) navigator.geolocation.clearWatch(watch); watch = null; } else if (!fix || Date.now() - fix.t > 6e4) gpsErr = 'looking'; status(); if (view === 'log') drawLog(); };
+  watch = navigator.geolocation.watchPosition(onFix, bad, {enableHighAccuracy: true, maximumAge: 5e3, timeout: 3e4});
+  navigator.geolocation.getCurrentPosition(onFix, () => {}, {enableHighAccuracy: false, maximumAge: 1e4, timeout: 2e4}); /* a rough fix fast, while the good one warms up */
+  status();
+}
+/* phones quietly stop location after a lock or app switch, so check and restart it */
+function gpsCheck() { if (wantGps() && gpsErr !== 'blocked' && (watch === null || Date.now() - Math.max(gpsAt, fix ? fix.t : 0) > 45e3)) gps(true); else if (!wantGps() && watch !== null && !active()) { navigator.geolocation.clearWatch(watch); watch = null; } status(); }
+function fillFromTrack() { let n = 0; for (const e of entries()) if (e.lat == null) { const t = items.get(e.tripId), p = t && L.at(t.track, e.t); if (p) { e.lat = p[0]; e.lon = p[1]; e.acc = 0; put(e); n++; } } if (n) joined = null; }
+async function wake() { try { if (active() && !cfg().dim && navigator.wakeLock && document.visibilityState === 'visible') { if (!lock || lock.released) lock = await navigator.wakeLock.request('screen'); } else if (lock) { lock.release(); lock = null; } } catch (_) {} }
+document.addEventListener('visibilitychange', () => { wake(); if (wantGps() && gpsErr !== 'blocked') gps(true); status(); });
+function gpsState() {
+  if (PREVIEW) return ['off', 'Preview, no GPS'];
+  if (gpsErr === 'blocked') return ['bad', 'Location blocked']; if (gpsErr === 'none') return ['bad', 'No GPS here'];
+  if (fix && Date.now() - fix.t < 9e4) { const ft = Math.max(1, Math.round(fix.acc * 3.281)); return [ft < 200 ? 'ok' : 'mid', ft < 5280 ? 'GPS ±' + ft + ' ft' : 'GPS rough']; }
+  return wantGps() ? ['mid', 'Finding GPS'] : ['off', 'Location off'];
+}
+function status() { const [c, m] = gpsState(); $('status').innerHTML = (saveBad ? '<span class="pill bad">Not saving</span>' : '') + (navigator.onLine ? '' : '<span class="pill off">Offline</span>') + `<button type="button" class="pill ${c}" data-a="gpsinfo">${m}</button>`; }
+
+/* ---------- logging ---------- */
+function newTrip() { const t = {id: uid(), kind: 'trip', start: Date.now(), track: [], name: '', boat: cfg().boat || '', port: cfg().port || ''}; put(t); gps(true); wake(); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); return t; }
+function stamp(o) {
+  if (!PREVIEW && all('trip').some(t => t.sample)) dropSample(true);
+  const t = active() || newTrip(), now = Date.now(), ok = fix && now - fix.t < 3e4; if (!PREVIEW && !ok) gps(true);
+  const e = Object.assign({id: uid(), kind: 'entry', tripId: t.id, t: now, type: 'note', status: 'raw'}, ok ? {lat: fix.lat, lon: fix.lon, acc: fix.acc} : {}, o);
+  if (!ok || fix.acc > 50) pending.add(e.id);
+  if (e.text) readWords(e);
+  put(e); changed(); return e;
+}
+let rec = null;
+async function talk() {
+  if (rec) return stopTalk();
+  const e = stamp({audio: false}), r = rec = {e, chunks: [], start: Date.now()};
+  if (navigator.vibrate) navigator.vibrate(60);
+  $('talk').classList.add('on'); $('talkMain').textContent = 'Getting the mic'; $('talkSub').textContent = 'Position and time are saved';
+  try {
+    if (!navigator.mediaDevices || !window.MediaRecorder) throw Error('nomic');
+    r.stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: true, autoGainControl: true}});
+    if (rec !== r) { r.stream.getTracks().forEach(x => x.stop()); return; }
+    const type = ['audio/webm;codecs=opus', 'audio/mp4'].find(x => MediaRecorder.isTypeSupported(x));
+    r.mr = new MediaRecorder(r.stream, type ? {mimeType: type} : {});
+    const save = () => { if (r.chunks.length) { if (!e.audio) { e.audio = true; put(e); } return putBlob('a-' + e.id, new Blob(r.chunks, {type: r.mr.mimeType || type || 'audio/mp4'})); } };
+    r.mr.ondataavailable = v => { if (v.data.size) { r.chunks.push(v.data); save(); } };
+    r.mr.onstop = async () => { r.stream.getTracks().forEach(x => x.stop()); await save(); e.secs = Math.round((Date.now() - r.start) / 1000); await put(e); changed(); toast(e.audio ? 'Saved ' + e.secs + ' seconds, ' + clock(e.t) : 'Time and place saved, but no sound was recorded', e); };
+    r.start = Date.now(); r.mr.start(4000);
+    $('talkMain').textContent = 'Listening'; const tick = () => { if (rec !== r) return; const s = Math.floor((Date.now() - r.start) / 1000); $('talkSub').textContent = 'Press to finish. ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); if (s > 300) stopTalk(); else setTimeout(tick, 500); }; tick();
+  } catch (x) {
+    rec = null; resetTalk();
+    toast(PREVIEW ? 'The mic does not work in this preview. Type the entry instead.' : x.name === 'NotAllowedError' ? 'The mic is blocked, but the time and place were saved' : 'No mic available, but the time and place were saved', e);
+    if (PREVIEW) { items.delete(e.id); store('items', s => s.delete(e.id)); const t = items.get(e.tripId); if (!entries().some(y => y.tripId === t.id)) { items.delete(t.id); store('items', s => s.delete(t.id)); } changed(); $('typed').focus(); }
+  }
+}
+function stopTalk() { const r = rec; rec = null; resetTalk(); if (navigator.vibrate) navigator.vibrate([40, 60, 40]); if (r.mr && r.mr.state !== 'inactive') r.mr.stop(); }
+function resetTalk() { $('talk').classList.remove('on'); $('talkMain').textContent = 'Talk'; $('talkSub').textContent = 'Time and position save the moment you press'; }
+
+/* ---------- words for a row ---------- */
+function headline(e) {
+  if (e.type === 'fish') {
+    const sp = e.species || 'Fish';
+    const r = e.count == null && e.lost == null ? 'on, no result yet' : [e.count ? e.count + (e.kept == null ? ' landed' : e.kept === e.count ? ' kept' : e.kept === 0 ? ' released' : ' landed, ' + e.kept + ' kept') : '', e.lost ? e.lost + ' lost' : ''].filter(Boolean).join(', ');
+    const z = e.sizeMax != null ? (e.sizeMin != null && e.sizeMin !== e.sizeMax ? e.sizeMin + ' to ' : '') + e.sizeMax + ' in' : e.sizeMin != null ? 'from ' + e.sizeMin + ' in' : '';
+    return [sp + (r[0] === 'o' ? ' ' : ', ') + r, z, e.weight ? e.weight + ' lb' : ''].filter(Boolean).join(', ');
+  }
+  if (e.type === 'start') return (e.mode === 'troll' ? 'Started trolling' + (e.heading ? ' ' + e.heading : '') : 'Started fishing' + (e.spot ? ', ' + e.spot : '')) + (e.waterDepth ? ', ' + e.waterDepth + ' ft' : '');
+  if (e.type === 'water') return ['Water check', e.waterTemp ? e.waterTemp + '°F' : '', e.clarity].filter(Boolean).join(', ');
+  return L.TYPES[e.type] || 'Entry';
+}
+const flagHtml = f => f.length ? '<span class="fl">' + f.map(x => '<span>' + esc(x[1]) + '</span>').join('') + '</span>' : '';
+function row(e, flags, noLoc) {
+  const sub = e.type === 'fish' ? [e.bait, e.position].filter(Boolean).join(', ') : e.type === 'start' ? e.spread || '' : '';
+  return `<button type="button" class="item" data-e="${esc(e.id)}"><span class="lead">${icon(e.audio && !e.text && !e.touched ? 'audio' : e.type)}<time>${clock(e.t)}</time></span><span><b>${esc(rec && rec.e === e ? 'Recording now' : e.audio && !e.text && !e.touched ? 'Recording, ' + (e.secs || '?') + ' seconds' : headline(e))}</b>${sub ? '<span>' + esc(sub) + '</span>' : ''}${e.text ? '<q>“' + esc(e.text) + '”</q>' : e.notes ? '<q>' + esc(e.notes) + '</q>' : ''}${noLoc ? `<span class="fl"><span>${pending.has(e.id) ? 'Finding location' : 'No location'}</span></span>` : ''}${flags ? flagHtml(flags) : ''}</span></button>`;
+}
+
+/* ---------- screens ---------- */
+let view = '';
+function route() { const h = location.hash.slice(1); view = ['log', 'review', 'map', 'trips', 'more'].includes(h) ? h : all('trip').some(t => t.sample) && !active() ? 'map' : 'log'; document.querySelectorAll('.view').forEach(v => v.hidden = v.id !== 'v-' + view); document.querySelectorAll('nav a').forEach(a => a.dataset.v === view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); draw(); scrollTo(0, 0); }
+const waiting = () => entries().filter(e => e.status !== 'approved').sort((a, b) => a.t - b.t);
+function draw() {
+  $('sampleBar').hidden = !all('trip').some(t => t.sample);
+  const n = waiting().length; $('badge').hidden = !n; $('badge').textContent = n; status();
+  ({log: drawLog, review: drawReview, map: drawMap, trips: drawTrips, more: drawMore})[view]();
+}
+const ICON = {fish: 'M3 12c4-6 11-6 15 0-4 6-11 6-15 0Zm15 0 4-4v8ZM8 11h.01', start: 'M12 21V7m0 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm-8 6c0 5 4 8 8 8s8-3 8-8M8 11h8', leave: 'M4 12h15m-6-6 6 6-6 6', update: 'M4 12l5 5L20 6', sighting: 'M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6Zm10 2a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z', report: 'M5 9v6h4l5 4V5L9 9Zm12 0a4 4 0 0 1 0 6', water: 'M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11Z', issue: 'M12 4 2 20h20ZM12 10v4m0 3h.01', note: 'M6 3h9l4 4v14H6ZM9 12h7M9 16h5', audio: 'M12 15a4 4 0 0 0 4-4V7a4 4 0 0 0-8 0v4a4 4 0 0 0 4 4Zm7-4a7 7 0 0 1-14 0M12 18v3'};
+const icon = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k] || ICON.note}"/></svg>`;
+function drawLog() {
+  const t = active(), es = t ? entries().filter(e => e.tripId === t.id).sort((a, b) => b.t - a.t) : [], sum = k => es.reduce((a, e) => a + (e.type === 'fish' || e.type === 'update' ? e[k] || 0 : 0), 0), g = gpsErr === 'blocked';
+  $('tripHead').innerHTML = t ? `<div class="hd"><div><h1>${esc(tname(t))}</h1><p>Since ${clock(t.start)}</p></div><button type="button" data-a="end">End trip</button></div><dl class="stats"><div><dt>Hours</dt><dd>${((Date.now() - t.start) / 36e5).toFixed(1)}</dd></div><div><dt>Landed</dt><dd>${sum('count')}</dd></div><div><dt>Lost</dt><dd>${sum('lost')}</dd></div><div><dt>Entries</dt><dd>${es.length}</dd></div></dl>` : `<div class="hd"><div><h1>Ready to go</h1><p>Start at the dock to record your track</p></div><button type="button" class="go" data-a="start">Start trip</button></div>`;
+  $('setup').innerHTML = PREVIEW ? '' : g ? blockedHtml() : !cfg().loc && !t ? `<div class="card"><h2>Turn on location first</h2><p>Every entry needs a position to show on the map.</p><button type="button" class="go" data-a="locon">Allow location</button></div>` : '';
+  $('feedTitle').textContent = es.length ? 'This trip' : ''; $('feed').innerHTML = es.map(e => row(e, null, e.lat == null)).join('');
+}
+const blockedHtml = () => `<div class="card warn"><h2>Your iPhone is blocking location</h2><p>Entries still save, but without a position. To fix it:</p><ol><li>Open Settings, then Privacy &amp; Security, then Location Services, and turn it on.</li><li>In that same list, open Safari Websites. Choose While Using the App and turn on Precise Location.</li><li>Come back here and press Try again. If it still fails, close the app fully and reopen it.</li></ol><button type="button" class="go" data-a="locon">Try again</button></div>`;
+
+/* one-tap answers for the usual gaps */
+function quick(e, f) {
+  const has = q => f.some(x => x[1] === q), out = [], B = (k, v, n) => `<button type="button" class="chip" data-q="${esc(e.id)}" data-k="${k}" data-v="${esc(v)}">${esc(n)}</button>`, ask = (q, b) => out.push(`<div class="ask"><span>${q}</span><div>${b}</div></div>`);
+  const top = (k, n) => { const m = {}; for (const x of entries()) if (x[k] && x.type === 'fish') m[x[k]] = (m[x[k]] || 0) + 1; return Object.keys(m).sort((a, b) => m[b] - m[a]).slice(0, n); };
+  if (has('Which species?')) ask('Which species?', [...new Set([...top('species', 4), 'Black sea bass', 'Bluefin tuna', 'Striped bass', 'Tautog'])].slice(0, 5).map(x => B('species', x, x)).join(''));
+  if (has('Landed or lost?')) ask('Landed or lost?', B('res', 'kept', 'Kept') + B('res', 'rel', 'Released') + B('res', 'lost', 'Lost'));
+  if (has('How many kept?')) ask(e.count === 1 ? 'Kept it?' : 'How many of the ' + e.count + ' kept?', e.count === 1 ? B('kept', 1, 'Kept') + B('kept', 0, 'Released') : e.count <= 8 ? Array.from({length: e.count + 1}, (_, i) => B('kept', i, i)).join('') : B('kept', 0, 'None') + B('kept', e.count, 'All') + B('edit', '', 'Enter number'));
+  if (has('Bait or lure?')) { const b = top('bait', 3); if (b.length) ask('Bait or lure?', b.map(x => B('bait', x, x)).join('') + B('edit', '', 'Other')); }
+  if (has('Anchored or drifting?')) ask('Anchored or drifting?', B('hold', 'anchored', 'Anchored') + B('hold', 'drifting', 'Drifting') + B('hold', 'spot lock', 'Spot lock'));
+  if (has('No location')) ask('Where was this?', B('place', '', 'Pick on the map'));
+  return out.join('');
+}
+const QUICK = new Set(['Landed or lost?', 'Which species?', 'How many kept?', 'Anchored or drifting?', 'No location']);
+function drawReview() {
+  fillFromTrack();
+  const w = waiting(), raw = w.filter(e => e.status === 'raw' && e.text);
+  raw.forEach(e => { readWords(e); put(e); }); if (raw.length) joined = null; /* read every sentence before judging any, since stops depend on each other */
+  const c = w.map(e => [e, L.flags(e, ctx(e))]), clear = c.filter(x => !x[1].length), audio = w.filter(e => e.audio && !e.text);
+  $('revTitle').textContent = w.length ? plural(w.length, 'entry', 'entries') + ' to review' : 'All caught up';
+  $('revSub').textContent = w.length ? 'Answer the gaps, then approve. Approved fish go on the heat map.' : 'New entries show up here after you log them.';
+  $('revTools').innerHTML = (audio.length ? `<button type="button" class="go" data-a="transcribe">Turn ${plural(audio.length, 'recording')} into words</button>` : '') + (clear.length ? `<button type="button" class="${audio.length ? '' : 'go'}" data-a="clear">Approve ${plural(clear.length, 'complete entry', 'complete entries')}</button>` : '');
+  let last = ''; $('revList').innerHTML = c.map(([e, f]) => { const t = items.get(e.tripId), h = e.tripId !== last ? `<h2>${esc(tname(t))}, ${day(e.t)}</h2>` : ''; last = e.tripId; const q = quick(e, f), rest = f.filter(x => !(QUICK.has(x[1]) || (x[1] === 'Bait or lure?' && q.includes('data-k="bait"')))); return h + `<article class="rev${f.length ? '' : ' done'}">${row(e, rest)}${q}<div class="revact"><button type="button" data-e="${esc(e.id)}">Edit</button><button type="button" class="${f.length ? '' : 'go'}" data-a="ok1" data-id="${esc(e.id)}">Approve</button></div></article>`; }).join('');
+}
+async function approve(e) {
+  if (e.type === 'update') { const g = ctx(e).target; if (g) { for (const k of F.fish) if (g[k] == null && e[k] != null) g[k] = e[k]; g.notes = [g.notes, e.text].filter(Boolean).join('. '); e.target = g.id; await put(g); } }
+  if (e.type === 'start' && e.mode !== 'troll') { const n = L.matchSpot(e, spots()); if (n && n.close) e.spot = n.name; }
+  e.status = 'approved'; await put(e);
+}
+function drawTrips() {
+  const j = join(), y = {};
+  $('trips').innerHTML = `<div class="row wrap"><h1 style="flex:1">Captain's log</h1><button type="button" data-a="past">Add a past trip</button></div>` + trips().map(t => {
+    const es = (j.by.get(t.id) || []).sort((a, b) => a.t - b.t), fish = es.filter(e => e.type === 'fish'), tally = {}; fish.forEach(e => { const k = e.species || 'unknown'; tally[k] = (tally[k] || 0) + (e.count || 0); });
+    const lost = fish.reduce((a, e) => a + (e.lost || 0), 0), c = es.find(e => e.cond), ph = photosOf(t.id);
+    return `<article class="trip"><h2>${esc(tname(t))}</h2><p>${day(t.start)}, ${t.end ? ((t.end - t.start) / 36e5).toFixed(1) + ' hours' : 'under way'}${c ? `. Wind ${c.cond.wind ?? '?'} kt ${c.cond.windDir != null ? L.compass(c.cond.windDir) : ''}, seas ${c.cond.wave ?? '?'} ft, ${L.moon(t.start).toLowerCase()} moon` : ''}</p><b class="big">${esc(Object.entries(tally).filter(x => x[1]).map(([k, n]) => n + ' ' + k.toLowerCase()).join(', ') || 'No fish landed')}${lost ? ', ' + lost + ' lost' : ''}</b>
+    <div class="photos" data-ph="${esc(ph.map(p => p.id).join())}"></div><details data-t="${esc(t.id)}"><summary>Open the log, ${plural(es.length, 'entry', 'entries')}</summary></details></article>`;
+  }).join('') + (trips().length ? '' : '<p>No trips yet.</p>');
+  $('trips').querySelectorAll('details').forEach(d => d.addEventListener('toggle', () => { if (d.open && d.children.length === 1) tripBody(d); }));
+  $('trips').querySelectorAll('[data-ph]').forEach(el => el.dataset.ph ? thumbs(el, el.dataset.ph.split(',')) : el.remove());
+}
+function tripBody(d) {
+  const t = items.get(d.dataset.t), j = join(), es = j.by.get(t.id) || [], st = j.stops.filter(s => s.trip === t);
+  const HOW = {moved: 'the boat moved off', said: 'you said so', next: 'the next stop began', trip: 'the trip ended', open: 'still there'};
+  const div = document.createElement('div');
+  div.innerHTML = (t.notes ? `<p>${esc(t.notes)}</p>` : '') + st.map(s => `<p>${esc(L.MODES[s.entry.mode] || 'Stop')}${s.entry.spot ? ' at ' + esc(s.entry.spot) : ''}: ${clock(s.start)} to ${clock(s.end)}, ${s.hours.toFixed(1)} hours (${HOW[s.how]})</p>`).join('') + es.map(e => row(e)).join('') +
+    `<div class="row wrap" style="margin-top:12px"><label class="btn"><button type="button" data-a="photos" data-t="${esc(t.id)}">Add photos</button></label><button type="button" data-a="onmap" data-t="${esc(t.id)}">Show on map</button><button type="button" data-a="gpx" data-t="${esc(t.id)}">Import track</button><button type="button" data-a="addto" data-t="${esc(t.id)}">Add entry</button><button type="button" data-a="tripedit" data-t="${esc(t.id)}">Edit trip</button></div>`;
+  d.append(div);
+}
+const urls = new Map();
+async function thumbs(el, ids) { for (const id of ids) { if (!urls.has(id)) { const b = await getBlob('p-' + id); if (!b) continue; urls.set(id, URL.createObjectURL(b)); } const b = document.createElement('button'); b.type = 'button'; b.dataset.p = id; const i = new Image(); i.src = urls.get(id); const p = items.get(id), e = p && items.get(p.entryId); i.alt = e ? 'Photo: ' + headline(e) : 'Trip photo'; b.append(i); el.append(b); } }
+
+/* ---------- entry editor ---------- */
+const opt = (o, v) => o.map(([k, n]) => `<option value="${esc(k)}"${String(v ?? '') === k ? ' selected' : ''}>${esc(n)}</option>`).join('');
+const local = t => { const d = new Date(t); return new Date(t - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); };
+const used = k => [...new Set(entries().map(e => e[k]).filter(Boolean))].slice(0, 60);
+let ed = null;
+function show(html) { $('dlgF').innerHTML = html; if (!$('dlg').open) $('dlg').showModal(); $('dlg').scrollTop = 0; }
+function edit(e) {
+  ed = e; const c = ctx(e), f = e.status === 'approved' ? [] : L.flags(e, c), t = items.get(e.tripId);
+  const I = (k, n, ty, full) => `<label${full ? ' class="full"' : ''}>${n}<input id="e-${k}" data-k="${k}" ${ty ? 'type="number" step="any" inputmode="decimal"' : 'list="dl-' + k + '" autocomplete="off"'} value="${esc(e[k])}"></label>${ty ? '' : `<datalist id="dl-${k}">${(k === 'species' ? L.SPECIES.map(x => x[0]) : k === 'spot' ? spots().map(s => s.name) : used(k)).map(x => `<option value="${esc(x)}">`).join('')}</datalist>`}`;
+  const S = (k, n, o) => `<label>${n}<select id="e-${k}" data-k="${k}">${opt([['', 'Not set'], ...o], e[k])}</select></label>`;
+  const C = e.cond, W = C ? [C.wind != null ? 'Wind ' + C.wind + ' kt ' + (C.windDir != null ? L.compass(C.windDir) : '') : '', C.wave != null ? 'seas ' + C.wave + ' ft' + (C.period ? ' at ' + C.period + ' s' : '') : '', C.sst != null ? 'water ' + C.sst + '°F' : '', C.air != null ? 'air ' + C.air + '°F' : '', C.press ? C.press + ' mb' : '', C.cur != null ? 'current ' + C.cur + ' kt' + (C.curDir != null ? ' toward ' + L.compass(C.curDir) : '') : ''].filter(Boolean).join(', ') : '';
+  show(`<h2 id="dlgT">${esc(L.TYPES[e.type] || 'Entry')}, ${clock(e.t)}</h2>${f.length ? flagHtml(f) : ''}<div id="aud"></div>
+  <label style="margin-top:12px">What you said<textarea id="e-text" data-k="text" rows="3">${esc(e.text)}</textarea></label><button type="button" class="quiet" data-a="reread" style="margin-top:6px">Fill the fields from these words</button>
+  ${c.near && e.spot && c.near.name.toLowerCase() !== e.spot.toLowerCase() ? `<button type="button" data-a="usespot" data-n="${esc(c.near.name)}">Use ${esc(c.near.name)}</button>` : ''}
+  ${e.type === 'update' && c.target ? `<p style="margin-top:12px">Approving adds this to: <b>${esc(headline(c.target))}, ${clock(c.target.t)}</b></p>` : ''}
+  <div class="fields">${S('type', 'Kind of entry', Object.entries(L.TYPES))}
+  ${e.type === 'start' ? S('mode', 'Fishing', Object.entries(L.MODES)) + I('spot', 'Spot') + S('hold', 'Boat was', [['anchored', 'Anchored'], ['drifting', 'Drifting'], ['spot lock', 'On spot lock']]) + (e.mode === 'troll' ? I('heading', 'Heading') + I('rods', 'Rods', 1) + I('spread', 'What is on each rod', 0, 1) : '') : ''}
+  ${e.type === 'fish' || e.type === 'update' ? I('species', 'Species') + I('count', 'Landed', 1) + I('kept', 'Kept', 1) + I('lost', 'Lost', 1) + I('sizeMin', 'Smallest, in', 1) + I('sizeMax', 'Biggest, in', 1) + I('weight', 'Weight, lb', 1) + I('depthCaught', 'Caught at, ft down', 1) + I('bait', 'Bait or lure', 0, 1) + I('position', 'Rod position') + I('gear', 'Rod, reel, leader') : ''}
+  </div><details class="grp"${e.type === 'water' || e.type === 'start' ? ' open' : ''}><summary>Water and bottom</summary><div class="fields">${I('waterDepth', 'Water depth, ft', 1) + I('waterTemp', 'Boat water temp, °F', 1) + I('clarity', 'Water color') + I('structure', 'Structure')}</div></details><div class="fields" hidden>
+</div><details class="grp"${e.lat == null ? ' open' : ''}><summary>Place and time</summary><div class="fields">
+  <label class="full">Time<input id="e-t" type="datetime-local" value="${local(e.t)}"></label>
+  <label>Latitude<input id="e-lat" value="${e.lat == null ? '' : esc(L.ddm(e.lat, 1))}" placeholder="39 35.200 N"></label><label>Longitude<input id="e-lon" value="${e.lon == null ? '' : esc(L.ddm(e.lon, 0))}" placeholder="72 24.500 W"></label>
+  ${t && L.at(t.track, e.t) ? `<label class="full">Move back along the track: <span id="slideV">${e.slide || 0} seconds</span><input id="slide" type="range" min="0" max="180" step="5" value="${e.slide || 0}"></label>` : ''}<div class="row wrap full"><button type="button" data-a="pick">Pick on the map</button>${PREVIEW ? '' : '<button type="button" data-a="here">Use where I am now</button>'}</div></div></details><div class="fields"><label class="full">Notes<textarea id="e-notes" data-k="notes" rows="2">${esc(e.notes)}</textarea></label>
+</div>
+  <p>${W ? 'From the weather model: ' + esc(W) : 'Weather fills in when you are back online.'}</p><div class="photos" id="ePh"></div>
+  <div class="acts"><button type="button" class="go" data-a="save">${e.status === 'approved' ? 'Save' : 'Approve'}</button><button type="button" class="quiet" data-a="close">Close</button><button type="button" class="quiet" data-a="del">Delete</button></div>`);
+  if (e.audio) getBlob('a-' + e.id).then(b => { if (b && ed === e && $('aud')) { const a = document.createElement('audio'); a.controls = true; a.src = URL.createObjectURL(b); $('aud').append(a); } });
+  const ph = all('photo').filter(p => p.entryId === e.id).map(p => p.id); if (ph.length) thumbs($('ePh'), ph);
+}
+/* every change saves at once, so closing by accident loses nothing */
+$('dlgF').addEventListener('change', v => {
+  const el = v.target, e = ed; if (!e || !el.id) return;
+  if (el.dataset.k) { const k = el.dataset.k, x = el.type === 'number' ? num(el.value) : el.value.trim(); if (x === null || x === '') delete e[k]; else e[k] = x; if (k !== 'text') e.touched = 1; if (e.status === 'raw') e.status = 'draft'; }
+  else if (el.id === 'e-t') { const n = new Date(el.value).getTime(); if (n) e.t = n; }
+  else if (el.id === 'e-lat' || el.id === 'e-lon') { const la = L.coord($('e-lat').value, 1), lo = L.coord($('e-lon').value, 0); if (la != null && lo != null) { if (e.lat !== la || e.lon !== lo) delete e.cond; e.lat = la; e.lon = lo; e.acc = 0; pending.delete(e.id); delete e.late; } }
+  else if (el.id === 'slide') { const t = items.get(e.tripId), p = L.at(t.track, e.t - el.value * 1000); if (p) { if (e.lat0 == null) { e.lat0 = e.lat; e.lon0 = e.lon; } const s = +el.value; e.slide = s; e.lat = s ? p[0] : e.lat0 ?? p[0]; e.lon = s ? p[1] : e.lon0 ?? p[1]; $('e-lat').value = L.ddm(e.lat, 1); $('e-lon').value = L.ddm(e.lon, 0); } }
+  else return;
+  put(e); changed(); if (el.id === 'e-type' || el.id === 'e-mode') edit(e);
+});
+$('dlgF').addEventListener('input', v => { if (v.target.id === 'slide') $('slideV').textContent = v.target.value + ' seconds'; });
+$('dlgF').addEventListener('keydown', v => { if (v.key === 'Enter' && v.target.tagName === 'INPUT') { v.preventDefault(); v.target.blur(); } });
+$('dlg').addEventListener('close', () => { ed = null; $('dlgF').innerHTML = ''; draw(); });
+
+let undo = null, tt = 0;
+function toast(m, e, un) { $('toast').hidden = false; $('toast').innerHTML = `<span>${esc(m)}</span>` + (un ? '<button type="button" data-a="undo">Undo</button>' : ''); undo = un || null; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, un ? 8000 : 4500); }
+
+/* ---------- recordings to words, on this phone ---------- */
+let asr = null, busy = false;
+async function transcribe() {
+  if (busy) return; busy = true;
+  const b = $('revTools').querySelector('[data-a=transcribe]'), say = m => { if (b && b.isConnected) b.textContent = m; else toast(m); }; if (b) b.disabled = true;
+  try {
+    if (!asr) { say('Getting the speech model'); const T = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.6'); asr = await T.pipeline('automatic-speech-recognition', 'onnx-community/whisper-base.en', {dtype: 'q8', device: 'wasm', progress_callback: p => { if (p.status === 'progress' && p.total > 1e6) say('Getting the speech model, ' + Math.round(p.loaded / 1e6) + ' of ' + Math.round(p.total / 1e6) + ' MB'); }}); }
+    const w = waiting().filter(e => e.audio && !e.text); let i = 0, bad = 0;
+    for (const e of w) {
+      say('Listening to ' + (++i) + ' of ' + w.length);
+      try {
+        const blob = await getBlob('a-' + e.id), ac = new (window.AudioContext || window.webkitAudioContext)(), buf = await ac.decodeAudioData(await blob.arrayBuffer()); ac.close();
+        const off = new OfflineAudioContext(1, Math.ceil(buf.duration * 16000), 16000), src = off.createBufferSource(); src.buffer = buf; src.connect(off.destination); src.start();
+        const pcm = (await off.startRendering()).getChannelData(0), out = await asr(pcm, {chunk_length_s: 30, stride_length_s: 5});
+        e.text = (out.text || '').replace(/\[[^\]]*\]|\([^)]*\)/g, '').trim(); if (e.text) { readWords(e, e.touched); e.auto = 1; await put(e); } else bad++;
+      } catch (_) { bad++; }
+    }
+    toast(bad ? plural(bad, 'recording') + ' could not be read. Open it, play it back and dictate the words.' : 'Done. Check the words against the recordings.');
+  } catch (x) { asr = null; toast(PREVIEW ? 'This works in the installed app, not in this preview' : navigator.onLine ? 'The speech model did not load. You can play each recording and dictate it instead.' : 'Get back online first. The recordings are safe.'); }
+  busy = false; changed();
+}
+
+/* ---------- weather and waves for each entry ---------- */
+let syncing = false;
+async function syncWeather(loud) {
+  if (syncing || PREVIEW || !navigator.onLine) { if (loud) toast(PREVIEW ? 'Weather works in the installed app, not in this preview' : navigator.onLine ? 'Already working on it' : 'You are offline'); return; }
+  syncing = true; let n = 0, bad = 0;
+  const g = new Map();
+  for (const e of entries()) if (!e.sample && (!e.cond || e.part) && e.lat != null && Date.now() - e.t > 6e5) { const k = new Date(e.t).toISOString().slice(0, 10) + '|' + e.lat.toFixed(1) + '|' + e.lon.toFixed(1); if (!g.has(k)) g.set(k, []); g.get(k).push(e); }
+  for (const [k, es] of [...g].slice(0, 80)) {
+    const [d, la, lo] = k.split('|'), old = Date.now() - new Date(d) > 80 * 864e5, q = `latitude=${la}&longitude=${lo}&start_date=${d}&end_date=${d}&timeformat=unixtime&timezone=GMT&hourly=`;
+    const get = u => fetch(u).then(r => r.ok ? r.json() : Promise.reject(r.status)).catch(() => null);
+    const [wx, sea] = await Promise.all([get((old ? 'https://archive-api.open-meteo.com/v1/archive?' : 'https://api.open-meteo.com/v1/forecast?') + q + 'temperature_2m,pressure_msl,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m'), get('https://marine-api.open-meteo.com/v1/marine?' + q + 'wave_height,wave_period,wave_direction,sea_surface_temperature,ocean_current_velocity,ocean_current_direction')]);
+    if (!wx && !sea) { bad++; continue; }
+    for (const e of es) { e.cond = L.cond(e.t, wx, sea); if (wx && sea) delete e.part; else e.part = 1; await put(e); n++; }
+  }
+  syncing = false; if (n) changed();
+  if (loud || (n && !loud)) toast(n ? 'Added weather to ' + plural(n, 'entry', 'entries') : bad ? 'The weather service did not answer' : 'Every entry already has weather');
+}
+window.addEventListener('online', () => { status(); syncWeather(); }); window.addEventListener('offline', status);
+
+/* ---------- chart ---------- */
+const cv = $('cv'), cx = cv.getContext('2d'), my = la => Math.log(Math.tan(Math.PI / 4 + la * Math.PI / 360)) * 180 / Math.PI, iy = y => (2 * Math.atan(Math.exp(y * Math.PI / 180)) - Math.PI / 2) * 180 / Math.PI;
+const geo = {}; for (const k in window.GEO) geo[k] = window.GEO[k].map(a => { const p = new Float32Array(a.length); let x = 0, y = 0; for (let i = 0; i < a.length; i += 2) { x += a[i]; y += a[i + 1]; p[i] = x / 1000; p[i + 1] = my(y / 1000); } return p; });
+const NAMES = [['Manasquan', 40.1, -74.05, 1], ['Montauk', 41.05, -71.9, 1], ['Barnegat', 39.76, -74.12, 1], ['Cape May', 38.94, -74.92, 1], ['Ocean City', 38.33, -75.1, 1], ['Virginia Beach', 36.85, -76, 1], ['Oregon Inlet', 35.77, -75.54, 1], ['Hudson Canyon', 39.55, -72.4], ['Wilmington Canyon', 38.42, -73.5], ['Baltimore Canyon', 38.13, -73.82], ['Norfolk Canyon', 37.06, -74.6]];
+let cam = null, W = 0, H = 0, mode = 'heat', shown = [], picked = null, onlyTrip = null;
+const f = {months: [], species: '', result: '', mode: '', year: '', dir: '', q: '', t0: null, t1: null, d0: null, d1: null, wave: null, wind: null};
+const X = lo => (lo - cam.x) * cam.s + W / 2, Y = la => (cam.y - my(la)) * cam.s + H / 2;
+function select() {
+  const j = join(), st = [], fish = [];
+  for (const s of j.stops) if (s.entry.status === 'approved' && (!onlyTrip || s.trip.id === onlyTrip) && L.placeOk(s.entry, f, s.entry.mode)) st.push(s);
+  for (const e of entries()) if (e.type === 'fish' && e.status === 'approved' && e.lat != null && (!onlyTrip || e.tripId === onlyTrip)) {
+    const s = j.inStop.get(e.id), v = s ? Object.assign(Object.create(e), {stopDepth: s.entry.waterDepth, spotName: s.entry.spot}) : e;
+    if (L.placeOk(v, f, s && s.entry.mode) && L.fishOk(v, f) && L.weight(e, f)) fish.push(v);
+  }
+  return {st, fish};
+}
+function fit() { const real = [...shown, ...unapproved()].filter(e => e.lat != null && !e.sample), p = real.length ? real : shown.length ? shown : entries().filter(e => e.lat != null); if (!W) return; if (!p.length) { cam = {x: -73.4, y: my(39.6), s: W / 5}; return; } const a = p.map(e => e.lon).sort((x, y) => x - y), b = p.map(e => my(e.lat)).sort((x, y) => x - y), q = (r, z) => r[Math.round((r.length - 1) * z)]; const x0 = q(a, .01), x1 = q(a, .99), y0 = q(b, .01), y1 = q(b, .99); cam = {x: (x0 + x1) / 2, y: (y0 + y1) / 2, s: Math.min(real.length && real.length < 5 ? 900 : 4000, W / (x1 - x0 + .5), H / (y1 - y0 + .5))}; }
+let raf = 0; const paint = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(); }); };
+let pal = null;
+function colors() { const m = {}; for (const k of ['shallow', 'shelf', 'deep', 'land', 'coast', 'line', 'ink', 'soft', 'mag', 'bg', 'h1', 'h2', 'h3', 'h4']) m[k] = css(k); const g = document.createElement('canvas'); g.width = 256; g.height = 1; const c = g.getContext('2d', {willReadFrequently: true}), l = c.createLinearGradient(0, 0, 256, 0); ['h1', 'h2', 'h3', 'h4'].forEach((k, i) => l.addColorStop(i / 3, m[k])); c.fillStyle = l; c.fillRect(0, 0, 256, 1); m.ramp = c.getImageData(0, 0, 256, 1).data; return m; }
+function rings(rs) { cx.beginPath(); const kx = W / 2 - cam.x * cam.s, ky = H / 2 + cam.y * cam.s; for (const p of rs) { for (let i = 0; i < p.length; i += 2) { const x = p[i] * cam.s + kx, y = ky - p[i + 1] * cam.s; i ? cx.lineTo(x, y) : cx.moveTo(x, y); } cx.closePath(); } }
+let cells = [], refit = false, seen = '', placing = null;
+const unapproved = () => waiting().filter(e => e.type === 'fish'), nowhere = () => entries().filter(e => e.type === 'fish' && e.status === 'approved' && e.lat == null);
+function render() {
+  if (view !== 'map') return;
+  const r = cv.getBoundingClientRect(), dp = Math.min(2, devicePixelRatio || 1); if (!r.width) return;
+  const first = !W; W = r.width; H = r.height; if (cv.width !== Math.round(W * dp) || cv.height !== Math.round(H * dp)) { cv.width = Math.round(W * dp); cv.height = Math.round(H * dp); }
+  if (first || !cam || refit) { fit(); refit = false; } pal = pal || colors(); cx.setTransform(dp, 0, 0, dp, 0, 0);
+  cx.fillStyle = pal.shallow; cx.fillRect(0, 0, W, H);
+  rings(geo.d200); cx.fillStyle = pal.shelf; cx.fill('evenodd'); cx.strokeStyle = pal.line; cx.lineWidth = 1; cx.stroke();
+  rings(geo.d1000); cx.fillStyle = pal.deep; cx.fill('evenodd'); cx.stroke();
+  const x0 = cam.x - W / 2 / cam.s, x1 = cam.x + W / 2 / cam.s, y0 = iy(cam.y - H / 2 / cam.s), y1 = iy(cam.y + H / 2 / cam.s);
+  const step = [5, 2, 1, .5, .25, 1 / 6, 1 / 12, 1 / 60, 1 / 120].find(s => s * cam.s < 170) || 1 / 120; cx.globalAlpha = .55; cx.beginPath();
+  for (let v = Math.ceil(x0 / step) * step; v < x1; v += step) { cx.moveTo(X(v), 0); cx.lineTo(X(v), H); } for (let v = Math.ceil(y0 / step) * step; v < y1; v += step) { cx.moveTo(0, Y(v)); cx.lineTo(W, Y(v)); } cx.stroke(); cx.globalAlpha = 1;
+  rings(geo.land); cx.fillStyle = pal.land; cx.fill('evenodd'); cx.strokeStyle = pal.coast; cx.lineWidth = 1; cx.stroke();
+  if (mode === 'heat') heat(); else rate();
+  if (onlyTrip) { const t = items.get(onlyTrip); if (t && t.track) { cx.beginPath(); t.track.forEach((p, i) => i ? cx.lineTo(X(p[2]), Y(p[1])) : cx.moveTo(X(p[2]), Y(p[1]))); cx.strokeStyle = pal.ink; cx.lineWidth = 1.5; cx.setLineDash([5, 4]); cx.stroke(); cx.setLineDash([]); } }
+  for (const e of unapproved()) { if (e.lat == null) continue; cx.beginPath(); cx.arc(X(e.lon), Y(e.lat), 8, 0, 7); cx.setLineDash([3, 3]); cx.strokeStyle = pal.ink; cx.lineWidth = 2; cx.stroke(); cx.setLineDash([]); }
+  if (cam.s > 260 || onlyTrip) for (const e of shown) { const x = X(e.lon), y = Y(e.lat); if (x < -9 || y < -9 || x > W + 9 || y > H + 9) continue; cx.beginPath(); cx.arc(x, y, 5, 0, 7); cx.lineWidth = 2; cx.fillStyle = e.count > 0 ? pal.ink : pal.bg; cx.fill(); cx.strokeStyle = e.count > 0 ? pal.bg : pal.ink; cx.stroke(); }
+  cx.font = '13px B612,Verdana,sans-serif'; cx.lineJoin = 'round'; const boxes = [[W - 64, 0, 64, 160], [0, 0, 220, 60], [0, H - 44, 250, 44]];
+  const label = (n, la, lo, right, dot) => { const x = X(lo), y = Y(la), w = cx.measureText(n).width, bx = right ? x - w - 8 : x + 8; if (x < 0 || x > W || y < 0 || y > H || boxes.some(b => bx < b[0] + b[2] && bx + w > b[0] && y - 9 < b[1] + b[3] && y + 9 > b[1])) return; if (bx < 2 || bx + w > W - 2) return; boxes.push([bx, y - 9, w, 18]); cx.lineWidth = 3; cx.strokeStyle = pal.bg; cx.fillStyle = pal.ink; if (dot) { cx.beginPath(); cx.arc(x, y, 2.5, 0, 7); cx.fill(); } cx.strokeText(n, bx, y + 4); cx.fillText(n, bx, y + 4); };
+  if (cam.s > 90) for (const s of spots()) label(s.name, s.lat, s.lon, false, 1); if (cam.s > 35) NAMES.forEach(n => label(...n));
+  if (picked) { cx.beginPath(); cx.arc(X(picked.lon), Y(picked.lat), 26, 0, 7); cx.strokeStyle = pal.ink; cx.lineWidth = 2.5; cx.stroke(); }
+}
+function heat() {
+  $('key').innerHTML = shown.length ? 'Fewer<i></i>More fish' : 'No fish match these filters'; if (!shown.length) return;
+  const q = 4, w = Math.ceil(W / q), h = Math.ceil(H / q), d = new Float32Array(w * h), R = 9; let mx = 0;
+  for (const e of shown) { const x = X(e.lon) / q, y = Y(e.lat) / q; if (x < -R || y < -R || x > w + R || y > h + R) continue; const k = L.weight(e, f); for (let j = Math.max(0, Math.floor(y - R)); j <= Math.min(h - 1, y + R); j++) for (let i = Math.max(0, Math.floor(x - R)); i <= Math.min(w - 1, x + R); i++) { const z = 1 - ((i - x) * (i - x) + (j - y) * (j - y)) / (R * R); if (z > 0) mx = Math.max(mx, d[j * w + i] += k * z * z); } }
+  const im = new ImageData(w, h); for (let i = 0; i < d.length; i++) if (d[i] > 0) { const v = Math.sqrt(d[i] / mx), c = Math.min(255, v * 255 | 0) * 4; im.data[i * 4] = pal.ramp[c]; im.data[i * 4 + 1] = pal.ramp[c + 1]; im.data[i * 4 + 2] = pal.ramp[c + 2]; im.data[i * 4 + 3] = Math.min(235, v * 900); }
+  const o = document.createElement('canvas'); o.width = w; o.height = h; o.getContext('2d').putImageData(im, 0, 0); cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high'; cx.drawImage(o, 0, 0, w * q, h * q);
+}
+/* fish per hour: time in each square comes from the track, slow trips included */
+function rate() {
+  const Z = cam.s > 700 ? .02 : cam.s > 200 ? .05 : .1, g = new Map(), at = (la, lo) => { const a = Math.floor(la / Z), b = Math.floor(lo / Z), k = a + '|' + b; if (!g.has(k)) g.set(k, {a, b, h: 0, n: 0}); return g.get(k); };
+  for (const s of sel.st) { const tr = (s.trip.track || []).filter(p => p[0] >= s.start && p[0] <= s.end); if (tr.length > 1) { const a = s.hours / tr.length; tr.forEach(p => at(p[1], p[2]).h += a); } else if (s.entry.lat != null) at(s.entry.lat, s.entry.lon).h += s.hours; }
+  for (const e of shown) at(e.lat, e.lon).n += L.weight(e, f);
+  cells = [...g.values()].filter(c => c.h >= .5); const mx = Math.max(.01, ...cells.map(c => c.n / c.h));
+  for (const c of cells) { const v = c.n / c.h / mx, x = X(c.b * Z), y = Y((c.a + 1) * Z), w = Z * cam.s, h = Y(c.a * Z) - y; if (c.n) { const i = Math.round(Math.sqrt(v) * 255) * 4; cx.fillStyle = `rgb(${pal.ramp[i]},${pal.ramp[i + 1]},${pal.ramp[i + 2]})`; cx.fillRect(x + .5, y + .5, Math.max(2, w - 1), Math.max(2, h - 1)); } else { cx.strokeStyle = pal.soft; cx.lineWidth = 1; cx.strokeRect(x + 1.5, y + 1.5, Math.max(1, w - 3), Math.max(1, h - 3)); } }
+  $('key').innerHTML = cells.length ? '0<i></i>' + mx.toFixed(1) + ' fish an hour. Empty square: tried, none' : 'Not enough time logged here';
+}
+let sel = {st: [], fish: []};
+const mid = a => { a = a.filter(v => v != null).sort((x, y) => x - y); if (a.length < 4) return null; const q = z => a[Math.round((a.length - 1) * z)]; return [q(.25), q(.75)]; };
+function drawMap() {
+  const es = entries().filter(e => e.type === 'fish' && e.status === 'approved'), sp = {}; es.forEach(e => { if (e.species) sp[e.species] = (sp[e.species] || 0) + (e.count || 0) + (e.lost || 0); });
+  const names = Object.keys(sp).sort((a, b) => sp[b] - sp[a]), yrs = [...new Set(es.map(e => new Date(e.t).getFullYear()))].sort();
+  $('f-species').innerHTML = opt([['', 'All species'], ...names.map(n => [n, n])], f.species); $('f-year').innerHTML = opt([['', 'All years'], ...yrs.map(y => [String(y), String(y)])], f.year);
+  $('f-mode').innerHTML = opt([['', 'All kinds'], ...Object.entries(L.MODES)], f.mode); $('f-dir').innerHTML = opt([['', 'Any direction'], ...['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'].map(d => [d, d])], f.dir); $('f-result').value = f.result;
+  $('monthRow').innerHTML = MON.map((m, i) => `<button type="button" data-mo="${i}" aria-label="${m}" aria-pressed="${f.months.includes(i)}">${m[0]}</button>`).join('');
+  document.querySelectorAll('#modeSw button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === mode));
+  sel = select(); shown = sel.fish;
+  const n = shown.reduce((a, e) => a + L.weight(e, f), 0), landed = shown.reduce((a, e) => a + (e.count || 0), 0), tr = new Set(shown.map(e => e.tripId)).size, hrs = sel.st.reduce((a, s) => a + s.hours, 0), one = onlyTrip && items.get(onlyTrip);
+  $('mapTitle').textContent = n ? `${n} ${f.species ? f.species.toLowerCase() : 'fish'}${f.result ? ' ' + f.result : ''} ${one ? 'on ' + tname(one) : 'on ' + plural(tr, 'trip')}` : es.length ? 'No fish match' : 'No approved fish yet';
+  const k = ['mode', 'year', 'dir', 'q', 't0', 't1', 'd0', 'd1', 'wave', 'wind'].filter(x => f[x] !== '' && f[x] != null).length; $('fCount').textContent = k ? ` (${k} on)` : ''; $('clearF').hidden = !(k || f.months.length || f.species || f.result || onlyTrip);
+  const R = (a, u) => a ? a[0] === a[1] ? a[0] + u : a[0] + ' to ' + a[1] + u : null, dirs = {}; shown.forEach(e => { if (e.cond && e.cond.windDir != null) { const d = L.compass(e.cond.windDir); dirs[d] = (dirs[d] || 0) + L.weight(e, f); } });
+  const td = Object.entries(dirs).sort((a, b) => b[1] - a[1])[0], tot = Object.values(dirs).reduce((a, b) => a + b, 0), baits = {}; shown.forEach(e => { if (e.bait) baits[e.bait] = (baits[e.bait] || 0) + L.weight(e, f); }); const tb = Object.entries(baits).sort((a, b) => b[1] - a[1])[0];
+  const rows = [['Landed', n && !f.result ? Math.round(landed / n * 100) + '% of ' + n + ' hooked' : null], ['Water', R(mid(shown.map(L.temp)), '°F')], ['Waves', R(mid(shown.map(e => e.cond && e.cond.wave)), ' ft')], ['Wind', R(mid(shown.map(e => e.cond && e.cond.wind)), ' kt')], ['Top wind direction', td ? td[0] + ', ' + Math.round(td[1] / tot * 100) + '% of fish' : null], ['Depth', R(mid(shown.map(e => e.waterDepth ?? e.stopDepth)), ' ft')], ['Top bait', tb ? tb[0] : null], ['Time fished', hrs && !f.species && !f.q && !f.result ? hrs.toFixed(0) + ' hours, ' + (n / hrs).toFixed(1) + ' fish an hour' : hrs ? hrs.toFixed(0) + ' hours in these conditions' : null]].filter(r => r[1]);
+  $('cond').innerHTML = rows.length ? '<h2>Usual conditions</h2><p>Ranges cover the middle half of these entries.</p><dl>' + rows.map(r => `<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('') + '</dl>' : '';
+  const save = f.months, savs = f.species; f.months = []; f.species = ''; const base = select().fish; f.months = save; f.species = savs;
+  const m = {}; let mx = 1; base.forEach(e => { const s = e.species || 'Unknown', r = m[s] || (m[s] = Array(12).fill(0)), i = new Date(e.t).getMonth(); mx = Math.max(mx, r[i] += L.weight(e, f)); });
+  const tot2 = r => r.reduce((a, b) => a + b, 0);
+  $('cal').innerHTML = '<thead><tr><th></th>' + MON.map(x => `<th scope="col">${x}</th>`).join('') + '</tr></thead><tbody>' + Object.entries(m).sort((a, b) => tot2(b[1]) - tot2(a[1])).map(([s, r]) => `<tr><th class="name" scope="row">${esc(s)}</th>` + r.map((v, i) => { if (!v) return '<td></td>'; const z = Math.sqrt(v / mx), q = z > .8 ? 4 : z > .5 ? 3 : z > .25 ? 2 : 1; return `<td><button type="button" data-cs="${esc(s)}" data-cm="${i}" aria-label="${esc(s)}, ${MON[i]}, ${v}" style="background:var(--h${q});color:${q > 2 ? 'var(--bg)' : 'var(--ink)'}">${v}</button></td>`; }).join('') + '</tr>').join('') + '</tbody>';
+  const un = unapproved().length, no = nowhere(), key = entries().filter(e => e.type === 'fish' && !e.sample && e.lat != null).map(e => e.id).sort().join(); if (key !== seen) { if (key) refit = true; seen = key; }
+  $('mapNote').innerHTML = placing ? `<div class="card"><b>Tap where this happened</b><p>${esc(headline(placing))}, ${clock(placing.t)}. Zoom in first if you need to.</p><button type="button" data-a="unplace">Cancel</button></div>` : (un ? `<div class="note"><span>${plural(un, 'fish entry', 'fish entries')} not approved yet, shown as dashed circles</span><button type="button" data-a="toreview">Review</button></div>` : '') + (no.length ? `<div class="note"><span>${plural(no.length, 'fish entry', 'fish entries')} with no location, so not on the map</span><button type="button" data-a="place1">Place</button></div>` : '');
+  drawHits(); paint();
+}
+function drawHits() {
+  if (!picked) { $('hits').innerHTML = ''; return; }
+  const r = 26 / cam.s * 60 * Math.cos(picked.lat * Math.PI / 180), h = shown.filter(e => L.nm(picked.lat, picked.lon, e.lat, e.lon) <= r).sort((a, b) => b.t - a.t);
+  $('hits').innerHTML = `<h2>${h.length ? plural(h.length, 'catch', 'catches') + ' within ' + (r < 1 ? r.toFixed(1) : Math.round(r)) + ' miles of that point' : 'No catches right there'}</h2><p>${L.ddm(picked.lat, 1)}, ${L.ddm(picked.lon, 0)}</p>` + h.slice(0, 40).map(e => { const c = e.cond || {}, w = L.temp(e); return row(e).replace(/<time>.*?<\/time>/, `<time>${day(e.t)}</time>`).replace(/<\/span><\/button>$/, `<q>${esc([w != null ? 'water ' + w + '°F' : '', c.wind != null ? 'wind ' + c.wind + ' kt ' + L.compass(c.windDir) : '', c.wave != null ? 'seas ' + c.wave + ' ft' : ''].filter(Boolean).join(', '))}</q></span></button>`); }).join('') + (h.length > 40 ? `<p>Zoom in to see the other ${h.length - 40}.</p>` : '');
+}
+{ /* drag, pinch, wheel */
+  const pt = new Map(); let moved = 0, gap = 0;
+  const zoom = (k, x, y) => { const wx = cam.x + (x - W / 2) / cam.s, wy = cam.y - (y - H / 2) / cam.s; cam.s = Math.min(60000, Math.max(12, cam.s * k)); cam.x = wx - (x - W / 2) / cam.s; cam.y = wy + (y - H / 2) / cam.s; paint(); };
+  const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  cv.addEventListener('pointerdown', e => { try { cv.setPointerCapture(e.pointerId); } catch (_) {} pt.set(e.pointerId, pos(e)); if (pt.size === 1) moved = 0; gap = 0; });
+  cv.addEventListener('pointermove', e => { const a = pt.get(e.pointerId); if (!a) return; const b = pos(e); if (pt.size === 1) { const dx = b[0] - a[0], dy = b[1] - a[1]; moved += Math.abs(dx) + Math.abs(dy); cam.x -= dx / cam.s; cam.y += dy / cam.s; paint(); } pt.set(e.pointerId, b); if (pt.size === 2) { const [p, q] = [...pt.values()], d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (gap) zoom(d / gap, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); gap = d; moved = 99; } });
+  const up = e => { const a = pt.get(e.pointerId); pt.delete(e.pointerId); gap = 0; if (a && e.type === 'pointerup' && moved < 8 && !pt.size && placing) { const g = placing; placing = null; Object.assign(g, {lon: cam.x + (a[0] - W / 2) / cam.s, lat: iy(cam.y - (a[1] - H / 2) / cam.s), acc: 0}); delete g.cond; delete g.late; pending.delete(g.id); put(g); changed(); toast('Location saved'); syncWeather(); if (g.status !== 'approved') location.hash = 'review'; } else if (a && e.type === 'pointerup' && moved < 8 && !pt.size) { picked = {lon: cam.x + (a[0] - W / 2) / cam.s, lat: iy(cam.y - (a[1] - H / 2) / cam.s)}; drawHits(); paint(); } };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * .0016), ...pos(e)); }, {passive: false});
+  cv.addEventListener('keydown', e => { const m = {ArrowLeft: [-60, 0], ArrowRight: [60, 0], ArrowUp: [0, -60], ArrowDown: [0, 60]}[e.key]; if (m) { cam.x += m[0] / cam.s; cam.y -= m[1] / cam.s; paint(); e.preventDefault(); } else if (e.key === '+' || e.key === '=') zoom(1.6, W / 2, H / 2); else if (e.key === '-') zoom(.625, W / 2, H / 2); else if (e.key === 'Enter') { picked = {lon: cam.x, lat: iy(cam.y)}; drawHits(); paint(); } });
+  $('zoom').addEventListener('click', e => { const z = e.target.dataset.z; if (z === undefined) return; if (+z) zoom(+z, W / 2, H / 2); else { fit(); paint(); } });
+  const ro = new ResizeObserver(paint); ro.observe($('chart'));
+  const re = () => { pal = null; paint(); }; matchMedia('(prefers-color-scheme:dark)').addEventListener('change', re); new MutationObserver(re).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
+}
+$('modeSw').addEventListener('click', e => { if (e.target.dataset.m) { mode = e.target.dataset.m; drawMap(); } });
+$('monthRow').addEventListener('click', e => { const i = e.target.dataset.mo; if (i === undefined) return; f.months = f.months.includes(+i) ? f.months.filter(x => x !== +i) : [...f.months, +i]; drawMap(); });
+$('side').addEventListener('input', e => { const k = e.target.id.slice(2); if (e.target.id.startsWith('f-') && k in f) { f[k] = e.target.type === 'number' ? num(e.target.value) : e.target.value; drawMap(); } });
+function clearF() { Object.assign(f, {months: [], species: '', result: '', mode: '', year: '', dir: '', q: '', t0: null, t1: null, d0: null, d1: null, wave: null, wind: null}); document.querySelectorAll('#side input').forEach(i => i.value = ''); onlyTrip = null; picked = null; }
+$('clearF').addEventListener('click', () => { clearF(); drawMap(); });
+$('cal').addEventListener('click', e => { const b = e.target.closest('[data-cs]'); if (!b) return; f.species = b.dataset.cs === 'Unknown' ? '' : b.dataset.cs; f.months = [+b.dataset.cm]; picked = null; drawMap(); fit(); paint(); scrollTo({top: 0}); });
+
+/* ---------- photos, tracks, files ---------- */
+function choose(accept, multi) { return new Promise(r => { const i = document.createElement('input'); i.type = 'file'; if (accept) i.accept = accept; i.multiple = !!multi; i.hidden = true; document.body.append(i); i.onchange = () => { r([...i.files]); i.remove(); }; i.oncancel = () => { r([]); i.remove(); }; i.click(); }); }
+async function addPhotos(tid) {
+  const fs = await choose('image/*', true), t = items.get(tid); if (!fs.length) return; let bad = 0, n = 0;
+  for (const fl of fs) try {
+    const shot = L.exifTime(await fl.slice(0, 262144).arrayBuffer()), im = await createImageBitmap(fl, {imageOrientation: 'from-image'}).catch(() => createImageBitmap(fl)), k = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+    const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .82)), p = {id: uid(), kind: 'photo', tripId: tid, t: shot}; if (t.sample) p.sample = 1;
+    if (shot) { const near = entries().filter(e => e.tripId === tid && e.type === 'fish').map(e => [Math.abs(e.t - shot), e]).sort((a, z) => a[0] - z[0])[0]; if (near && near[0] < 45 * 6e4) { p.entryId = near[1].id; p.guess = 1; } }
+    await putBlob('p-' + p.id, b); await put(p); n++;
+  } catch (_) { bad++; }
+  changed(); toast(plural(n, 'photo') + ' added' + (bad ? ', ' + bad + ' could not be read' : '') + (n ? '. Tap one to check which fish it is.' : '')); if (view !== 'trips') location.hash = 'trips';
+}
+function photoDlg(id) {
+  const p = items.get(id), fs = entries().filter(e => e.tripId === p.tripId && e.type === 'fish').sort((a, b) => a.t - b.t);
+  show(`<h2 id="dlgT">${p.t ? 'Taken at ' + clock(p.t) : 'Photo with no time on it'}</h2><img src="${urls.get(id)}" alt="Selected photo" style="max-width:100%;max-height:50vh;display:block;margin:10px auto"><label>Which fish is this?<select id="phE">${opt([['', 'Just a trip photo'], ...fs.map(e => [e.id, clock(e.t) + ', ' + headline(e)])], p.entryId)}</select></label><div class="acts"><button type="button" class="go" data-a="phsave" data-p="${esc(id)}">Save</button><button type="button" class="quiet" data-a="phdel" data-p="${esc(id)}">Delete photo</button></div>`);
+}
+async function importGpx(tid) {
+  const fl = (await choose('.gpx,application/gpx+xml', false))[0]; if (!fl) return;
+  const d = new DOMParser().parseFromString(await fl.text(), 'application/xml'), g = n => [...d.getElementsByTagNameNS('*', n)], sub = (e, n) => { const x = e.getElementsByTagNameNS('*', n)[0]; return x ? x.textContent.trim() : ''; };
+  if (d.getElementsByTagName('parsererror').length) return toast('That file is not a GPX track');
+  const pts = g('trkpt').map(p => [new Date(sub(p, 'time')).getTime(), +p.getAttribute('lat'), +p.getAttribute('lon')]).filter(p => p[0] && isFinite(p[1]) && isFinite(p[2])).sort((a, b) => a[0] - b[0]);
+  const w = g('wpt').map(p => ({id: uid(), kind: 'spot', name: sub(p, 'name') || 'Waypoint', lat: +p.getAttribute('lat'), lon: +p.getAttribute('lon'), u: Date.now()})).filter(s => isFinite(s.lat) && isFinite(s.lon));
+  const t = tid && items.get(tid); let k = 0;
+  if (t && pts.length) { const a = pts.filter(p => p[0] > t.start - 72e5 && p[0] < (t.end || Date.now()) + 72e5); k = a.length; if (k) { t.track = a; for (const e of entries()) if (e.tripId === tid && e.lat == null) { const p = L.at(a, e.t); if (p) { e.lat = p[0]; e.lon = p[1]; e.acc = 0; await put(e); } } await put(t); } }
+  if (w.length) await putMany(w);
+  changed(); toast([k ? 'Track added, ' + k + ' points' : t && pts.length ? 'That track is from another day' : t && !w.length ? 'No timed track in that file' : '', w.length ? plural(w.length, 'spot') + ' added' : ''].filter(Boolean).join('. ') || 'Nothing to import');
+}
+async function give(name, blob) {
+  if (PREVIEW) return toast('Saving files works in the installed app, not in this preview');
+  const fl = new File([blob], name, {type: blob.type}); try { if (navigator.canShare && navigator.canShare({files: [fl]}) && /iPhone|iPad|Android/.test(navigator.userAgent)) { await navigator.share({files: [fl]}); return true; } } catch (x) { if (x.name === 'AbortError') return false; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); return true;
+}
+const b64 = b => new Promise(r => { const x = new FileReader(); x.onload = () => r(x.result); x.readAsDataURL(b); }), today = () => local(Date.now()).slice(0, 10);
+let ready = null;
+async function backup() {
+  if (ready) { const ok = await give(ready.n, ready.b); if (ok) { await put(Object.assign(cfg(), {backed: Date.now()})); toast('Backup saved'); } ready = null; return draw(); }
+  const parts = ['{"app":"offshorelog","v":1,"items":' + JSON.stringify([...items.values()].filter(o => !o.sample && o.kind !== 'cfg')) + ',"blobs":{']; let n = 0;
+  for (const o of items.values()) if (!o.sample && !o.deleted && (o.audio || o.kind === 'photo')) { const id = (o.kind === 'photo' ? 'p-' : 'a-') + o.id, b = await getBlob(id); if (b) parts.push((n++ ? ',' : '') + JSON.stringify(id) + ':' + JSON.stringify(await b64(b))); }
+  parts.push('}}'); ready = {n: 'offshore-log-' + today() + '.json', b: new Blob(parts, {type: 'application/json'})}; draw(); toast('Backup is ready. Press Save backup file.');
+}
+async function restore() {
+  const fl = (await choose('.json,application/json'))[0]; if (!fl) return;
+  try {
+    const j = JSON.parse(await fl.text()); if (j.app !== 'offshorelog' || !Array.isArray(j.items)) throw 0;
+    dropSample(true); const a = j.items.filter(o => o && typeof o.id === 'string' && ['trip', 'entry', 'spot', 'photo'].includes(o.kind) && !((items.get(o.id) || {}).u >= o.u)); await putMany(a);
+    for (const k in j.blobs || {}) { const [h, d] = j.blobs[k].split(','), s = atob(d), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); await putBlob(k, new Blob([u], {type: (h.match(/data:([^;]+)/) || [])[1] || ''})); }
+    changed(); toast(plural(a.length, 'record') + ' added');
+  } catch (_) { toast('That file is not an Offshore Log backup'); }
+}
+function csv() {
+  const j = join(), H = ['Trip', 'Date', 'Time', 'Kind', 'Fishing', 'Spot', 'Latitude', 'Longitude', 'Species', 'Landed', 'Kept', 'Lost', 'Smallest in', 'Biggest in', 'Weight lb', 'Bait', 'Rod position', 'Gear', 'Caught at ft', 'Water depth ft', 'Boat water temp F', 'Model water temp F', 'Water color', 'Structure', 'Air F', 'Wind kt', 'Wind from', 'Waves ft', 'Wave period s', 'Pressure mb', 'Current kt', 'Moon', 'Said', 'Notes', 'Approved'];
+  return L.csv([H, ...entries().filter(e => !e.sample || PREVIEW).sort((a, b) => a.t - b.t).map(e => { const t = items.get(e.tripId) || {}, s = (j.inStop.get(e.id) || {}).entry || (e.type === 'start' ? e : {}), c = e.cond || {}, d = local(e.t).split('T'); return [tname(t), d[0], d[1], L.TYPES[e.type], L.MODES[s.mode], s.spot, e.lat, e.lon, e.species, e.count, e.kept, e.lost, e.sizeMin, e.sizeMax, e.weight, e.bait, e.position, e.gear, e.depthCaught, e.waterDepth ?? s.waterDepth, e.waterTemp, c.sst, e.clarity, e.structure, c.air, c.wind, c.windDir != null ? L.compass(c.windDir) : '', c.wave, c.period, c.press, c.cur, L.moon(e.t), e.text, e.notes, e.status === 'approved' ? 'yes' : 'no']; })]);
+}
+function drawMore() {
+  const c = cfg(), real = entries().filter(e => !e.sample).length;
+  $('v-more').innerHTML = `<h1>More</h1>
+  <section><h2>Backup</h2><p>Your log lives only on this phone. Clearing browser data or losing the phone erases it, so save a copy after each trip. The file holds your spots, photos and recordings.</p><p>${c.backed ? 'Last backup: ' + day(c.backed) : real ? 'Never backed up' : 'Nothing to back up yet'}</p><div class="row wrap"><button type="button" class="go" data-a="backup">${ready ? 'Save backup file' : 'Make a backup'}</button><button type="button" data-a="restore">Load a backup</button><button type="button" data-a="csv">Export spreadsheet</button></div></section>
+  <section><h2>Weather and waves</h2><p>Air, wind, waves, current and water temp from Open-Meteo, matched to each entry's hour and place. These are model estimates for an area. What you say about the water always wins.</p><button type="button" data-a="weather">Fill in missing weather</button></section>
+  <section><h2>Spots</h2><p>${plural(spots().length, 'spot')} saved. Naming a wreck on the boat adds it, or bring in waypoints from your plotter as a GPX file.</p><button type="button" data-a="gpxs">Import waypoints</button></section>
+  <section><h2>Setup</h2><div class="fields"><label>Boat<input id="c-boat" value="${esc(c.boat)}"></label><label>Home port<input id="c-port" value="${esc(c.port)}"></label><label class="full">Your name, for sharing trips later<input id="c-author" value="${esc(c.author)}"></label></div><label class="row"><input type="checkbox" id="c-dim" ${c.dim ? '' : 'checked'}> Keep the screen on during a trip, so the track has no gaps</label></section>
+  <section><h2>About the chart</h2><p>Coastline and depth lines (200 and 1,000 meters) are from Natural Earth. For looking back at trips only, never for navigation.</p></section>`;
+}
+$('v-more').addEventListener('change', e => { const k = e.target.id.slice(2); if (!e.target.id.startsWith('c-')) return; const c = cfg(); c[k] = e.target.type === 'checkbox' ? !e.target.checked : e.target.value.trim(); if (k === 'author') author = c.author; put(c); wake(); });
+function dropSample(quiet) { const ids = [...items.values()].filter(o => o.sample).map(o => o.id); ids.forEach(i => items.delete(i)); store('items', s => ids.forEach(i => s.delete(i))).catch(failed); const c = cfg(); c.noSample = 1; put(c); joined = null; clearF(); cam = null; W = 0; if (!quiet) { location.hash = 'log'; changed(); } }
+function tripDlg(t, fresh) {
+  show(`<h2 id="dlgT">${fresh ? 'Add a past trip' : 'Edit trip'}</h2><div class="fields"><label class="full">Name<input id="t-name" value="${esc(t.name)}"></label><label>Started<input id="t-start" type="datetime-local" value="${local(t.start)}"></label><label>Ended<input id="t-end" type="datetime-local" value="${t.end ? local(t.end) : ''}"></label><label>Boat<input id="t-boat" value="${esc(t.boat)}"></label><label>Crew<input id="t-crew" value="${esc(t.crew)}"></label><label class="full">Notes<textarea id="t-notes" rows="3">${esc(t.notes)}</textarea></label></div><div class="acts"><button type="button" class="go" data-a="tsave" data-t="${esc(t.id)}">Save</button><button type="button" class="quiet" data-a="close">Close</button>${fresh ? '' : `<button type="button" class="quiet" data-a="tdel" data-t="${esc(t.id)}">Delete trip</button>`}</div>`);
+}
+let draftTrip = null;
+
+/* ---------- one place for every button ---------- */
+const act = {
+  start() { if (!PREVIEW && all('trip').some(t => t.sample)) dropSample(true); newTrip(); changed(); },
+  end() { const t = active(); if (rec) stopTalk(); t.end = Date.now(); put(t); wake(); fillFromTrack(); changed(); toast('Trip ended. Review it on land, then make a backup.', null, () => { delete t.end; put(t); gps(); wake(); changed(); }); syncWeather(); },
+  locon() { gpsErr = ''; gps(true); drawLog(); }, gpsinfo() { const [c, m] = gpsState(); if (PREVIEW) return toast('Location works in the installed app, not in this preview'); show(`<h2 id="dlgT">${m}</h2>` + (gpsErr === 'blocked' ? blockedHtml() : `<p style="margin-top:10px">${fix ? L.ddm(fix.lat, 1) + ', ' + L.ddm(fix.lon, 0) + '<br>Updated ' + clock(fix.t) : 'No position yet. Indoors it can take a minute, so try near a window or outside.'}</p>${window.isSecureContext ? '' : '<p>This address is not https, so the phone will not share location.</p>'}`) + '<div class="acts"><button type="button" class="go" data-a="locon">Check again</button><button type="button" data-a="close">Close</button></div>'); },
+  here() { const e = ed; if (!fix || Date.now() - fix.t > 6e4) { gps(true); return toast('Still finding your position. Try again in a moment.'); } Object.assign(e, {lat: fix.lat, lon: fix.lon, acc: fix.acc}); delete e.late; delete e.cond; pending.delete(e.id); put(e); changed(); edit(e); },
+  pick() { placing = ed; $('dlg').close(); clearF(); if (view === 'map') drawMap(); else location.hash = 'map'; }, place1() { placing = nowhere()[0]; drawMap(); scrollTo(0, 0); }, unplace() { placing = null; drawMap(); }, toreview() { location.hash = 'review'; },
+  async ok1(b) { const e = items.get(b.dataset.id); await approve(e); changed(); toast(e.type === 'fish' && e.lat == null ? 'Approved, but it needs a location to show on the map' : 'Approved', null, () => { e.status = 'draft'; put(e); changed(); }); syncWeather(); },
+  transcribe, async clear() { const w = waiting().filter(e => !L.flags(e, ctx(e)).length); for (const e of w) await approve(e); changed(); toast(plural(w.length, 'entry', 'entries') + ' approved', null, () => { w.forEach(e => { e.status = 'draft'; put(e); }); changed(); }); },
+  reread() { ed.text = $('e-text').value.trim(); readWords(ed); delete ed.touched; put(ed); changed(); edit(ed); },
+  usespot(b) { ed.spot = b.dataset.n; ed.touched = 1; put(ed); changed(); edit(ed); },
+  async save() { const e = ed, was = e.status; if (document.activeElement) document.activeElement.blur(); await approve(e); joined = null; const nx = was !== 'approved' && view === 'review' && waiting().find(x => x.t > e.t && L.flags(x, ctx(x)).length); if (nx) { if (nx.status === 'raw' && nx.text) readWords(nx); draw(); edit(nx); } else $('dlg').close(); syncWeather(); },
+  close() { $('dlg').close(); },
+  del() { const e = ed; e.deleted = 1; put(e); $('dlg').close(); changed(); toast('Entry deleted', null, () => { delete e.deleted; put(e); changed(); }); },
+  undo() { const u = undo; $('toast').hidden = true; if (u) u(); },
+  backup, restore, csv() { give('offshore-log-' + today() + '.csv', new Blob(['\ufeff' + csv()], {type: 'text/csv'})); }, weather() { syncWeather(true); }, gpxs() { importGpx(); },
+  photos(b) { addPhotos(b.dataset.t); }, gpx(b) { importGpx(b.dataset.t); },
+  onmap(b) { clearF(); onlyTrip = b.dataset.t; cam = null; W = 0; location.hash = 'map'; },
+  addto(b) { const t = items.get(b.dataset.t), e = {id: uid(), kind: 'entry', tripId: t.id, t: t.start + 36e5, type: 'fish', status: 'draft', touched: 1}; put(e); changed(); edit(e); },
+  tripedit(b) { tripDlg(items.get(b.dataset.t)); }, past() { const d = new Date(); d.setDate(d.getDate() - 1); d.setHours(6, 0, 0, 0); draftTrip = {id: uid(), kind: 'trip', start: d.getTime(), end: d.getTime() + 288e5, track: [], boat: cfg().boat}; tripDlg(draftTrip, true); },
+  tsave(b) { const t = items.get(b.dataset.t) || draftTrip, s = new Date($('t-start').value).getTime(), e = new Date($('t-end').value).getTime(); if (!s || (e && e < s)) return toast('Check the start and end times'); if (!PREVIEW && !t.sample) { if (all('trip').some(x => x.sample)) dropSample(true); } Object.assign(t, {name: $('t-name').value.trim(), start: s, boat: $('t-boat').value.trim(), crew: $('t-crew').value.trim(), notes: $('t-notes').value.trim()}); if (e) t.end = e; put(t); $('dlg').close(); changed(); },
+  tdel(b) { const t = items.get(b.dataset.t), es = entries().filter(e => e.tripId === t.id); [t, ...es].forEach(o => { o.deleted = 1; put(o); }); $('dlg').close(); changed(); toast('Trip deleted', null, () => { [t, ...es].forEach(o => { delete o.deleted; put(o); }); changed(); }); },
+  phsave(b) { const p = items.get(b.dataset.p); p.entryId = $('phE').value || undefined; delete p.guess; put(p); $('dlg').close(); }, phdel(b) { const p = items.get(b.dataset.p); p.deleted = 1; put(p); $('dlg').close(); changed(); toast('Photo deleted', null, () => { delete p.deleted; put(p); changed(); }); }
+};
+document.addEventListener('click', v => {
+  const b = v.target.closest('[data-a],[data-e],[data-p],[data-q]'); if (!b) return;
+  if (b.dataset.q) { const e = items.get(b.dataset.q), k = b.dataset.k, x = b.dataset.v; if (k === 'edit') return edit(e); if (k === 'place') { ed = e; return act.pick(); } if (k === 'res') { if (x === 'lost') { e.lost = 1; e.count = 0; delete e.kept; } else { e.count = 1; e.kept = x === 'kept' ? 1 : 0; } delete e.open; } else e[k] = k === 'kept' ? +x : x; put(e); return changed(); }
+  if (b.dataset.a) act[b.dataset.a](b); else if (b.dataset.e) { const e = items.get(b.dataset.e); if (e) edit(e); } else photoDlg(b.dataset.p);
+});
+$('talk').addEventListener('click', talk);
+$('typeForm').addEventListener('submit', v => { v.preventDefault(); const x = $('typed').value.trim(); if (!x) return; const e = stamp({text: x}); $('typed').value = ''; toast('Saved: ' + headline(e)); });
+$('clearSample').addEventListener('click', () => dropSample());
+window.addEventListener('hashchange', route);
+
+/* ---------- go ---------- */
+(async () => {
+  try { db = await openDb(); for (const o of await req(db.transaction('items').objectStore('items').getAll())) items.set(o.id, o); } catch (_) { db = null; if (!PREVIEW) saveBad = true; }
+  author = cfg().author || '';
+  if (!cfg().noSample && !all('trip').length) await putMany(L.sample());
+  entries().forEach(e => { if (e.lat == null && Date.now() - e.t < LATE) pending.add(e.id); });
+  if (wantGps()) gps(true); wake();
+  route(); syncWeather(); setInterval(gpsCheck, 15000);
+  if ('serviceWorker' in navigator && !PREVIEW && location.protocol.startsWith('http')) { const had = navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !rec && !$('dlg').open) location.reload(); }); navigator.serviceWorker.register('sw.js').catch(() => {}); }
+})();
+}

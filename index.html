@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Offshore log</title>
+<meta name="claude:search" content="A saltwater fishing log and captain's log. A person records spoken entries that save time and position, reviews and approves them on land, and filters a heat map of fish by species, month and conditions. Styled like a paper nautical chart, with buff land, pale blue shallows and magenta marks. Also called a fishing journal, catch log or trip logbook.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Offshore Log"><meta name="theme-color" content="#cfe6ee">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="app.css"></head>
+<body>
+<header><strong>Offshore log</strong><div id="status" role="status"></div></header>
+<div id="sampleBar" hidden><span>This is a made-up sample season.</span><button id="clearSample" type="button">Clear it and start mine</button></div>
+<main>
+<section id="v-log" class="view" hidden>
+  <div id="tripHead"></div><div id="setup"></div>
+  <button id="talk" type="button" aria-describedby="talkSub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v5a4 4 0 0 0 4 4Zm7-4a7 7 0 0 1-14 0M12 18v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><b id="talkMain">Talk</b><span id="talkSub">Time and position save the moment you press</span></button>
+  <form id="typeForm"><label for="typed">Or type or dictate an entry</label><div class="row"><input id="typed" autocomplete="off" placeholder="5 sea bass on diamond jig, biggest 19"><button type="submit">Save</button></div></form>
+  <h2 id="feedTitle"></h2><div id="feed" class="list"></div>
+</section>
+<section id="v-review" class="view" hidden><h1 id="revTitle"></h1><p id="revSub"></p><div id="revTools" class="row wrap"></div><div id="revList" class="list"></div></section>
+<section id="v-map" class="view" hidden>
+  <div id="mapNote"></div>
+  <div id="mapGrid">
+  <div id="chart"><canvas id="cv" tabindex="0" aria-label="Chart of fish. Drag to move, pinch or use the buttons to zoom."></canvas>
+    <div id="zoom"><button type="button" data-z="1.6" aria-label="Zoom in">+</button><button type="button" data-z="0.625" aria-label="Zoom out">−</button><button type="button" data-z="0">Fit</button></div>
+    <div id="modeSw" role="group" aria-label="Map shows"><button type="button" data-m="heat">Fish</button><button type="button" data-m="rate">Fish per hour</button></div>
+    <div id="key"></div></div>
+  <aside id="side">
+    <h1 id="mapTitle"></h1>
+    <div id="monthRow" role="group" aria-label="Months"></div>
+    <div class="fields"><label>Species<select id="f-species"></select></label><label>Result<select id="f-result"><option value="">All</option><option value="landed">Landed</option><option value="kept">Kept</option><option value="lost">Lost</option></select></label></div>
+    <details id="more"><summary>More filters<span id="fCount"></span></summary><div class="fields">
+      <label>Kind of fishing<select id="f-mode"></select></label><label>Year<select id="f-year"></select></label>
+      <label>Water from °F<input id="f-t0" type="number" inputmode="decimal"></label><label>Water to °F<input id="f-t1" type="number" inputmode="decimal"></label>
+      <label>Depth from ft<input id="f-d0" type="number" inputmode="numeric"></label><label>Depth to ft<input id="f-d1" type="number" inputmode="numeric"></label>
+      <label>Waves up to ft<input id="f-wave" type="number" inputmode="decimal"></label><label>Wind up to kt<input id="f-wind" type="number" inputmode="numeric"></label>
+      <label>Wind from<select id="f-dir"></select></label><label>Gear, bait or notes<input id="f-q" type="search"></label></div></details>
+    <button id="clearF" type="button" hidden>Clear filters</button>
+    <div id="cond"></div>
+  </aside></div>
+  <div id="hits"></div>
+  <h2>When each fish shows up</h2><p id="calSub">Fish landed and lost by month. Tap a square to filter the map.</p><div class="scroll"><table id="cal"></table></div>
+</section>
+<section id="v-trips" class="view" hidden><div id="trips"></div></section>
+<section id="v-more" class="view" hidden></section>
+</main>
+<nav id="tabs"><a href="#log" data-v="log"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a4 4 0 0 0 4-4V7a4 4 0 0 0-8 0v4a4 4 0 0 0 4 4Zm7-4a7 7 0 0 1-14 0M12 18v3"/></svg><span>Log</span></a><a href="#review" data-v="review"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg><span>Review</span><b id="badge" hidden></b></a><a href="#map" data-v="map"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2ZM9 4v14m6-12v14"/></svg><span>Map</span></a><a href="#trips" data-v="trips"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6ZM9 8h6M9 12h6M9 16h4"/></svg><span>Trips</span></a><a href="#more" data-v="more"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg><span>More</span></a></nav>
+<dialog id="dlg" aria-labelledby="dlgT"><form method="dialog" id="dlgF"></form></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="geo.js"></script><script src="logic.js"></script><script src="app.js"></script>
+</body></html>

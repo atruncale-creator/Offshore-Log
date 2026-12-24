@@ -1,0 +1,330 @@
+/* Pure logic: words to fields, stops, flags, filters. No screen code, so it can be tested in Node. */
+(function (root) {
+'use strict';
+const L = {};
+
+/* ---------- numbers and small helpers ---------- */
+const UNITS = {zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19};
+const TENS = {twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90};
+L.digits = function (s) {
+  s = s.toLowerCase().replace(/[’]/g, "'").replace(/(\d),(\d{3})/g, '$1$2').replace(/½/g, '.5')
+    .replace(/\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)-/g, '$1 ');
+  const tok = s.split(/(\s+|[,.;!?](?=\s|$))/), out = [];
+  let cur = null, last = '', gap = '';
+  const flush = () => { if (cur !== null) { out.push(String(cur)); cur = null; if (gap) out.push(gap); } gap = ''; };
+  for (let i = 0; i < tok.length; i++) {
+    const w = tok[i];
+    if (!w) continue;
+    if (/^\s+$/.test(w)) { if (cur !== null) gap = w; else out.push(w); continue; }
+    if (w in TENS && (cur === null || last === 'h')) { cur = (cur || 0) + TENS[w]; last = 't'; gap = ''; continue; }
+    if (w in TENS && last === 'u' && cur < 10) { cur = cur * 100 + TENS[w]; last = 't'; gap = ''; continue; } /* "one twenty" */
+    if (w in UNITS && (cur === null || last === 'h' || (last === 't' && UNITS[w] < 10))) { cur = (cur || 0) + UNITS[w]; last = 'u'; gap = ''; continue; }
+    if (w === 'hundred') { if (cur === null) { while (out.length && /^(\s+|a)$/.test(out[out.length - 1])) { const x = out.pop(); if (x === 'a') break; } cur = 1; if (out.length) out.push(' '); } cur *= 100; last = 'h'; gap = ''; continue; }
+    if (w === 'and' && cur !== null && last === 'h') continue;
+    flush(); out.push(w);
+  }
+  flush();
+  return out.join('').replace(/(\d+) (?:and a half|and 1 half)/g, '$1.5').replace(/(\d+) point (\d+)/g, '$1.$2').replace(/(\d+) 1\/2/g, '$1.5').replace(/\s+/g, ' ').trim();
+};
+const N = m => m ? parseFloat(m) : null;
+L.title = s => s.replace(/\b[a-z]/g, c => c.toUpperCase());
+L.nm = function (a, b, c, d) { const r = Math.PI / 180, x = (d - b) * Math.cos((a + c) / 2 * r), y = c - a; return Math.sqrt(x * x + y * y) * 60; };
+L.lev = function (a, b) {
+  const p = Array.from({length: b.length + 1}, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) { let q = p[0]; p[0] = i; for (let j = 1; j <= b.length; j++) { const t = p[j]; p[j] = Math.min(p[j] + 1, p[j - 1] + 1, q + (a[i - 1] === b[j - 1] ? 0 : 1)); q = t; } }
+  return p[b.length];
+};
+
+/* ---------- vocabulary ---------- */
+L.SPECIES = [
+  ['Bluefin tuna', 'blue ?fins?(?: tunas?)?'], ['Yellowfin tuna', 'yellow ?fins?(?: tunas?)?'], ['Bigeye tuna', 'big ?eyes?(?: tunas?)?'],
+  ['Longfin tuna', 'long ?fins?(?: tunas?)?|albacores?'], ['Skipjack', 'skip ?jacks?'], ['False albacore', 'false albacores?|albies?|little tunny'],
+  ['Bonito', 'bonitos?'], ['Mahi', 'mahi(?:[- ]mahi)?s?|dorados?|dolphin ?fish'], ['Wahoo', 'wahoos?'], ['White marlin', 'white marlins?|whites'],
+  ['Blue marlin', 'blue marlins?'], ['Sailfish', 'sail ?fish|sails'], ['Swordfish', 'sword ?fish|swords?'],
+  ['Black sea bass', '(?:black )?(?:sea|see|c) ?bass|seabass'], ['Striped bass', 'striped bass|strip(?:er|per)s?|rock ?fish'], ['Tautog', 'tautogs?|black ?fish|togs?'],
+  ['Summer flounder', 'flukes?|(?:summer )?flounders?'], ['Winter flounder', 'winter flounders?'], ['Scup', 'scup|porg(?:y|ies)'], ['Bluefish', 'blue ?fish|gator blues?'],
+  ['Weakfish', 'weak ?fish'], ['Cod', 'cod ?(?:fish)?'], ['Pollock', 'pollocks?'], ['Haddock', 'haddocks?'], ['Tilefish', '(?:golden |blueline )?tile ?fish|tiles'],
+  ['Triggerfish', 'trigger ?fish|triggers?'], ['Cobia', 'cobias?'], ['King mackerel', 'king mackerels?|king ?fish'], ['Spanish mackerel', 'spanish mackerels?'],
+  ['Red snapper', 'red snappers?'], ['Grouper', 'groupers?|gags?'], ['Amberjack', 'amber ?jacks?|ajs?'], ['Mako', 'makos?'], ['Thresher', 'threshers?'], ['Shark', '(?:blue |sandbar |dusky |brown )?sharks?'], ['Sea robin', '(?:sea )?robins?'], ['Dogfish', 'dog ?fish|dogs']
+].map(([n, r]) => [n, new RegExp('\\b(?:' + r + ')\\b')]);
+const LURE = 'jigs?|ballyhoo|bunker|squid|sand ?eels?|butterfish|spreader bar|side ?tracker|tracker bar|daisy chain|cedar plug|green machine|popper|stick ?bait|plug|trolling lure|ilander|islander|bucktail|gulp|teasers?|clams?|green crabs?|white leggers?|crabs?|mackerel|live bait|eels?|chunks?|spearing|feathers?|skirts?|spoon|mojo|swim ?shad|shad|soft plastic|rig|naked|mullet|minnows?|strip|tube|umbrella';
+const lureRe = new RegExp('\\b(?:' + LURE + ')\\b');
+const posRe = /\b(?:(?:port|starboard|left|right|center|centre)(?: side)?(?: (?:long|short|wide|far|deep|inside|outside|flat|corner))?(?: ?(?:rigger|tracker|outrigger|flat ?line|corner|line|rod|bar))?|(?:long|short|wide|far) (?:rigger|tracker|outrigger|corner)|shotgun|way ?way ?back|whiskey line|flat ?line|planer|down ?rigger|bow rod|stern rod)\b/;
+L.MODES = {bottom: 'Bottom', troll: 'Troll', chunk: 'Chunk', jig: 'Jig', cast: 'Cast'};
+L.TYPES = {start: 'Started fishing', leave: 'Left the spot', fish: 'Fish', update: 'Fish update', sighting: 'Sighting', report: 'Report', water: 'Water check', issue: 'Boat issue', note: 'Note'};
+const DIRS = {north:'N', northeast:'NE', east:'E', southeast:'SE', south:'S', southwest:'SW', west:'W', northwest:'NW'};
+const DIRRE = /\b(north ?east|north ?west|south ?east|south ?west|north|south|east|west)\b/;
+
+L.species = function (s) {
+  let best = null;
+  for (const [n, r] of L.SPECIES) { const m = r.exec(s); if (m && (!best || m[0].length > best.m.length || (m[0].length === best.m.length && m.index < best.i))) best = {n, i: m.index, m: m[0]}; }
+  return best;
+};
+
+/* ---------- words to a draft entry ---------- */
+L.parse = function (text) {
+  const s = L.digits(text || ''), e = {};
+  if (!s) return {type: 'note'};
+  let m;
+  const sp = L.species(s);
+  const start = /\b(start(?:ing|ed)?|begin(?:ning)?|began|setting up|set up|anchor(?:ed|ing)|lines (?:are )?in|deploying)\b/.test(s) && /\b(fish(?:ing)?|troll\w*|chunk\w*|jigging|casting|drift\w*|anchor\w*|lines|spread|drop\w*|bottom)\b/.test(s) && !/\b(engine|motor|won'?t start)\b/.test(s);
+  const leave = /\b(leaving|pulling (?:the )?(?:anchor|hook)|done (?:here|fishing)|lines (?:out|up)|heading (?:home|in|back)|picking up|pick up and move|moving (?:off|spots|on)|on the move)\b/.test(s);
+  const hooked = /\b(fish on|hooked? ?up|hooked|bites?|bit|knock ?down|strike|double header|on the (?:line|rod))\b/.test(s);
+  const out = {
+    lost: /\b(lost|broke (?:off|us|him|it)|break ?off|spit|spat|pulled (?:the )?hooks?|hook pulled|came off|come off|chafed|missed|short strikes?|got off|dropped)\b/.test(s),
+    landed: /\b(landed|boated|gaffed|got (?:him|her|it)|in the (?:box|boat)|on deck|caught|kept|keepers?|decked|released|let (?:him|her|it) go|tagged|shorts)\b/.test(s)
+  };
+  const heard = /\b(heard|radio|vhf|reported|report(?:s|ing)?|buddy|another boat|other boat|guys? (?:next|on)|text(?:ed)? from)\b/.test(s);
+  const saw = /\b(saw|seeing|seen|spotted|birds?|whales?|dolphins|porpoises?|turtles?|marking|marks|bait balls?|breaking fish|weed ?line|slick)\b/.test(s);
+
+  if (start) e.type = 'start';
+  else if (heard) e.type = 'report';
+  else if (saw && !out.lost && !out.landed && !hooked && !/^\d/.test(s)) e.type = 'sighting';
+  else if (sp || hooked) e.type = 'fish';
+  else if (leave) e.type = 'leave';
+  else if (/\b(engine|motor|alarm|overheat\w*|bilge|pump|leak\w*|fuel|batter\w*|electronics|steering|broken|not working|prop)\b/.test(s) && !out.lost) e.type = 'issue';
+  else if (out.lost || out.landed || /^(?:he|she|it)(?:'s| is| was)\b.*\b(?:inch|pound|lb)/.test(s)) e.type = 'update';
+  else if (/\b(water|temp|current|visibility|color)\b/.test(s)) e.type = 'water';
+  else e.type = 'note';
+
+  /* shared readings */
+  if ((m = /\bwater(?: temp(?:erature)?)?(?:'s| is| was| at| reads?| up to| down to)? (\d{2}(?:\.\d+)?)(?! ?(?:ft|feet|foot|fathoms?))/.exec(s) || /\b(\d{2}(?:\.\d+)?) ?(?:degrees?|°)(?: f)?(?: water)?/.exec(s) || /\btemp(?:erature)?(?:'s| is| was)? (\d{2}(?:\.\d+)?)/.exec(s))) e.waterTemp = N(m[1]);
+  if ((m = /\b(cobalt|purple|clean blue|blue ?green|green|blue|dirty|murky|brown|clear|off ?color|stained|clean)(?: \w+)? water\b/.exec(s) || /\bwater(?:'s| is| was| looks?)(?: \w+)? (cobalt|clean blue|blue ?green|green|blue|dirty|murky|brown|clear|off ?color|stained|clean)\b/.exec(s))) e.clarity = m[1].replace('bluegreen', 'blue green');
+  if ((m = /\b(\d+(?:\.\d+)?) ?fathoms?\b/.exec(s))) e.waterDepth = Math.round(N(m[1]) * 6);
+  else if ((m = /\b(?:in|depth(?: is| of)?|bottom (?:is |at )) ?(?:about |around )?(\d{2,4}) ?(?:ft|feet|foot|')/.exec(s) || /\b(\d{2,4}) ?(?:ft|feet|foot) of water/.exec(s))) e.waterDepth = N(m[1]);
+  if ((m = /\b(\d{1,3}) ?(?:ft|feet|foot|')(?: \w+)? (?:down|deep)\b/.exec(s) || /\bdown (\d{1,3}) ?(?:ft|feet|foot)?\b/.exec(s) || (e.type === 'fish' && /\bat (\d{1,3}) ?(?:ft|feet|foot)\b/.exec(s)))) e.depthCaught = N(m[1]);
+  if ((m = /\b(canyon|wreck|reef|rock ?pile|ledge|lump|ridge|temp(?:erature)? break|color change|weed ?line|lobster pots?|high ?flyers?|shelf edge|edge|snags?|rubble)\b/.exec(s))) e.structure = m[1];
+
+  if (e.type === 'start') {
+    e.mode = /\b(troll\w*|spread)\b/.test(s) ? 'troll' : /\bchunk\w*/.test(s) ? 'chunk' : /\bjigging\b/.test(s) ? 'jig' : /\b(casting|popping|run and gun)\b/.test(s) ? 'cast' : 'bottom';
+    if ((m = DIRRE.exec(s)) && e.mode === 'troll') e.heading = DIRS[m[1].replace(' ', '')];
+    if ((m = /\b(\d{1,2})(?: |-)?(?:rods?|lines?)\b/.exec(s))) e.rods = N(m[1]);
+    if ((m = /\bspread(?: with| of| is|,|:)?\s+(.{4,})$/.exec(s))) e.spread = m[1].replace(/^(?:with|of|is)\s+/, '');
+    e.hold = /\banchor/.test(s) ? 'anchored' : /\bdrift/.test(s) ? 'drifting' : /\b(spot ?lock|trolling motor)\b/.test(s) ? 'spot lock' : null;
+    if (e.mode !== 'troll' && (m = /\b(?:on|at|over)(?: top of)? (?:the )?(.+?)(?=,|;|\.(?:\s|$)| (?:in|at|with|and|water|depth) | in$|$)/.exec(s.replace(/\banchor(?:ed|ing) up\b/, 'anchored'))) && !/^(?:anchor|\d)/.test(m[1])) e.spot = L.title(m[1].trim());
+    return clean(e);
+  }
+  if (e.type !== 'fish' && e.type !== 'update') return clean(e);
+
+  if (sp) e.species = sp.n;
+  /* counts: "12 keepers, 20 shorts, 3 lost" or "5 sea bass" */
+  const k = /\b(\d+)(?: \w+)?(?: \w+)? ?keepers?\b/.exec(s) || /\bkept (\d+)\b/.exec(s), sh = /\b(\d+) (?:shorts?|throw ?backs?|undersized?)\b/.exec(s), rel = /\breleased (\d+)\b/.exec(s) || /\b(\d+) released\b/.exec(s);
+  const lo = /\blost (\d+)(?! ?(?:lb|pound|inch|ft|feet))\b/.exec(s) || /\b(\d+)(?: more)? (?:lost|pulled hooks?|break ?offs?)\b/.exec(s);
+  let c = null;
+  if (sp) { const b = s.slice(0, sp.i).match(/(\d+)(?: (?!pound|lb|inch|ft|feet|degree)[a-z]+){0,2} ?$/); if (b) c = N(b[1]); }
+  if (k || sh) { const kn = k ? N(k[1]) : null, rn = sh ? N(sh[1]) : 0; e.kept = kn === null ? 0 : kn; e.count = Math.max(c || 0, (kn || 0) + rn); }
+  else if (c !== null) e.count = c;
+  if (rel && c !== null) e.kept = Math.max(0, c - N(rel[1]));
+  if (lo) { e.lost = N(lo[1]); if (e.count == null && !out.landed) e.count = 0; }
+  else if (out.lost && !(k || sh)) { if (out.landed && c > 0) e.lost = 1; else { e.lost = c || 1; e.count = 0; } }
+  if (e.count == null && out.landed) e.count = 1;
+  if (e.kept == null && e.count === 1) { if (/\b(released|let (?:him|her|it) go|short|undersized?|tagged)\b/.test(s)) e.kept = 0; else if (/\b(kept|keeper|in the box|gaffed)\b/.test(s)) e.kept = 1; }
+  if (e.count === 0) e.kept = null;
+  e.open = e.type === 'fish' && e.count == null && e.lost == null;
+
+  /* sizes */
+  const IN = '(?:inch(?:es)?|in\\b|")';
+  if ((m = /\b(?:biggest|largest|longest|best)(?: \w+){0,3}? (\d{1,3}(?:\.\d+)?)(?! ?(?:lb|pound))/.exec(s))) e.sizeMax = N(m[1]);
+  if ((m = /\bsmallest(?: \w+){0,3}? (\d{1,3}(?:\.\d+)?)(?! ?(?:lb|pound))/.exec(s))) e.sizeMin = N(m[1]);
+  if (e.sizeMax == null && e.sizeMin == null) {
+    if ((m = new RegExp('(\\d+(?:\\.\\d+)?) ?(?:to|-|through) ?(\\d+(?:\\.\\d+)?) ?' + IN).exec(s))) { e.sizeMin = N(m[1]); e.sizeMax = N(m[2]); }
+    else if ((m = new RegExp('(\\d+(?:\\.\\d+)?)[ -]?' + IN).exec(s))) e.sizeMin = e.sizeMax = N(m[1]);
+  }
+  if ((m = /(\d+(?:\.\d+)?)[ -]?(?:pound(?:er|s)?|lbs?)\b(?! (?:leader|test|braid|mono|fluoro|class|line|top))/.exec(s))) e.weight = N(m[1]);
+  if ((m = /(\d+)[ -]?(?:pound|lb) (leader|test|braid|mono|fluoro|class|line)/.exec(s))) e.gear = m[0];
+
+  /* bait and rod position */
+  const pm = posRe.exec(s);
+  if (pm) e.position = pm[0];
+  const segs = s.split(/[,;]|\.(?:\s|$)| (?=biggest|smallest|largest|lost|released|kept)/);
+  for (const g of segs) {
+    let b = /\b(?:on|using|ate|with) (?:a |an |the )?(.+)$/.exec(g);
+    if (b && lureRe.test(b[1]) && !(pm && b[1].trim() === pm[0])) { e.bait = b[1].replace(posRe, '').replace(/ (?:in|at|down) \d+.*$/, '').replace(/^(?:on|with|the|a) /, '').replace(/ (?:on|with|the)$/, '').trim(); break; }
+  }
+  if (!e.bait) { const q = new RegExp('((?:(?:green|pink|blue|black|purple|white|zucchini|gold|silver|pearl|rainbow|diamond|live|dead|rigged|chunk|butterfly|slow pitch) )*(?:' + LURE + ')(?: tipped with \\w+)?)\\b').exec(pm ? s.replace(pm[0], ' | ') : s); if (q) e.bait = q[1]; }
+  if (e.bait && e.species && L.species(e.bait) && L.species(e.bait).m === e.bait) delete e.bait;
+  return clean(e);
+};
+function clean(e) { for (const k in e) if (e[k] === null || e[k] === undefined || e[k] === '' || e[k] === false) delete e[k]; return e; }
+
+/* ---------- stops: built from the start and leave entries ---------- */
+L.stops = function (trip, entries) {
+  const es = entries.filter(e => e.tripId === trip.id && !e.deleted).sort((a, b) => a.t - b.t), out = [];
+  const lastT = Math.max(trip.start, es.length ? es[es.length - 1].t : 0, trip.track && trip.track.length ? trip.track[trip.track.length - 1][0] : 0);
+  for (const e of es) {
+    const o = out[out.length - 1];
+    if (e.type === 'start' || e.type === 'leave') { if (o && !o.end) { o.end = e.t; o.how = e.type === 'leave' ? 'said' : 'next'; } }
+    if (e.type === 'start') out.push({entry: e, start: e.t, end: null, fish: []});
+    else if (e.type === 'fish' && o && !(o.end && o.how === 'said')) o.fish.push(e);
+    else if (e.type === 'fish' && o && o.how === 'said' && e.t - o.end < 9e5) o.fish.push(e);
+  }
+  for (const o of out) {
+    if (o.how !== 'said' && o.entry.mode !== 'troll' && o.entry.mode !== 'cast' && o.entry.lat != null && trip.track) {
+      const lastFish = o.fish.length ? o.fish[o.fish.length - 1].t : o.start;
+      const off = trip.track.find(p => p[0] > lastFish && p[0] < (o.end || Infinity) && L.nm(p[1], p[2], o.entry.lat, o.entry.lon) > .4);
+      if (off) { o.end = off[0]; o.how = 'moved'; }
+    }
+    if (!o.end) { o.end = trip.end || lastT; o.how = trip.end ? 'trip' : 'open'; }
+    o.hours = Math.max(0, (o.end - o.start) / 36e5);
+  }
+  return out;
+};
+L.at = function (track, t) {
+  if (!track || !track.length) return null;
+  let i = track.findIndex(p => p[0] >= t);
+  if (i < 0 || (i === 0 && track[0][0] - t > 6e5)) return i < 0 && t - track[track.length - 1][0] < 6e5 ? track[track.length - 1].slice(1, 3) : null;
+  if (i === 0) return track[0].slice(1, 3);
+  const a = track[i - 1], b = track[i], f = (t - a[0]) / (b[0] - a[0] || 1);
+  if (b[0] - a[0] > 18e5) return null;
+  return [a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+};
+
+/* ---------- what still needs a person ---------- */
+L.flags = function (e, ctx) {
+  const f = [], miss = x => f.push(['missing', x]), bad = x => f.push(['conflict', x]), ask = x => f.push(['unsure', x]);
+  if (e.lat == null) miss('No location');
+  else if (e.acc > 200) ask('Rough location, within ' + Math.round(e.acc * 3.28) + ' ft');
+  if (e.late) ask('Position is from ' + e.late + ' min later');
+  if (!e.text && e.audio && !e.touched) { miss('Recording has no words yet'); return f; }
+  if (e.type === 'fish') {
+    if (!e.species) miss('Which species?');
+    if (e.count == null && e.lost == null) miss('Landed or lost?');
+    if (e.count > 0 && e.kept == null) miss('How many kept?');
+    if (!e.bait) miss('Bait or lure?');
+    if (e.kept > e.count) bad('Kept more than were landed');
+    if (e.sizeMin > e.sizeMax) bad('Smallest is bigger than biggest');
+    if (e.sizeMax > 0 && e.sizeMax < 4) ask('Size looks too small');
+    if (e.count > 150) ask('That is a lot of fish');
+    if (e.count > 0 && ctx && !ctx.inStop) ask('Not tied to a stop');
+  }
+  if (e.type === 'fish' && e.text) { const w = L.digits(e.text), a = L.species(w), b = a && L.species(w.replace(a.m, ' ')); if (b && b.n !== a.n && b.n !== e.species && !(e.bait || '').includes(b.m) && !e.touched) ask('Also mentions ' + b.n.toLowerCase() + '. Log it separately?'); }
+  if (e.type === 'start') {
+    if (!e.mode) miss('What kind of fishing?');
+    if (e.mode === 'bottom' && !e.spot) miss('Which spot?');
+    if (e.mode === 'bottom' && !e.hold) miss('Anchored or drifting?');
+    if (e.mode === 'troll' && !e.spread) miss('What was on each rod?');
+    if (ctx && ctx.near && e.spot && ctx.near.name.toLowerCase() !== e.spot.toLowerCase()) ask('You are on top of "' + ctx.near.name + '". Same spot?');
+  }
+  if (e.type === 'update' && !(ctx && ctx.target)) miss('Which fish is this about?');
+  if (e.waterTemp != null && (e.waterTemp < 32 || e.waterTemp > 92)) bad('Water temp looks wrong');
+  return f;
+};
+L.matchSpot = function (e, spots) {
+  if (e.lat == null) return null;
+  let b = null;
+  for (const s of spots) { const d = L.nm(e.lat, e.lon, s.lat, s.lon); if (d < .25 && (!b || d < b.d)) b = {name: s.name, d}; }
+  if (b && e.spot) { const x = e.spot.toLowerCase(), y = b.name.toLowerCase(); b.close = x === y || L.lev(x, y) <= Math.max(2, y.length * .35) || y.includes(x) || x.includes(y); }
+  return b;
+};
+
+/* ---------- filters ---------- */
+L.temp = e => e.waterTemp != null ? e.waterTemp : e.cond && e.cond.sst != null ? e.cond.sst : null;
+const rng = (v, a, b) => (a == null && b == null) || (v != null && (a == null || v >= a) && (b == null || v <= b));
+L.placeOk = function (e, f, mode) { /* applies to stops and fish alike */
+  const d = new Date(e.t), c = e.cond || {};
+  return (!f.months.length || f.months.includes(d.getMonth())) && (!f.year || d.getFullYear() === +f.year) && (!f.mode || mode === f.mode) &&
+    rng(L.temp(e), f.t0, f.t1) && rng(c.wave, null, f.wave) && rng(c.wind, null, f.wind) && (!f.dir || (c.windDir != null && L.compass(c.windDir) === f.dir)) &&
+    rng(e.waterDepth != null ? e.waterDepth : e.stopDepth, f.d0, f.d1);
+};
+L.fishOk = function (e, f) {
+  const q = (f.q || '').toLowerCase().trim();
+  return (!f.species || e.species === f.species) && (!f.result || (f.result === 'landed' ? e.count > 0 : f.result === 'kept' ? e.kept > 0 : e.lost > 0)) &&
+    (!q || [e.bait, e.position, e.gear, e.structure, e.clarity, e.notes, e.text, e.spotName].join(' ').toLowerCase().includes(q));
+};
+L.weight = (e, f) => f.result === 'landed' ? e.count || 0 : f.result === 'kept' ? e.kept || 0 : f.result === 'lost' ? e.lost || 0 : (e.count || 0) + (e.lost || 0);
+L.compass = d => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(((d % 360) + 360) % 360 / 45) % 8];
+
+/* ---------- coordinates, times, moon, files ---------- */
+L.ddm = function (v, lat) { const a = Math.abs(v); let d = Math.floor(a), m = ((a - d) * 60).toFixed(3); if (m === '60.000') { d++; m = '0.000'; } return d + '° ' + m.padStart(6, '0') + "' " + (lat ? (v < 0 ? 'S' : 'N') : (v < 0 ? 'W' : 'E')); };
+L.coord = function (s, lat) {
+  s = String(s || '').trim().toUpperCase(); if (!s) return null;
+  const n = (s.match(/\d+(?:\.\d+)?/g) || []).map(Number); if (!n.length) return null;
+  let v = n[0] + (n[1] || 0) / 60 + (n[2] || 0) / 3600;
+  if (/^-|[SW]/.test(s)) v = -v; else if (!lat && !/E/.test(s) && v > 60) v = -v;
+  return Math.abs(v) <= (lat ? 90 : 180) ? v : null;
+};
+L.moon = t => ['New', 'Waxing crescent', 'First quarter', 'Waxing gibbous', 'Full', 'Waning gibbous', 'Last quarter', 'Waning crescent'][Math.round((((t - 947182440000) / 864e5 % 29.530588 + 29.530588) % 29.530588) / 29.530588 * 8) % 8];
+L.csv = function (rows) { return rows.map(r => r.map(v => { v = v == null ? '' : String(v); if (/^[=+@]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(',')).join('\r\n'); };
+L.exifTime = function (buf) {
+  try {
+    const d = new DataView(buf); if (d.getUint16(0) !== 0xFFD8) return null;
+    let p = 2;
+    while (p < d.byteLength - 10) {
+      const mk = d.getUint16(p), len = d.getUint16(p + 2);
+      if (mk === 0xFFE1 && d.getUint32(p + 4) === 0x45786966) {
+        const b = p + 10, le = d.getUint16(b) === 0x4949, u16 = o => d.getUint16(b + o, le), u32 = o => d.getUint32(b + o, le);
+        const find = (ifd, tag) => { const n = u16(ifd); for (let i = 0; i < n; i++) if (u16(ifd + 2 + i * 12) === tag) return ifd + 2 + i * 12; return 0; };
+        const x = find(u32(4), 0x8769), g = x && find(u32(x + 8), 0x9003); if (!g) return null;
+        let s = ''; const o = u32(g + 8); for (let i = 0; i < 19; i++) s += String.fromCharCode(d.getUint8(b + o + i));
+        const m = s.match(/(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)/); return m ? new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]).getTime() : null;
+      }
+      if ((mk & 0xFF00) !== 0xFF00) return null;
+      p += 2 + len;
+    }
+  } catch (_) {}
+  return null;
+};
+
+/* ---------- weather replies to one plain record ---------- */
+L.cond = function (t, wx, sea) {
+  const pick = (j, k) => { if (!j || !j.hourly || !j.hourly[k]) return null; let b = null, bd = 54e5; j.hourly.time.forEach((x, i) => { const d = Math.abs(x * 1000 - t); if (d < bd && j.hourly[k][i] != null) { bd = d; b = j.hourly[k][i]; } }); return b; };
+  const r = (v, n) => v == null ? null : +v.toFixed(n || 0), ft = v => v == null ? null : v * 3.28084, F = v => v == null ? null : v * 1.8 + 32, kn = v => v == null ? null : v / 1.852;
+  return {air: r(F(pick(wx, 'temperature_2m'))), wind: r(kn(pick(wx, 'wind_speed_10m'))), gust: r(kn(pick(wx, 'wind_gusts_10m'))), windDir: r(pick(wx, 'wind_direction_10m')), press: r(pick(wx, 'pressure_msl')), cloud: r(pick(wx, 'cloud_cover')),
+    wave: r(ft(pick(sea, 'wave_height')), 1), period: r(pick(sea, 'wave_period')), waveDir: r(pick(sea, 'wave_direction')), sst: r(F(pick(sea, 'sea_surface_temperature')), 1), cur: r(kn(pick(sea, 'ocean_current_velocity')), 1), curDir: r(pick(sea, 'ocean_current_direction'))};
+};
+
+/* ---------- made-up sample season ---------- */
+L.sample = function () {
+  let sd = 11; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647, P = a => a[Math.floor(R() * a.length)], G = (m, s) => m + (R() + R() + R() - 1.5) * s;
+  const spots = {tug: ['The Tug', 39.93, -73.86, 85], barge: ['North Barge', 39.72, -73.72, 120], rocks: ['Rockpile', 40.18, -73.88, 60], coal: ['Coal Wreck', 39.52, -73.63, 135]};
+  const lure = {t: ['green spreader bar', 'naked ballyhoo', 'pink daisy chain', 'cedar plug', 'black and purple skirt'], b: ['diamond jig tipped with squid', 'clam on a two hook rig', 'white bucktail with gulp', 'green crab'], c: ['butterfish chunk', 'live squid'], j: ['slow pitch jig', 'sand eel jig']};
+  const pos = ['port long rigger', 'starboard long rigger', 'port wide tracker', 'starboard flat line', 'shotgun'];
+  /* months, mode, place, species: [name, size, hook rate, share lost] */
+  const plan = [
+    [[4, 5], 'troll', [39.45, -73.25], [['Bluefin tuna', 48, .55, .35]], 'Mid-range ridges'],
+    [[6, 7, 8], 'troll', [39.52, -72.38], [['Yellowfin tuna', 36, 1.0, .25], ['Mahi', 26, .7, .15], ['White marlin', 64, .3, .5]], 'Canyon edge'],
+    [[7, 8], 'chunk', [39.42, -72.48], [['Yellowfin tuna', 38, 1.1, .2], ['Bigeye tuna', 58, .2, .5]], 'Canyon at night'],
+    [[8, 9], 'jig', [39.05, -72.95], [['Yellowfin tuna', 33, 1.2, .3], ['Longfin tuna', 32, .5, .2]], 'South canyon'],
+    [[5, 6, 9, 10], 'bottom', 'tug', [['Black sea bass', 14, 5, .1], ['Scup', 11, 2, .05]]],
+    [[9, 10, 11], 'bottom', 'barge', [['Black sea bass', 17, 7, .1]]],
+    [[10, 11], 'bottom', 'coal', [['Black sea bass', 18, 6, .1], ['Cod', 25, .3, .1]]],
+    [[10, 11, 3], 'bottom', 'rocks', [['Tautog', 16, 3, .3]]],
+    [[6, 7, 8], 'bottom', [39.98, -73.96], [['Summer flounder', 17, 2.4, .2]], 'Inshore lumps'],
+    [[4, 10, 11], 'cast', [40.05, -73.99], [['Striped bass', 34, 1.6, .25]], 'Beach bait schools']
+  ];
+  const sst = [42, 40, 42, 47, 55, 65, 73, 76, 73, 65, 56, 48], items = [], blobs = [];
+  for (const k in spots) items.push({id: 's-spot-' + k, kind: 'spot', name: spots[k][0], lat: spots[k][1], lon: spots[k][2], depth: spots[k][3], sample: 1, u: 1});
+  let n = 0;
+  const mk = (trip, t, lat, lon, o) => { const m = new Date(t).getMonth(), off = lon > -72.9 ? 2 : 0; const w = trip.wx; const e = Object.assign({id: 's-e-' + (n++), kind: 'entry', tripId: trip.id, t, lat, lon, acc: 6, status: 'approved', sample: 1, u: 1, cond: {air: Math.round(sst[m] + G(2, 6)), wind: Math.max(2, Math.round(w.wind + G(0, 3))), windDir: w.dir, wave: +Math.max(.5, w.wave + G(0, .6)).toFixed(1), period: w.per, press: w.press, sst: +(sst[m] + off + w.dt).toFixed(1), cur: +(R() * 1.2).toFixed(1), curDir: 200}}, o); items.push(e); return e; };
+  for (const y of [2024, 2025, 2026]) plan.forEach((p, pi) => { for (const mo of p[0]) for (let r = 0; r < 1 + (R() > .5); r++) {
+    const day = new Date(y, mo, 2 + Math.floor(R() * 26), 5, 10 + Math.floor(R() * 40)).getTime();
+    if (day > new Date(2026, 11, 15).getTime()) continue;
+    const trip = {id: 's-t-' + y + pi + mo + r, kind: 'trip', start: day, end: day + 9 * 36e5, name: typeof p[2] === 'string' ? spots[p[2]][0] : p[4], port: 'Manasquan', sample: 1, u: 1, track: []};
+    trip.wx = {wind: G(10, 8), dir: Math.round(R() * 360), wave: Math.max(.8, G(2.8, 2)), per: 5 + Math.floor(R() * 5), press: Math.round(G(1016, 10)), dt: G(0, 3)};
+    const s = typeof p[2] === 'string' ? spots[p[2]] : null, la = s ? s[1] : p[2][0] + G(0, .12), lo = s ? s[2] : p[2][1] + G(0, .12);
+    const run = Math.max(.6, L.nm(40.1, -74.03, la, lo) / 26) * 36e5, t0 = day + run, hrs = 3 + R() * 2.5; trip.end = t0 + hrs * 36e5 + run;
+    for (let i = 0; i <= 8; i++) trip.track.push([Math.round(day + run * i / 8), 40.1 + (la - 40.1) * i / 8, -74.03 + (lo + 74.03) * i / 8]);
+    let hd = R() * 6.28, cla = la, clo = lo;
+    const steps = Math.round(hrs * 6);
+    for (let i = 1; i <= steps; i++) { if (p[1] === 'troll') { hd += G(0, 1.3) + (L.nm(cla, clo, la, lo) > 7 ? 1.6 : 0); cla += Math.sin(hd) * .017; clo += Math.cos(hd) * .022; } else { cla = la + G(0, .0016); clo = lo + G(0, .0016); } trip.track.push([Math.round(t0 + i * 6e5), cla, clo]); }
+    trip.track.push([Math.round(trip.end), 40.1, -74.03]);
+    mk(trip, t0, la, lo, {type: 'start', mode: p[1], spot: s ? s[0] : undefined, waterDepth: s ? s[3] : p[1] === 'bottom' ? 65 : p[1] === 'cast' ? 35 : lo > -72.9 ? 600 : 130, hold: p[1] === 'bottom' ? (s ? 'anchored' : 'drifting') : undefined, spread: p[1] === 'troll' ? 'bars on the long riggers, ballyhoo on the flats, tracker wide port' : undefined, rods: p[1] === 'troll' ? 5 : undefined, text: ''});
+    for (const [name, size, rate, lost] of p[3]) {
+      const bulk = p[1] === 'bottom' && rate >= 2, k = Math.round(rate * hrs * (R() * 1.3));
+      const lst = p[1] === 'troll' ? lure.t : p[1] === 'chunk' ? lure.c : p[1] === 'jig' ? lure.j : p[1] === 'cast' ? ['bunker spoon', 'soft plastic shad', 'pencil plug'] : lure.b;
+      if (bulk && k) { const lx = Math.round(k * lost * R() * 2), a = Math.max(8, size + G(-3, 2)), b = size + Math.abs(G(4, 3)); mk(trip, Math.round(t0 + hrs * 34e5), la, lo, {type: 'fish', species: name, count: k, kept: Math.round(k * (.25 + R() * .35)), lost: lx, sizeMin: Math.round(a * 2) / 2, sizeMax: Math.round(b * 2) / 2, bait: name === 'Tautog' ? 'green crab' : P(lst.slice(0, 3)), whole: 1}); }
+      else for (let i = 0; i < Math.min(k, 7); i++) { const t = Math.round(t0 + R() * hrs * 34e5), at = L.at(trip.track, t), isL = R() < lost, rel = name === 'White marlin' || R() < .3; mk(trip, t, at[0], at[1], {type: 'fish', species: name, count: isL ? 0 : 1, kept: isL ? undefined : rel ? 0 : 1, lost: isL ? 1 : 0, sizeMax: isL ? undefined : Math.round(size + G(0, size * .3)), sizeMin: undefined, bait: P(lst), position: p[1] === 'troll' ? P(pos) : undefined, gear: p[1] === 'troll' ? '50 wide, 130 lb leader' : undefined, notes: isL ? P(['pulled the hook at the boat', 'chafed through', 'came off on the first run', '']) : ''}); }
+    }
+    delete trip.wx; items.push(trip);
+  } });
+  /* one trip still waiting for review, using the way you would really talk */
+  const d = new Date(2026, 11, 19, 6, 5).getTime(), T = {id: 's-t-new', kind: 'trip', start: d, end: d + 8.6 * 36e5, name: 'Sea bass, then a troll', port: 'Manasquan', sample: 1, u: 1, track: [], wx: {wind: 9, dir: 300, wave: 2.4, per: 6, press: 1021, dt: 1}};
+  const leg = (m0, m1, a, b, k) => { for (let i = 0; i <= k; i++) T.track.push([d + (m0 + (m1 - m0) * i / k) * 6e4, a[0] + (b[0] - a[0]) * i / k + (k > 6 ? Math.sin(i) * .004 : 0), a[1] + (b[1] - a[1]) * i / k]); };
+  leg(0, 70, [40.1, -74.03], [39.72, -73.72], 6); leg(72, 200, [39.72, -73.72], [39.7203, -73.7198], 8); leg(215, 235, [39.7, -73.68], [39.62, -73.58], 3); leg(240, 420, [39.62, -73.58], [39.79, -73.36], 18); leg(425, 515, [39.79, -73.36], [40.1, -74.03], 5);
+  [[74, 'Anchored up, starting fishing on the north barge in 120 feet'], [118, 'water temp is 51, water is green, current ripping to the south'], [196, '5 sea bass on diamond jig tipped with squid, biggest 19 inches, smallest 12.5'], [241, 'Starting trolling northeast with a 5 rod spread'], [287, 'birds working to the east, looks like whales too'], [322, 'Fish on the port wide tracker'], [334, 'landed, 48 inches, released him'], [371, 'heard on the radio they had two bluefin ten miles south of here'], [402, 'bluefin on the green spreader bar, starboard long rigger, pulled the hook']].forEach(([m, x]) => { const t = d + m * 6e4, a = L.at(T.track, t); mk(T, t, a[0], a[1], {text: x, status: 'raw'}); });
+  delete T.wx; items.push(T);
+  return items;
+};
+
+root.L = L; if (typeof module !== 'undefined') module.exports = L;
+})(typeof window !== 'undefined' ? window : globalThis);

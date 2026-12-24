@@ -540,20 +540,20 @@ function layKey() {
   const n = LAYERS[layer].toLowerCase(); if (!lay || lay.wait) return 'Getting the ' + n;
   if (lay.fail) return PREVIEW ? 'Layers work in the installed app, not in this preview' : navigator.onLine ? 'No ' + n + ' picture could be loaded' + (onlyTrip ? ' for that day' : '. Try again in a minute') : 'Layers need service';
   const g = lay.g, when = lay.src + ', ' + (lay.hour ? clock(g.t) + ' ' + day(g.t) : utcDay(g.t)) + (lay.at && Math.abs(g.t - lay.at) > 129600000 ? ', the nearest day with data' : '');
-  return layer === 'temp' ? `${lay.lo.toFixed(1)}°F<i class="t"></i>${lay.hi.toFixed(1)}°F. ${when}` : `Arrows show where the ${layer === 'cur' ? 'water is going' : layer === 'wind' ? 'wind is blowing to' : 'waves are heading'}, up to ${lay.hi < 10 ? lay.hi.toFixed(1) : Math.round(lay.hi)} ${layer === 'wave' ? 'ft' : 'kt'}. ${when}`;
+  return layer === 'temp' ? `${lay.lo.toFixed(1)}°F<i class="t"></i>${lay.hi.toFixed(1)}°F. ${when}` : layer === 'cur' ? `Arrows show where the water is going, up to ${lay.hi.toFixed(1)} kt. ${when}` : `0<i class="t"></i>${lay.hi < 10 ? lay.hi.toFixed(1) : Math.round(lay.hi)} ${layer === 'wave' ? 'ft' : 'kt'}. Arrows show where the ${layer === 'wind' ? 'wind is blowing to' : 'waves are heading'}. ${when}`;
 }
 function drawLayer(overChart) {
   const d = lay && lay.g; if (!d) return;
-  if (layer === 'temp') {
-    const y1 = my(d.la0 + (d.n - .5) * d.dla), y0 = my(d.la0 - d.dla / 2), k = lay.hi - lay.lo || 1;
+  if (layer !== 'cur') { /* color for how much: water temp across its own range, wind and waves from calm up to the strongest */
+    const y1 = my(d.la0 + (d.n - .5) * d.dla), y0 = my(d.la0 - d.dla / 2), lo = d.b ? 0 : lay.lo, k = lay.hi - lo || 1;
     if (lay.pal !== pal) { /* painted once, with rows spaced the way the chart stretches latitude */
       const im = new ImageData(d.m, d.n);
-      for (let r = 0; r < d.n; r++) { const i = Math.min(d.n - 1, Math.max(0, Math.round((iy(y1 - (r + .5) * (y1 - y0) / d.n) - d.la0) / d.dla))); for (let j = 0; j < d.m; j++) { const v = d.a[i * d.m + j]; if (v !== v) continue; const c = Math.round((v - lay.lo) / k * 255) * 4, o = (r * d.m + j) * 4; im.data[o] = pal.tramp[c]; im.data[o + 1] = pal.tramp[c + 1]; im.data[o + 2] = pal.tramp[c + 2]; im.data[o + 3] = 255; } }
+      for (let r = 0; r < d.n; r++) { const i = Math.min(d.n - 1, Math.max(0, Math.round((iy(y1 - (r + .5) * (y1 - y0) / d.n) - d.la0) / d.dla))); for (let j = 0; j < d.m; j++) { const q = i * d.m + j, v = d.b ? Math.hypot(d.a[q], d.b[q]) : d.a[q]; if (v !== v) continue; const c = Math.round(Math.min(1, Math.max(0, (v - lo) / k)) * 255) * 4, o = (r * d.m + j) * 4; im.data[o] = pal.tramp[c]; im.data[o + 1] = pal.tramp[c + 1]; im.data[o + 2] = pal.tramp[c + 2]; im.data[o + 3] = 255; } }
       lay.img = document.createElement('canvas'); lay.img.width = d.m; lay.img.height = d.n; lay.img.getContext('2d').putImageData(im, 0, 0); lay.pal = pal;
     }
     cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high'; cx.globalAlpha = overChart ? .62 : .93; cx.drawImage(lay.img, X(d.lo0 - d.dlo / 2), H / 2 + (cam.y - y1) * cam.s, d.m * d.dlo * cam.s, (y1 - y0) * cam.s); cx.globalAlpha = 1;
     if (!overChart) { cx.strokeStyle = pal.line; cx.lineWidth = 1; rings(geo.d200); cx.stroke(); rings(geo.d1000); cx.stroke(); }
-    return;
+    if (!d.b) return;
   }
   /* one arrow per grid square, thinned so they never crowd; length follows speed */
   const st = Math.max(1, Math.round(46 / (d.dlo * cam.s))); cx.lineCap = cx.lineJoin = 'round'; cx.beginPath();

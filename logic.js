@@ -289,6 +289,22 @@ L.tide = function (t, sea) {
   }
   return b ? {k: b.k, h: Math.round(b.gap * 10) / 10 || 0, at: Math.round(b.at)} : null;
 };
+L.turns = function (sea, from, n) { /* the next n highs and lows after a time, found the same way as L.tide */
+  const h = sea && sea.hourly, v = h && h.sea_level_height_msl, out = []; if (!v || !h.time) return out;
+  for (let i = 1; i < v.length - 1 && out.length < n; i++) {
+    const a = v[i - 1], m = v[i], c = v[i + 1]; if (a == null || m == null || c == null) continue;
+    const k = m > a && m >= c ? 'high' : m < a && m <= c ? 'low' : ''; if (!k) continue;
+    const d = a - 2 * m + c, at = Math.round((h.time[i] + (d ? .5 * (a - c) / d : 0) * 3600) * 1000); if (at > from) out.push({k, at});
+  }
+  return out;
+};
+/* A typed latitude or longitude to a number: 40 06.150 N, 40° 6.15', -74.031, 74 01.86 W. No letter or minus sign means north or west. Nothing is guessed from a value that does not fit. */
+L.coord = function (s, lat) {
+  s = String(s == null ? '' : s).trim().toUpperCase(); if (/[^0-9NSEW.,°'"\s\-]/.test(s) || (lat ? /[EW]/ : /[NS]/).test(s)) return null;
+  const p = s.replace(/,/g, '.').match(/\d+(?:\.\d+)?/g); if (!p || p.length > 3 || (p[1] && +p[1] >= 60) || (p[2] && +p[2] >= 60) || (p.length > 1 && /\./.test(p[0]))) return null;
+  const v = +p[0] + (p[1] ? +p[1] / 60 : 0) + (p[2] ? +p[2] / 3600 : 0); if (v > (lat ? 90 : 180)) return null;
+  return /^-/.test(s) || /[SW]/.test(s) ? -v : /[NE]/.test(s) ? v : lat ? v : -v;
+};
 L.tideText = d => !d ? '' : d.h ? Math.abs(d.h) + ' h ' + (d.h < 0 ? 'before ' : 'after ') + d.k + ' tide' : 'at ' + d.k + ' tide';
 L.TIDES = {high: 'Around high', falling: 'Falling', low: 'Around low', rising: 'Rising'};
 L.tideStage = d => !d ? '' : Math.abs(d.h) <= 1 ? d.k : (d.k === 'high') === (d.h > 0) ? 'falling' : 'rising';

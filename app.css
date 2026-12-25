@@ -95,7 +95,7 @@ input[type=radio]{width:24px;min-height:24px;flex:none;padding:0;accent-color:va
 #layMenu button{display:flex;align-items:center;gap:8px;padding:8px;min-height:46px;font-size:14px;text-align:left;line-height:1.15;border-radius:10px;background:var(--card)}
 #layMenu button[aria-checked=true]{background:var(--mag);color:var(--onmag)}
 #layMenu .wide{width:100%;margin-top:8px}
-#zoom #fullBtn,#zoom #meBtn{display:grid;place-items:center}
+#zoom #fullBtn,#zoom #meBtn,#zoom #msBtn{display:grid;place-items:center}
 #pin{display:none;position:absolute;left:10px;top:60px;max-width:calc(100% - 80px);background:var(--bg);padding:6px 10px;border-radius:8px;font-size:13px;white-space:pre-line;pointer-events:none}
 #chart.full #pin:not(:empty){display:block}
 html.mapfull,html.mapfull body{overflow:hidden}
@@ -107,7 +107,7 @@ html.mapfull,html.mapfull body{overflow:hidden}
 #chart.full #key{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
 #chart.full.fc #key{bottom:calc(70px + env(safe-area-inset-bottom,0px))}
 #toast{z-index:30}
-#zoom #fullBtn[aria-pressed=true]{background:var(--mag);color:var(--onmag)}
+#zoom #fullBtn[aria-pressed=true],#zoom #msBtn[aria-pressed=true]{background:var(--mag);color:var(--onmag)}
 #cv{transform-origin:50% 50%;will-change:transform}
 #busy{position:absolute;left:50%;top:14px;transform:translateX(-50%);max-width:calc(100% - 250px);background:var(--bg);padding:5px 10px;border-radius:8px;font-size:12px;text-align:center;pointer-events:none}#busy:empty{display:none}#chart.full #busy{top:calc(14px + env(safe-area-inset-top,0px))}#cond h3{margin:14px 0 4px;font-size:15px}#cond small{color:var(--soft);font-size:12px}
 #pin:not(:empty){display:block}

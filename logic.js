@@ -300,10 +300,16 @@ L.turns = function (sea, from, n) { /* the next n highs and lows after a time, f
 };
 /* A typed latitude or longitude to a number: 40 06.150 N, 40° 6.15', -74.031, 74 01.86 W. No letter or minus sign means north or west. Nothing is guessed from a value that does not fit. */
 L.coord = function (s, lat) {
-  s = String(s == null ? '' : s).trim().toUpperCase(); if (/[^0-9NSEW.,°'"\s\-]/.test(s) || (lat ? /[EW]/ : /[NS]/).test(s)) return null;
+  s = String(s == null ? '' : s).toUpperCase().replace(/[\u2018\u2019\u2032\u00B4`]/g, "'").replace(/[\u201C\u201D\u2033]/g, '"').replace(/[\u00BA\u02DA]|DEG(REES)?/g, '°').replace(/MIN(UTES)?/g, "'").replace(/[\u2212\u2013\u2014]/g, '-').replace(/NORTH|SOUTH|EAST|WEST/g, m => m[0]).replace(/^(\d{1,3})\.(\d{1,2}\.\d+)$/, '$1 $2').trim(); /* a phone keyboard turns ' and " into curly marks and - into a long dash; a plotter may show 41.45.123 for 41° 45.123' */ if (/[^0-9NSEW.,°'"\s\-]/.test(s) || (lat ? /[EW]/ : /[NS]/).test(s)) return null;
   const p = s.replace(/,/g, '.').match(/\d+(?:\.\d+)?/g); if (!p || p.length > 3 || (p[1] && +p[1] >= 60) || (p[2] && +p[2] >= 60) || (p.length > 1 && /\./.test(p[0]))) return null;
   const v = +p[0] + (p[1] ? +p[1] / 60 : 0) + (p[2] ? +p[2] / 3600 : 0); if (v > (lat ? 90 : 180)) return null;
   return /^-/.test(s) || /[SW]/.test(s) ? -v : /[NE]/.test(s) ? v : lat ? v : -v;
+};
+/* Both halves typed or pasted into one box: "41 40.5 N, 69 55.2 W", "41.675, -69.92", "41.675 -69.92", "41 40.5 N 69 55.2 W". Gives [latitude, longitude], or nothing if it does not read cleanly as exactly that. */
+L.pair = function (s) {
+  s = String(s == null ? '' : s).trim(); const tries = [s.split(/\s*[;\/|]\s*/), s.split(/\s*,\s+|\s*,(?=\s*-)/), s.split(/,/), (s.match(/^(.*?[NSns](?:orth|outh)?)\s*,?\s*(.+)$/) || []).slice(1), (s.match(/^(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)$/) || []).slice(1)];
+  for (const t of tries) if (t.length === 2) { const la = L.coord(t[0], 1), lo = L.coord(t[1], 0); if (la != null && lo != null) return [la, lo]; }
+  return null;
 };
 /* Weather records to what is usual in each month of the year. air and sea: Open-Meteo daily replies over several years. sst: NOAA monthly satellite averages as an ERDDAP table. Gives 12 months, each {wind, peak, dir, dirPct, wave, temp, tLo, tHi}, null where the records have nothing, and the years each kind covers. Nothing is filled in or smoothed. */
 L.clim = function (air, sea, sst) {

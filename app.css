@@ -34,7 +34,6 @@ nav a[aria-current]{background:var(--ink);color:var(--bg);font-weight:700}
 #mapGrid{display:grid;gap:16px}#chart{position:relative;height:min(56vh,520px);margin:-16px -16px 0;background:var(--shallow);overflow:hidden}
 #cv{width:100%;height:100%;display:block;touch-action:none}
 #zoom{position:absolute;right:10px;top:10px;display:grid;gap:6px}#zoom button{width:48px;padding:0}
-#modeSw{position:absolute;left:10px;top:10px;display:flex}#modeSw button{border-radius:0;font-size:14px;padding:6px 10px}#modeSw button:first-child{border-radius:6px 0 0 6px;border-right:0}#modeSw button:last-child{border-radius:0 6px 6px 0}
 [aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #key{position:absolute;left:10px;bottom:10px;background:var(--bg);padding:5px 9px;font-size:13px;border-radius:4px;max-width:calc(100% - 20px)}#key i{display:inline-block;width:70px;height:9px;margin:0 6px;background:linear-gradient(90deg,var(--h1),var(--h2),var(--h3),var(--h4))}
 #monthRow{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:10px 0}#monthRow button{padding:4px 0;font-size:14px;border-color:var(--rule)}
@@ -63,7 +62,7 @@ input,select,textarea{border-radius:10px;background:var(--card)}
 nav#tabs{border-top:1px solid var(--rule);background:var(--card)}nav a{flex-direction:column;gap:2px;min-height:60px;font-size:13px;color:var(--soft)}nav a[aria-current]{background:none;color:var(--mag)}#badge{position:absolute;top:4px;left:calc(50% + 8px);margin:0;line-height:20px;min-width:20px}
 .card,.trip,.rev,#side,#v-more section{background:var(--card);border:0;border-radius:14px;padding:16px;margin:0 0 12px}.card h2,.card ol{margin:0 0 8px}.card ol{padding-left:20px}.card p{margin-bottom:10px}.card li{margin-bottom:6px}.warn{box-shadow:inset 0 0 0 2px var(--mag)}
 #tripHead{display:block;background:var(--card);border-radius:14px;padding:16px;margin-bottom:12px}.hd{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);margin:14px 0 0;gap:8px}.stats dt{font-size:13px;color:var(--soft)}.stats dd{margin:0;font-size:24px;font-weight:700;line-height:1.2}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);margin:14px 0 0;gap:8px}.stats dt{font-size:13px;color:var(--soft)}.stats dd{margin:0;font-size:24px;font-weight:700;line-height:1.2}
 #talk{width:min(62vw,250px);aspect-ratio:1;min-height:0;border-radius:50%;margin:34px auto 38px;box-shadow:0 0 0 12px var(--h1),0 0 0 26px var(--tint)}#talk svg{width:58px}#talk span{max-width:170px;font-size:14px;line-height:1.35}#talk.on{box-shadow:0 0 0 12px var(--rule),0 0 0 26px var(--shallow)}
 #feed{background:var(--card);border-radius:14px;padding:0 16px}#feed .item:last-child{border:0}
 .item{grid-template-columns:64px 1fr;font-size:15px;line-height:1.4;min-height:56px}.item b{font-size:16px}.lead{display:grid;justify-items:start;align-content:start;gap:3px;color:var(--mag)}.item time{font-size:13px;padding:0}.item q{margin-top:3px}
@@ -71,7 +70,7 @@ nav#tabs{border-top:1px solid var(--rule);background:var(--card)}nav a{flex-dire
 .ask{padding:10px 0 0;font-size:14px;color:var(--soft)}.ask div{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}.chip{min-width:44px;border-radius:22px;padding:6px 15px;background:var(--tint);color:var(--ink)}
 .fl span{border:0;background:var(--tint);color:var(--ink);padding:3px 10px;border-radius:12px}
 #chart{border-radius:0;margin-top:-16px}#mapNote:not(:empty){margin-bottom:26px}.note{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--card);border-radius:12px;padding:8px 8px 8px 14px;margin-bottom:8px;font-size:14px}.note button{flex:none}
-#zoom button,#modeSw button{background:var(--card);box-shadow:0 1px 4px #0004}#modeSw button:first-child{border-radius:10px 0 0 10px}#modeSw button:last-child{border-radius:0 10px 10px 0}#modeSw [aria-pressed=true],#monthRow [aria-pressed=true]{background:var(--mag);color:var(--onmag)}
+#zoom button{background:var(--card);box-shadow:0 1px 4px #0004}#monthRow [aria-pressed=true]{background:var(--mag);color:var(--onmag)}
 #monthRow{grid-template-columns:repeat(12,1fr);gap:2px}#monthRow button{border-radius:4px;padding:0}#monthRow button:first-child{border-radius:10px 4px 4px 10px}#monthRow button:last-child{border-radius:4px 10px 10px 4px}
 #side{margin:0}#cond h2{margin-top:14px}#cond dl{font-size:15px}#hits .item{background:var(--card);padding:12px 14px;border:0;border-radius:12px;margin-bottom:6px}#cal td:empty{background:var(--shallow)}
 .trip .big{font-size:17px}.trip details .item{border-top:1px solid var(--rule);border-bottom:0}.grp{border-top:1px solid var(--rule)}.grp:last-of-type{border-bottom:1px solid var(--rule)}
@@ -80,11 +79,11 @@ dialog{background:var(--card)}.acts{background:var(--card)}
 @media(max-width:360px){#monthRow{grid-template-columns:repeat(6,1fr)}}
 label.btn button{color:var(--ink)}
 /* layers under one trip: same look as the Fish switch, one row lower. Water temp runs pale to dark, one hue */
-#laySw{position:absolute;left:10px;top:56px;display:flex}#laySw[hidden]{display:none}#laySw button{border-radius:0;font-size:13px;padding:6px 8px;background:var(--card);box-shadow:0 1px 4px #0004}#laySw button+button{border-left:0}#laySw button:first-child{border-radius:10px 0 0 10px}#laySw button:last-child{border-radius:0 10px 10px 0}#laySw [aria-pressed=true]{background:var(--mag);color:var(--onmag)}#key i.t{background:linear-gradient(90deg,var(--t1),var(--t2),var(--t3),var(--t4),var(--t5))}
+#key i.t{background:linear-gradient(90deg,var(--t1),var(--t2),var(--t3),var(--t4),var(--t5))}
 /* forecast time slider along the bottom of the chart; the key moves up to make room */
 #fcBar{position:absolute;left:10px;right:10px;bottom:10px;display:flex;align-items:center;gap:10px;background:var(--bg);border-radius:10px;padding:2px 12px}#fcBar[hidden]{display:none}#fcBar input{flex:1;min-width:0;padding:0;border:0;background:none;accent-color:var(--mag)}#fcL{min-width:5.5em;font-weight:700;color:var(--ink)}#chart.fc #key{bottom:66px}
 /* NOAA chart switch, and the week of forecast values for a tapped point */
-#zoom #chartBtn{font-size:11.5px}input[type=radio]{width:24px;min-height:24px;flex:none;padding:0;accent-color:var(--mag)}#dlgF h3{margin:16px 0 4px;font-size:15px}#dlgF label.row>input{flex:none}#dlgF label.row{align-items:flex-start;gap:10px;padding:7px 0;color:var(--ink);font-size:15px}#dlgF label.row small{color:var(--soft);font-size:13px}.fct{border-collapse:collapse}.fct th,.fct td{padding:5px 12px;white-space:nowrap;text-align:center;font-size:14px;border-right:1px solid var(--rule)}.fct th{font-size:12px;color:var(--soft);font-weight:400}
+input[type=radio]{width:24px;min-height:24px;flex:none;padding:0;accent-color:var(--mag)}#dlgF h3{margin:16px 0 4px;font-size:15px}#dlgF label.row>input{flex:none}#dlgF label.row{align-items:flex-start;gap:10px;padding:7px 0;color:var(--ink);font-size:15px}#dlgF label.row small{color:var(--soft);font-size:13px}.fct{border-collapse:collapse}.fct th,.fct td{padding:5px 12px;white-space:nowrap;text-align:center;font-size:14px;border-right:1px solid var(--rule)}.fct th{font-size:12px;color:var(--soft);font-weight:400}
 .procNote{flex-basis:100%;margin:2px 0 0;font-size:14px;color:var(--soft)}
 #spotsFc{margin-top:18px}.sp{background:var(--card);border-radius:12px;padding:12px 14px;margin-top:10px}.sp b{font-size:17px}.sp small{color:var(--soft);font-size:13px}.sp dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:8px 0;font-size:15px}.sp dt{color:var(--soft)}.sp dd{margin:0}.sp .scroll{margin:6px 0 10px}.sp .fct th[scope=row]{text-align:left;position:sticky;left:0;background:var(--card)}
 #layBtn{position:absolute;left:10px;top:10px;display:flex;align-items:center;gap:8px;padding:8px 14px 8px 10px;background:var(--card);box-shadow:0 1px 4px #0004;border-radius:10px;font-size:15px}
@@ -96,7 +95,7 @@ label.btn button{color:var(--ink)}
 #layMenu button{display:flex;align-items:center;gap:8px;padding:8px;min-height:46px;font-size:14px;text-align:left;line-height:1.15;border-radius:10px;background:var(--card)}
 #layMenu button[aria-checked=true]{background:var(--mag);color:var(--onmag)}
 #layMenu .wide{width:100%;margin-top:8px}
-#zoom #fullBtn{display:grid;place-items:center}
+#zoom #fullBtn,#zoom #meBtn{display:grid;place-items:center}
 #pin{display:none;position:absolute;left:10px;top:60px;max-width:calc(100% - 80px);background:var(--bg);padding:6px 10px;border-radius:8px;font-size:13px;white-space:pre-line;pointer-events:none}
 #chart.full #pin:not(:empty){display:block}
 html.mapfull,html.mapfull body{overflow:hidden}
@@ -121,3 +120,12 @@ html.mapfull,html.mapfull body{overflow:hidden}
 #chart.full.photo #pin{top:calc(110px + env(safe-area-inset-top,0px))}
 #dayBar #dayC{width:auto;padding:0 10px}
 #layMenu .foot{margin-top:8px}
+/* every press answers at once: no grey flash, no wait for a double tap, and the thing pressed dips */
+button,a,summary,select,label,input{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button{transition:transform .08s,filter .08s}
+button:active:not(:disabled){transform:scale(.96);filter:brightness(.9)}
+nav a:active,.item:active,summary:active{opacity:.55}
+.item:active{transform:none;filter:none}
+@media(hover:hover){button:hover:not(:disabled):not(.item){filter:brightness(.95)}}
+#cv{cursor:crosshair}
+#hits a{color:var(--mag);font-weight:700}

@@ -1,2 +1,4 @@
 # Lets the app read NOAA satellite data, which a web page cannot fetch directly. Used by the map layers in app.js.
 /erddap/*  https://coastwatch.pfeg.noaa.gov/erddap/:splat  200
+# The chlorophyll layer comes from NOAA CoastWatch's other server.
+/cwerd/*  https://coastwatch.noaa.gov/erddap/:splat  200

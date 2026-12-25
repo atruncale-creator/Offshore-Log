@@ -23,6 +23,7 @@
     <div id="zoom"><button type="button" data-z="1.6" aria-label="Zoom in">+</button><button type="button" data-z="0.625" aria-label="Zoom out">−</button><button type="button" data-z="0">Fit</button><button type="button" id="fullBtn" data-a="full" aria-label="Full screen map" aria-pressed="false"></button></div>
     <button type="button" id="layBtn" aria-haspopup="true" aria-expanded="false" aria-controls="layMenu"></button>
     <div id="layMenu" hidden></div>
+    <div id="dayBar" hidden><button type="button" data-a="day" data-d="-1" aria-label="The day before">&#9664;</button><span id="dayL"></span><button type="button" id="dayN" data-a="day" data-d="1" aria-label="The day after">&#9654;</button><button type="button" id="dayC" data-a="clearday">Clear day</button></div>
     <div id="pin"></div>
     <div id="busy" role="status"></div>
     <div id="fcBar" hidden><label for="fcT" id="fcL">Now</label><input id="fcT" type="range" min="0" max="56" step="1" value="0" aria-label="Forecast time, from now to 7 days out"></div>

@@ -20,9 +20,10 @@
   <div id="mapNote"></div>
   <div id="mapGrid">
   <div id="chart"><canvas id="cv" tabindex="0" aria-label="Chart of fish. Drag to move, pinch or use the buttons to zoom."></canvas>
-    <div id="zoom"><button type="button" data-z="1.6" aria-label="Zoom in">+</button><button type="button" data-z="0.625" aria-label="Zoom out">−</button><button type="button" data-z="0">Fit</button><button type="button" id="chartBtn" data-a="layers" aria-label="Map layers: base map and what shows on top">Layers</button></div>
-    <div id="modeSw" role="group" aria-label="Map shows"><button type="button" data-m="heat">Fish</button><button type="button" data-m="rate">Fish per hour</button></div>
-    <div id="laySw" role="group" aria-label="Layer"></div>
+    <div id="zoom"><button type="button" data-z="1.6" aria-label="Zoom in">+</button><button type="button" data-z="0.625" aria-label="Zoom out">−</button><button type="button" data-z="0">Fit</button><button type="button" id="fullBtn" data-a="full" aria-label="Full screen map" aria-pressed="false"></button></div>
+    <button type="button" id="layBtn" aria-haspopup="true" aria-expanded="false" aria-controls="layMenu"></button>
+    <div id="layMenu" hidden></div>
+    <div id="pin"></div>
     <div id="fcBar" hidden><label for="fcT" id="fcL">Now</label><input id="fcT" type="range" min="0" max="56" step="1" value="0" aria-label="Forecast time, from now to 7 days out"></div>
     <div id="key"></div></div>
   <aside id="side">
@@ -48,5 +49,5 @@
 <nav id="tabs"><a href="#log" data-v="log"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a4 4 0 0 0 4-4V7a4 4 0 0 0-8 0v4a4 4 0 0 0 4 4Zm7-4a7 7 0 0 1-14 0M12 18v3"/></svg><span>Log</span></a><a href="#review" data-v="review"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg><span>Review</span><b id="badge" hidden></b></a><a href="#map" data-v="map"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2ZM9 4v14m6-12v14"/></svg><span>Map</span></a><a href="#trips" data-v="trips"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6ZM9 8h6M9 12h6M9 16h4"/></svg><span>Trips</span></a><a href="#more" data-v="more"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg><span>More</span></a></nav>
 <dialog id="dlg" aria-labelledby="dlgT"><form method="dialog" id="dlgF"></form></dialog>
 <div id="toast" role="status" hidden></div>
-<script src="geo.js"></script><script src="logic.js"></script><script src="app.js"></script>
+<script src="geo.js"></script><script src="wrecks.js"></script><script src="logic.js"></script><script src="app.js"></script>
 </body></html>

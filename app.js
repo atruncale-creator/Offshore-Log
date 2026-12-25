@@ -156,6 +156,7 @@ let view = '';
 function route() { const h = location.hash.slice(1); view = ['log', 'review', 'map', 'trips', 'more'].includes(h) ? h : all('trip').some(t => t.sample) && !active() ? 'map' : 'log'; document.querySelectorAll('.view').forEach(v => v.hidden = v.id !== 'v-' + view); document.querySelectorAll('nav a').forEach(a => a.dataset.v === view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); draw(); scrollTo(0, 0); }
 const waiting = () => entries().filter(e => e.status !== 'approved').sort((a, b) => a.t - b.t);
 function draw() {
+  if (view !== 'map') setFull(false);
   $('sampleBar').hidden = !all('trip').some(t => t.sample);
   const n = waiting().length; $('badge').hidden = !n; $('badge').textContent = n; status();
   ({log: drawLog, review: drawReview, map: drawMap, trips: drawTrips, more: drawMore})[view]();
@@ -402,9 +403,10 @@ function render() {
   if (layer && !sea) drawLayer(!under, 2);
   if (layer) setKey(layKey()); else if (st.nofish) setKey('Your fish are hidden. Layers turns them back on'); else if (mode === 'heat') heat(); else { keyWas = ''; rate(); } /* a layer replaces the fish shading, and the fish show as dots */
   if (onlyTrip) { const t = items.get(onlyTrip); if (t && t.track) { cx.beginPath(); t.track.forEach((p, i) => i ? cx.lineTo(X(p[2]), Y(p[1])) : cx.moveTo(X(p[2]), Y(p[1]))); cx.strokeStyle = pal.ink; cx.lineWidth = 1.5; cx.setLineDash([5, 4]); cx.stroke(); cx.setLineDash([]); } }
+  if (wrecksOn()) drawWrecks();
   if (!st.nofish) for (const e of unapproved()) { if (e.lat == null) continue; cx.beginPath(); cx.arc(X(e.lon), Y(e.lat), 8, 0, 7); cx.setLineDash([3, 3]); cx.strokeStyle = pal.ink; cx.lineWidth = 2; cx.stroke(); cx.setLineDash([]); }
   if (!st.nofish && (cam.s > 260 || onlyTrip || layer)) for (const e of shown) { const x = X(e.lon), y = Y(e.lat); if (x < -9 || y < -9 || x > W + 9 || y > H + 9) continue; cx.beginPath(); cx.arc(x, y, 5, 0, 7); cx.lineWidth = 2; cx.fillStyle = e.count > 0 ? pal.ink : pal.bg; cx.fill(); cx.strokeStyle = e.count > 0 ? pal.bg : pal.ink; cx.stroke(); }
-  cx.font = '13px B612,Verdana,sans-serif'; cx.lineJoin = 'round'; const boxes = [[W - 64, 0, 64, 215], [0, 0, 310, 104], [0, H - 44, 250, 44]];
+  cx.font = '13px B612,Verdana,sans-serif'; cx.lineJoin = 'round'; const boxes = [[W - 64, 0, 64, 270], [0, 0, 220, 60], [0, H - 44, 250, 44]];
   const label = (n, la, lo, right, dot) => { const x = X(lo), y = Y(la), w = cx.measureText(n).width, bx = right ? x - w - 8 : x + 8; if (x < 0 || x > W || y < 0 || y > H || boxes.some(b => bx < b[0] + b[2] && bx + w > b[0] && y - 9 < b[1] + b[3] && y + 9 > b[1])) return; if (bx < 2 || bx + w > W - 2) return; boxes.push([bx, y - 9, w, 18]); cx.lineWidth = 3; cx.strokeStyle = pal.bg; cx.fillStyle = pal.ink; if (dot) { cx.beginPath(); cx.arc(x, y, 2.5, 0, 7); cx.fill(); } cx.strokeText(n, bx, y + 4); cx.fillText(n, bx, y + 4); };
   if (cam.s > 90 && !st.nonames) for (const s of spots()) label(s.name, s.lat, s.lon, false, 1); if (cam.s > 35 && !ch && !st.nonames) NAMES.forEach(n => label(...n));
   if (picked) { const x = X(picked.lon), y = Y(picked.lat); cx.beginPath(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { cx.moveTo(x + a * 6, y + b * 6); cx.lineTo(x + a * 15, y + b * 15); } cx.lineCap = 'round'; cx.strokeStyle = pal.bg; cx.lineWidth = 4; cx.stroke(); cx.strokeStyle = pal.mag; cx.lineWidth = 1.6; cx.stroke(); cx.lineCap = 'butt'; cx.beginPath(); cx.arc(x, y, 2.6, 0, 7); cx.fillStyle = pal.mag; cx.fill(); cx.strokeStyle = pal.bg; cx.lineWidth = 1.2; cx.stroke(); } /* the picked point: a dot at the exact place, with cross hairs that leave it uncovered */
@@ -412,9 +414,9 @@ function render() {
 }
 function heat() {
   setKey(shown.length ? 'Fewer<i></i>More fish' : 'No fish match these filters'); if (!shown.length) return;
-  const q = 4, w = Math.ceil(W / q), h = Math.ceil(H / q), d = new Float32Array(w * h), R = 9; let mx = 0;
+  const q = 4, w = Math.ceil(W / q), h = Math.ceil(H / q), d = new Float32Array(w * h), R = 5; let mx = 0; /* each catch colors about 20 points of screen around it */
   for (const e of shown) { const x = X(e.lon) / q, y = Y(e.lat) / q; if (x < -R || y < -R || x > w + R || y > h + R) continue; const k = L.weight(e, f); for (let j = Math.max(0, Math.floor(y - R)); j <= Math.min(h - 1, y + R); j++) for (let i = Math.max(0, Math.floor(x - R)); i <= Math.min(w - 1, x + R); i++) { const z = 1 - ((i - x) * (i - x) + (j - y) * (j - y)) / (R * R); if (z > 0) mx = Math.max(mx, d[j * w + i] += k * z * z); } }
-  const im = new ImageData(w, h); for (let i = 0; i < d.length; i++) if (d[i] > 0) { const v = Math.sqrt(d[i] / mx), c = Math.min(255, v * 255 | 0) * 4; im.data[i * 4] = pal.ramp[c]; im.data[i * 4 + 1] = pal.ramp[c + 1]; im.data[i * 4 + 2] = pal.ramp[c + 2]; im.data[i * 4 + 3] = Math.min(235, v * 900); }
+  const im = new ImageData(w, h); for (let i = 0; i < d.length; i++) if (d[i] > 0) { const v = Math.sqrt(d[i] / mx), c = Math.min(255, v * 255 | 0) * 4; im.data[i * 4] = pal.ramp[c]; im.data[i * 4 + 1] = pal.ramp[c + 1]; im.data[i * 4 + 2] = pal.ramp[c + 2]; im.data[i * 4 + 3] = Math.min(150, v * 520); } /* see-through even at its strongest, so the chart underneath stays readable */
   const o = heatCv || (heatCv = document.createElement('canvas')); if (o.width !== w || o.height !== h) { o.width = w; o.height = h; } o.getContext('2d').putImageData(im, 0, 0); cx.drawImage(o, 0, 0, w * q, h * q); /* one small picture reused and stretched plainly: careful blending on every frame made zooming crawl on a phone */
 }
 /* fish per hour: time in each square comes from the track, slow trips included */
@@ -428,14 +430,17 @@ function rate() {
 }
 let sel = {st: [], fish: []};
 const mid = a => { a = a.filter(v => v != null).sort((x, y) => x - y); if (a.length < 4) return null; const q = z => a[Math.round((a.length - 1) * z)]; return [q(.25), q(.75)]; };
+function placeList() { /* the saved spots, and the few wrecks NOAA names, to choose from instead of tapping */
+  const O = (la, lo, n) => `<option value="${la},${lo}">${esc(n)}</option>`, mine = spots().sort((a, b) => a.name.localeCompare(b.name)), noaa = WRECKS.filter(w => w[3]);
+  return mine.length || noaa.length ? `<label>Or choose a saved spot<select id="placeSpot"><option value="">Choose a spot</option>${mine.length ? '<optgroup label="My spots">' + mine.map(s => O(s.lat, s.lon, s.name)).join('') + '</optgroup>' : ''}${noaa.length ? '<optgroup label="Named wrecks on NOAA charts">' + noaa.map(w => O(w[0], w[1], w[3])).join('') + '</optgroup>' : ''}</select></label>` : '';
+}
 function drawMap() {
   const es = entries().filter(e => e.type === 'fish' && e.status === 'approved'), sp = {}; es.forEach(e => { if (e.species) sp[e.species] = (sp[e.species] || 0) + (e.count || 0) + (e.lost || 0); });
   const names = Object.keys(sp).sort((a, b) => sp[b] - sp[a]), yrs = [...new Set(es.map(e => new Date(e.t).getFullYear()))].sort();
   $('f-species').innerHTML = opt([['', 'All species'], ...names.map(n => [n, n])], f.species); $('f-year').innerHTML = opt([['', 'All years'], ...yrs.map(y => [String(y), String(y)])], f.year);
   $('f-mode').innerHTML = opt([['', 'All kinds'], ...Object.entries(L.MODES)], f.mode); $('f-dir').innerHTML = opt([['', 'Any direction'], ...['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'].map(d => [d, d])], f.dir); $('f-tide').innerHTML = opt([['', 'Any tide'], ...Object.entries(L.TIDES)], f.tide); $('f-result').value = f.result;
   $('monthRow').innerHTML = MON.map((m, i) => `<button type="button" data-mo="${i}" aria-label="${m}" aria-pressed="${f.months.includes(i)}">${m[0]}</button>`).join('');
-  document.querySelectorAll('#modeSw button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === mode));
-  $('fcBar').hidden = !layer || !!onlyTrip; $('chart').classList.toggle('fc', !!layer && !onlyTrip); $('laySw').innerHTML = Object.entries(LAYERS).map(([k, n]) => `<button type="button" data-l="${k}" aria-pressed="${layer === k}">${n}</button>`).join('');
+  $('fcBar').hidden = !layer || !!onlyTrip; $('chart').classList.toggle('fc', !!layer && !onlyTrip); drawMenu();
   sel = select(); shown = sel.fish;
   const n = shown.reduce((a, e) => a + L.weight(e, f), 0), landed = shown.reduce((a, e) => a + (e.count || 0), 0), tr = new Set(shown.map(e => e.tripId)).size, hrs = sel.st.reduce((a, s) => a + s.hours, 0), one = onlyTrip && items.get(onlyTrip);
   $('mapTitle').textContent = n ? `${n} ${f.species ? f.species.toLowerCase() : 'fish'}${f.result ? ' ' + f.result : ''} ${one ? 'on ' + tname(one) : 'on ' + plural(tr, 'trip')}` : es.length ? 'No fish match' : 'No approved fish yet';
@@ -449,7 +454,7 @@ function drawMap() {
   const tot2 = r => r.reduce((a, b) => a + b, 0);
   $('cal').innerHTML = '<thead><tr><th></th>' + MON.map(x => `<th scope="col">${x}</th>`).join('') + '</tr></thead><tbody>' + Object.entries(m).sort((a, b) => tot2(b[1]) - tot2(a[1])).map(([s, r]) => `<tr><th class="name" scope="row">${esc(s)}</th>` + r.map((v, i) => { if (!v) return '<td></td>'; const z = Math.sqrt(v / mx), q = z > .8 ? 4 : z > .5 ? 3 : z > .25 ? 2 : 1; return `<td><button type="button" data-cs="${esc(s)}" data-cm="${i}" aria-label="${esc(s)}, ${MON[i]}, ${v}" style="background:var(--h${q});color:${q > 2 ? 'var(--bg)' : 'var(--ink)'}">${v}</button></td>`; }).join('') + '</tr>').join('') + '</tbody>';
   const un = unapproved().length, no = nowhere(), key = entries().filter(e => e.type === 'fish' && !e.sample && e.lat != null).map(e => e.id).sort().join(); if (key !== seen) { if (key) refit = true; seen = key; }
-  $('mapNote').innerHTML = placing ? `<div class="card"><b>Tap where this happened</b><p>${esc(headline(placing))}, ${clock(placing.t)}. Zoom in first if you need to.</p><button type="button" data-a="unplace">Cancel</button></div>` : (un ? `<div class="note"><span>${plural(un, 'fish entry', 'fish entries')} not approved yet, shown as dashed circles</span><button type="button" data-a="toreview">Review</button></div>` : '') + (no.length ? `<div class="note"><span>${plural(no.length, 'fish entry', 'fish entries')} with no location, so not on the map</span><button type="button" data-a="place1">Place</button></div>` : '');
+  $('mapNote').innerHTML = placing ? `<div class="card"><b>Tap where this happened</b><p>${esc(headline(placing))}, ${clock(placing.t)}. Zoom in first if you need to. A tap close to a spot or wreck lands on it.</p>${placeList()}<button type="button" data-a="unplace">Cancel</button></div>` : (un ? `<div class="note"><span>${plural(un, 'fish entry', 'fish entries')} not approved yet, shown as dashed circles</span><button type="button" data-a="toreview">Review</button></div>` : '') + (no.length ? `<div class="note"><span>${plural(no.length, 'fish entry', 'fish entries')} with no location, so not on the map</span><button type="button" data-a="place1">Place</button></div>` : '');
   drawSpots(); drawHits(); paint();
 }
 /* ---------- My Spots: wind, waves, water temp and tide at each saved spot ---------- */
@@ -482,15 +487,34 @@ function drawSpots() {
   $('spotsFc').innerHTML = `<h2>My Spots forecast</h2><p>Wind, waves, water temp and tide at each saved spot, from weather and ocean models. Wind and waves are where they come from. Tide times are the model's and can be half an hour off. ${when}</p><div class="row wrap">${sp.length ? `<button type="button" class="go" data-a="spotfc"${spotBusy ? ' disabled' : ''}>${spotBusy ? 'Getting the forecast' : d ? 'Update forecast' : 'Get forecast'}</button>` : ''}<button type="button" data-a="spotnew">Add a spot by coordinates</button></div>${sp.length ? cards : '<p>No spots saved yet. Tap the map and choose Save this point as a spot, or add one by its coordinates.</p>'}`;
   if (sp.length && !spotBusy && navigator.onLine && !PREVIEW && Date.now() > spotHold && (!d || now - d.at > 36e5 || sp.some(s => !d.rows[spotKey(s)]))) { spotHold = Date.now() + 6e5; spotFc(); } /* kept fresh by itself, at most once an hour */
 }
-function spotDlg(la, lo) { show(`<h2 id="dlgT">Save a spot</h2><label>Name<input id="sp-n" autocomplete="off"></label><label>Latitude<input id="sp-la" autocomplete="off" value="${la == null ? '' : esc(L.ddm(la, 1))}" placeholder="40° 06.150' N"></label><label>Longitude<input id="sp-lo" autocomplete="off" value="${lo == null ? '' : esc(L.ddm(lo, 0))}" placeholder="74° 01.860' W"></label><p>Degrees and minutes as on your plotter, or decimal degrees. With no letter, north and west are assumed.</p><div class="acts"><button type="button" class="go" data-a="spotput">Save spot</button><button type="button" data-a="close">Cancel</button></div>`); }
+function spotDlg(la, lo, name) { show(`<h2 id="dlgT">Save a spot</h2><label>Name<input id="sp-n" autocomplete="off" value="${esc(name || '')}"></label><label>Latitude<input id="sp-la" autocomplete="off" value="${la == null ? '' : esc(L.ddm(la, 1))}" placeholder="40° 06.150' N"></label><label>Longitude<input id="sp-lo" autocomplete="off" value="${lo == null ? '' : esc(L.ddm(lo, 0))}" placeholder="74° 01.860' W"></label><p>Degrees and minutes as on your plotter, or decimal degrees. With no letter, north and west are assumed.</p><div class="acts"><button type="button" class="go" data-a="spotput">Save spot</button><button type="button" data-a="close">Cancel</button></div>`); }
+/* ---------- wrecks NOAA has charted, the same for everyone who uses the app ---------- */
+const WRECKS = window.WRECKS || [], wrecksOn = () => !cfg().nowrecks && cam.s > 500 && !(chartOn() && baseMap() === 'full'); /* the full NOAA chart already draws them */
+function drawWrecks() { /* the chart symbol for a wreck: a hull line with three cross strokes */
+  const x0 = cam.x - W / 2 / cam.s, x1 = cam.x + W / 2 / cam.s; cx.beginPath();
+  for (const w of WRECKS) { if (w[1] < x0 || w[1] > x1) continue; const x = X(w[1]), y = Y(w[0]); if (y < -8 || y > H + 8) continue; cx.moveTo(x - 7, y); cx.lineTo(x + 7, y); for (const k of [-4, 0, 4]) { cx.moveTo(x + k, y - (k ? 3 : 4.5)); cx.lineTo(x + k, y + (k ? 3 : 4.5)); } }
+  cx.lineCap = 'round'; cx.strokeStyle = pal.bg; cx.lineWidth = 4; cx.stroke(); cx.strokeStyle = pal.ink; cx.lineWidth = 1.5; cx.stroke(); cx.lineCap = 'butt';
+}
+/* A tap within a fingertip of one of your spots or a charted wreck lands exactly on it */
+function snap(la, lo) {
+  const r = 14 / cam.s, y = my(la); let b = null, bd = r * r;
+  const near = (pla, plo, o) => { const dx = plo - lo; if (dx > r || dx < -r) return; const dy = my(pla) - y, d = dx * dx + dy * dy; if (d < bd) { bd = d; b = o(); } };
+  if (wrecksOn()) for (const w of WRECKS) near(w[0], w[1], () => ({lat: w[0], lon: w[1], wreck: 1, depth: w[2] || null, name: w[3] || ''}));
+  if (!cfg().nonames && cam.s > 90) for (const s of spots()) near(s.lat, s.lon, () => ({lat: s.lat, lon: s.lon, name: s.name, mine: 1}));
+  return b || {lat: la, lon: lo};
+}
+function placeAt(la, lo, name) { const g = placing; if (!g) return; placing = null; Object.assign(g, {lon: lo, lat: la, acc: 0}); delete g.cond; delete g.late; pending.delete(g.id); put(g); changed(); toast(name ? 'Location saved at ' + name : 'Location saved'); syncWeather(); if (g.status !== 'approved') location.hash = 'review'; }
+$('mapNote').addEventListener('change', e => { if (e.target.id !== 'placeSpot' || !e.target.value) return; const [la, lo] = e.target.value.split(',').map(Number); placeAt(la, lo, e.target.selectedOptions[0].textContent); });
 function drawHits() {
-  if (!picked) { $('hits').innerHTML = ''; return; }
+  if (!picked) { $('hits').innerHTML = ''; $('pin').textContent = ''; return; }
   const val = (v, word) => v == null ? '' : layer === 'temp' ? v.toFixed(1) + '°F' : layer === 'cur' ? Math.hypot(v[0], v[1]).toFixed(1) + ' kt ' + (word ? 'toward ' : '') + L.compass(Math.atan2(v[0], v[1]) * 180 / Math.PI) : (layer === 'wind' ? Math.round(Math.hypot(v[0], v[1])) + ' kt ' : Math.hypot(v[0], v[1]).toFixed(1) + ' ft ') + (word ? 'from ' : '') + L.compass(Math.atan2(-v[0], -v[1]) * 180 / Math.PI);
   const lv = layer && lay && lay.g ? L.gridAt(lay.g, picked.lat, picked.lon) : null, lt = lv == null ? '' : LAYERS[layer] + ' there: ' + val(lv, 1);
   /* the forecast for that one point, every 6 hours, read from the hours already loaded */
   const wk = !onlyTrip && layer && fc && fc.lays.length > 2 ? fc.lays.filter((x, i) => i % 2 === 0 && x.hour).map(x => [x.g.t, val(L.gridAt(x.g, picked.lat, picked.lon))]) : [], week = wk.some(x => x[1]) ? `<h2>${LAYERS[layer]} at that point, next 7 days</h2><p>From the ${MODEL[layer].src.toLowerCase()}${layer === 'temp' ? '' : '. Directions are where the ' + (layer === 'cur' ? 'water is going' : layer + (layer === 'wave' ? 's come' : ' comes') + ' from')}.</p><div class="scroll"><table class="fct"><tr>${wk.map(x => '<th scope="col">' + new Date(x[0]).toLocaleString([], {weekday: 'short', hour: 'numeric'}) + '</th>').join('')}</tr><tr>${wk.map(x => '<td>' + (x[1] || 'none') + '</td>').join('')}</tr></table></div>` : '';
   const r = 14 / cam.s * 60 * Math.cos(picked.lat * Math.PI / 180), h = shown.filter(e => L.nm(picked.lat, picked.lon, e.lat, e.lon) <= r).sort((a, b) => b.t - a.t);
-  $('hits').innerHTML = `<h2>${h.length ? plural(h.length, 'catch', 'catches') + ' within ' + (r < 1 ? r.toFixed(1) : Math.round(r)) + ' miles of that point' : 'No catches right there'}</h2><p>${L.ddm(picked.lat, 1)}, ${L.ddm(picked.lon, 0)}${lt ? '<br>' + lt : ''}</p><p><button type="button" data-a="spotsave">Save this point as a spot</button></p>` + week + h.slice(0, 40).map(e => { const c = e.cond || {}, w = L.temp(e); return row(e).replace(/<time>.*?<\/time>/, `<time>${day(e.t)}</time>`).replace(/<\/span><\/button>$/, `<q>${esc([w != null ? 'water ' + w + '°F' : '', c.wind != null ? 'wind ' + c.wind + ' kt ' + L.compass(c.windDir) : '', c.wave != null ? 'seas ' + c.wave + ' ft' : '', L.tideText(c.tide)].filter(Boolean).join(', '))}</q></span></button>`); }).join('') + (h.length > 40 ? `<p>Zoom in to see the other ${h.length - 40}.</p>` : '');
+  const what = picked.wreck ? 'Wreck charted by NOAA' + (picked.name ? ': ' + picked.name : '') + (picked.depth ? ', least depth ' + picked.depth + ' ft' : ', no depth given') : picked.mine ? 'Your spot: ' + picked.name : '';
+  $('pin').textContent = (what ? what + '\n' : '') + L.ddm(picked.lat, 1) + ', ' + L.ddm(picked.lon, 0) + (lt ? '\n' + lt : '') + (h.length ? '\n' + plural(h.length, 'catch', 'catches') + ' here. Leave full screen for the list' : ''); /* shown only over the full-screen map, where the list below cannot be seen */
+  $('hits').innerHTML = `<h2>${h.length ? plural(h.length, 'catch', 'catches') + ' within ' + (r < 1 ? r.toFixed(1) : Math.round(r)) + ' miles of that point' : 'No catches right there'}</h2><p>${what ? esc(what) + '<br>' : ''}${L.ddm(picked.lat, 1)}, ${L.ddm(picked.lon, 0)}${lt ? '<br>' + lt : ''}</p>${picked.mine ? '' : '<p><button type="button" data-a="spotsave">Save this ' + (picked.wreck ? 'wreck' : 'point') + ' as a spot</button></p>'}` + week + h.slice(0, 40).map(e => { const c = e.cond || {}, w = L.temp(e); return row(e).replace(/<time>.*?<\/time>/, `<time>${day(e.t)}</time>`).replace(/<\/span><\/button>$/, `<q>${esc([w != null ? 'water ' + w + '°F' : '', c.wind != null ? 'wind ' + c.wind + ' kt ' + L.compass(c.windDir) : '', c.wave != null ? 'seas ' + c.wave + ' ft' : '', L.tideText(c.tide)].filter(Boolean).join(', '))}</q></span></button>`); }).join('') + (h.length > 40 ? `<p>Zoom in to see the other ${h.length - 40}.</p>` : '');
 }
 /* ---------- ocean layers: water temp, current, wind and waves. Under one trip they show that day; otherwise the forecast (further down) ---------- */
 /* NOAA's servers do not let a web page read them, so those requests go to /erddap on this site and Netlify passes them on (the _redirects file). */
@@ -642,11 +666,12 @@ async function syncSat() {
 
 { /* drag, pinch, wheel */
   const pt = new Map(); let moved = 0, gap = 0;
+  const hit = a => snap(iy(cam.y - (a[1] - H / 2) / cam.s), cam.x + (a[0] - W / 2) / cam.s);
   const zoom = (k, x, y) => { const wx = cam.x + (x - W / 2) / cam.s, wy = cam.y - (y - H / 2) / cam.s; cam.s = Math.min(60000, Math.max(12, cam.s * k)); cam.x = wx - (x - W / 2) / cam.s; cam.y = wy + (y - H / 2) / cam.s; paint(); };
   const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   cv.addEventListener('pointerdown', e => { try { cv.setPointerCapture(e.pointerId); } catch (_) {} pt.set(e.pointerId, pos(e)); if (pt.size === 1) moved = 0; gap = 0; });
   cv.addEventListener('pointermove', e => { const a = pt.get(e.pointerId); if (!a) return; const b = pos(e); if (pt.size === 1) { const dx = b[0] - a[0], dy = b[1] - a[1]; moved += Math.abs(dx) + Math.abs(dy); cam.x -= dx / cam.s; cam.y += dy / cam.s; paint(); } pt.set(e.pointerId, b); if (pt.size === 2) { const [p, q] = [...pt.values()], d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (gap) zoom(d / gap, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); gap = d; moved = 99; } });
-  const up = e => { const a = pt.get(e.pointerId); pt.delete(e.pointerId); gap = 0; if (a && e.type === 'pointerup' && moved < 8 && !pt.size && placing) { const g = placing; placing = null; Object.assign(g, {lon: cam.x + (a[0] - W / 2) / cam.s, lat: iy(cam.y - (a[1] - H / 2) / cam.s), acc: 0}); delete g.cond; delete g.late; pending.delete(g.id); put(g); changed(); toast('Location saved'); syncWeather(); if (g.status !== 'approved') location.hash = 'review'; } else if (a && e.type === 'pointerup' && moved < 8 && !pt.size) { picked = {lon: cam.x + (a[0] - W / 2) / cam.s, lat: iy(cam.y - (a[1] - H / 2) / cam.s)}; drawHits(); paint(); } };
+  const up = e => { const a = pt.get(e.pointerId); pt.delete(e.pointerId); gap = 0; if (a && e.type === 'pointerup' && moved < 8 && !pt.size && placing) { const p = hit(a); placeAt(p.lat, p.lon, p.name); } else if (a && e.type === 'pointerup' && moved < 8 && !pt.size) { picked = hit(a); drawHits(); paint(); } };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * .0016), ...pos(e)); }, {passive: false});
   cv.addEventListener('keydown', e => { const m = {ArrowLeft: [-60, 0], ArrowRight: [60, 0], ArrowUp: [0, -60], ArrowDown: [0, 60]}[e.key]; if (m) { cam.x += m[0] / cam.s; cam.y -= m[1] / cam.s; paint(); e.preventDefault(); } else if (e.key === '+' || e.key === '=') zoom(1.6, W / 2, H / 2); else if (e.key === '-') zoom(.625, W / 2, H / 2); else if (e.key === 'Enter') { picked = {lon: cam.x, lat: iy(cam.y)}; drawHits(); paint(); } });
@@ -654,8 +679,25 @@ async function syncSat() {
   const ro = new ResizeObserver(paint); ro.observe($('chart'));
   const re = () => { pal = null; paint(); }; matchMedia('(prefers-color-scheme:dark)').addEventListener('change', re); new MutationObserver(re).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
 }
-$('modeSw').addEventListener('click', e => { if (e.target.dataset.m) { mode = e.target.dataset.m; drawMap(); } });
-$('laySw').addEventListener('click', e => { if (e.target.dataset.l) setLayer(e.target.dataset.l); });
+/* Layers menu: one button on the map opens a short list with an icon for each thing the map can show and each base map */
+const MI = {heat: ICON.fish, rate: 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z', temp: 'M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0Z', cur: 'M3 8c4-3 8 3 13 0m0 0-3-3m3 3-3 3M3 16c4-3 8 3 13 0m0 0-3-3m3 3-3 3', wind: 'M3 9h11a3 3 0 1 0-3-3M3 14h15a3 3 0 1 1-3 3M3 19h7', wave: 'M2 9c2.5-3 5-3 7.5 0s5 3 7.5 0 3-2 5-2M2 15c2.5-3 5-3 7.5 0s5 3 7.5 0 3-2 5-2',
+  plain: 'M4 14c0-5 3-9 8-9s8 3 8 8-4 7-8 7-8-2-8-6Z', land: 'M3 20 9 8l4 7 3-4 5 9Z', depth: 'M4 6h16M4 12h10M4 18h6', full: 'M12 3v4m-4 0h8l2 9H6Zm-6 13c2-2 4-2 6 0s4 2 6 0 4-2 6 0', more: 'M4 7h10m4 0h2M4 17h2m4 0h10M14 5v4M6 15v4', stack: 'M12 3 3 8l9 5 9-5Zm-9 9 9 5 9-5m-18 4 9 5 9-5', big: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', small: 'M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5'};
+const mi = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${MI[k]}"/></svg>`, SHOWS = {heat: 'Fish', rate: 'Fish per hour', ...LAYERS}, BASES = {plain: 'Plain outline', land: 'Chart, land only', depth: 'Chart with depths', full: 'Full chart'};
+function drawMenu() {
+  const on = layer || mode, b = baseMap(), B = (attr, k, n, hit) => `<button type="button" ${attr}="${k}" role="menuitemradio" aria-checked="${hit}">${mi(k)}<span>${n}</span></button>`;
+  $('layBtn').innerHTML = mi('stack') + `<span>${SHOWS[on]}</span>`; $('layBtn').setAttribute('aria-label', 'Layers. Showing ' + SHOWS[on]);
+  $('layMenu').innerHTML = '<h3>Show</h3><div role="group" aria-label="Show">' + Object.entries(SHOWS).map(([k, n]) => B('data-s', k, n, on === k)).join('') + '</div><h3>Base map</h3><div role="group" aria-label="Base map">' + Object.entries(BASES).map(([k, n]) => B('data-b', k, n, b === k)).join('') + `</div><button type="button" data-a="layers" class="wide">${mi('more')}<span>More options</span></button>`;
+  $('fullBtn').innerHTML = mi($('chart').classList.contains('full') ? 'small' : 'big');
+}
+const menu = open => { $('layMenu').hidden = !open; $('layBtn').setAttribute('aria-expanded', open); };
+$('layBtn').addEventListener('click', () => menu($('layMenu').hidden));
+$('layMenu').addEventListener('click', e => { const t = e.target.closest('button'); if (!t) return; menu(false); const s = t.dataset.s, b = t.dataset.b;
+  if (s === 'heat' || s === 'rate') { mode = s; if (layer) setLayer(layer); else drawMap(); } else if (s) { if (layer !== s) setLayer(s); }
+  else if (b) { const c = cfg(); c.base = b; put(c); drawMap(); } });
+document.addEventListener('pointerdown', e => { if (!$('layMenu').hidden && !e.target.closest('#layMenu,#layBtn')) menu(false); });
+/* Full screen: the map fills the whole phone screen. Done with the page's own layout because iPhones do not let a web page use the real full-screen mode. */
+function setFull(on) { if ($('chart').classList.contains('full') === on) return; $('chart').classList.toggle('full', on); document.documentElement.classList.toggle('mapfull', on); $('fullBtn').setAttribute('aria-pressed', on); $('fullBtn').setAttribute('aria-label', on ? 'Leave full screen' : 'Full screen map'); drawMenu(); paint(); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { menu(false); if (!$('dlg').open) setFull(false); } });
 $('fcT').addEventListener('input', e => { fstep = +e.target.value; showFc(); });
 $('monthRow').addEventListener('click', e => { const i = e.target.dataset.mo; if (i === undefined) return; f.months = f.months.includes(+i) ? f.months.filter(x => x !== +i) : [...f.months, +i]; drawMap(); });
 $('side').addEventListener('input', e => { const k = e.target.id.slice(2); if (e.target.id.startsWith('f-') && k in f) { f[k] = e.target.type === 'number' ? num(e.target.value) : e.target.value; drawMap(); } });
@@ -746,16 +788,17 @@ const act = {
   usespot(b) { ed.spot = b.dataset.n; ed.touched = 1; put(ed); changed(); edit(ed); },
   async save() { const e = ed, was = e.status; if (document.activeElement) document.activeElement.blur(); await approve(e); joined = null; const nx = was !== 'approved' && view === 'review' && waiting().find(x => x.t > e.t && L.flags(x, ctx(x)).length); if (nx) { if (nx.status === 'raw' && nx.text) readWords(nx); draw(); edit(nx); } else $('dlg').close(); syncWeather(); },
   close() { $('dlg').close(); },
-  spotsave() { if (picked) spotDlg(picked.lat, picked.lon); }, spotnew() { spotDlg(); }, spotfc() { spotHold = 0; spotFc(true); },
+  spotsave() { if (picked) spotDlg(picked.lat, picked.lon, picked.name); }, spotnew() { spotDlg(); }, spotfc() { spotHold = 0; spotFc(true); },
   spotput() { const n = $('sp-n').value.trim(), la = L.coord($('sp-la').value, 1), lo = L.coord($('sp-lo').value, 0);
     if (!n) return toast('Give the spot a name'); if (la == null || lo == null) return toast((la == null ? 'Latitude' : 'Longitude') + ' could not be read. Try it like ' + (la == null ? "40 06.150 N" : "74 01.860 W"));
     if (spots().some(s => s.name.toLowerCase() === n.toLowerCase())) return toast('You already have a spot with that name');
     put({id: uid(), kind: 'spot', name: n, lat: la, lon: lo}); $('dlg').close(); spotHold = 0; changed(); toast('Saved ' + n + ' at ' + L.ddm(la, 1) + ', ' + L.ddm(lo, 0)); },
   spotdel(b) { const s = items.get(b.dataset.s); if (!s) return; s.deleted = 1; put(s); changed(); toast('Spot removed', null, () => { delete s.deleted; put(s); changed(); }); },
   spotgo(b) { const la = +b.dataset.la, lo = +b.dataset.lo; cam.x = lo; cam.y = my(la); cam.s = Math.max(cam.s, 1500); picked = {lat: la, lon: lo}; drawHits(); paint(); scrollTo({top: 0}); },
+  full() { setFull(!$('chart').classList.contains('full')); },
   layers() { /* what the Map draws: one base, and switches for everything laid over it. Kept in settings. */
     const c = cfg(), b = baseMap(), R = (v, n, hint) => `<label class="row"><input type="radio" name="ml-base" data-ml="base" value="${v}"${b === v ? ' checked' : ''}> <span>${n}<br><small>${hint}</small></span></label>`, C = (k, n) => `<label class="row"><input type="checkbox" data-ml="${k}"${c[k] ? '' : ' checked'}> ${n}</label>`;
-    show(`<h2 id="dlgT">Map layers</h2><h3>Base map</h3>${R('plain', 'Plain outline', 'Built in, works with no service')}${R('land', 'NOAA chart, land only', 'Sharp coast and inlets with clear water. Best under wind, waves and water temp')}${R('depth', 'NOAA chart, land and depths', 'Adds soundings in feet and depth contours')}${R('full', 'NOAA chart, everything', 'Adds buoys, wrecks, shipping lanes and cables')}<p>The NOAA chart needs service and appears once you zoom in.</p><h3>On top</h3>${C('nofish', 'My fish')}${C('nonames', 'Spot names')}${C('nogrid', 'Latitude and longitude lines')}${C('noshade', 'Color for wind and wave strength')}${C('noarrows', 'Arrows for wind, waves and current')}<p>Water temp, Current, Wind and Waves are the buttons on the map. Press the lit one again to turn it off.</p><div class="acts"><button type="button" class="go" data-a="close">Done</button></div>`);
+    show(`<h2 id="dlgT">Map layers</h2><h3>Base map</h3>${R('plain', 'Plain outline', 'Built in, works with no service')}${R('land', 'NOAA chart, land only', 'Sharp coast and inlets with clear water. Best under wind, waves and water temp')}${R('depth', 'NOAA chart, land and depths', 'Adds soundings in feet and depth contours')}${R('full', 'NOAA chart, everything', 'Adds buoys, wrecks, shipping lanes and cables')}<p>The NOAA chart needs service and appears once you zoom in.</p><h3>On top</h3>${C('nofish', 'My fish')}${C('nonames', 'Spot names')}${C('nowrecks', 'Wrecks charted by NOAA')}${C('nogrid', 'Latitude and longitude lines')}${C('noshade', 'Color for wind and wave strength')}${C('noarrows', 'Arrows for wind, waves and current')}<p>Fish, water temp, current, wind and waves are in the Layers menu on the map. Wrecks show once you zoom in. They come from NOAA charts for New Jersey and the New York Bight, and most have no name.</p><div class="acts"><button type="button" class="go" data-a="close">Done</button></div>`);
   },
   del() { const e = ed; e.deleted = 1; put(e); $('dlg').close(); changed(); toast('Entry deleted', null, () => { delete e.deleted; put(e); changed(); }); },
   undo() { const u = undo; $('toast').hidden = true; if (u) u(); },

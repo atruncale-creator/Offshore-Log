@@ -1,5 +1,5 @@
 /* Keeps the whole app on the phone. Raise V whenever any file changes. */
-const V = 'offshore-9', FILES = ['./', 'index.html', 'fonts.css', 'app.css', 'geo.js', 'logic.js', 'app.js', 'asr.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const V = 'offshore-10', FILES = ['./', 'index.html', 'fonts.css', 'app.css', 'geo.js', 'wrecks.js', 'logic.js', 'app.js', 'asr.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'})))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('offshore-') && x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

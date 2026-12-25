@@ -384,23 +384,25 @@ function drawChart(b = baseMap()) { /* b: which kind of chart picture. 'land' is
     cx.drawImage(c.im, X(c.x0), H / 2 + (cam.y - c.y1) * cam.s, (c.x1 - c.x0) * cam.s, (c.y1 - c.y0) * cam.s);
     if (c.x0 <= cam.x - w && c.x1 >= cam.x + w && c.y0 <= cam.y - h && c.y1 >= cam.y + h && cam.s <= c.s * 1.6 && cam.s >= c.s / 3) good = true; /* covers the screen and is sharp enough */
   }
-  clearTimeout(chartTimer[b]); if (!good) chartTimer[b] = setTimeout(chartGet, 300, b); /* ask only once the chart has stopped moving */
+  clearTimeout(chartTimer[b]); if (!good) chartTimer[b] = setTimeout(chartGet, 450, b); /* ask only once the chart has stopped moving */
 }
 /* One picture for the whole screen and a margin round it. Many small pictures at once make NOAA's server stall far more often. */
+const waitNote = m => { const el = $('busy'); if (el.textContent !== m) el.textContent = m; }; /* a line on the map that says what it is waiting for, so a slow chart does not look like a frozen app */
 async function chartGet(b) {
   if (view !== 'map' || !cam || !chartOn()) return;
   { const o = chartCtl[b] && chartCtl[b].c, vw = W / 2 / cam.s, vh = H / 2 / cam.s; if (o && o.x0 <= cam.x - vw && o.x1 >= cam.x + vw && o.y0 <= cam.y - vh && o.y1 >= cam.y + vh && cam.s <= o.s * 1.6 && cam.s >= o.s / 3) return; } /* a picture that will do for this view is already on its way: let it finish. Starting over on every redraw is what left the chart stuck when NOAA was slow. */
+  for (const k of Object.keys(chartCtl)) if (k !== b && chartCtl[k] && k !== baseMap() && !(k === 'land' && layer)) { chartCtl[k].abort(); chartCtl[k] = null; } /* a picture for a base map you have since switched away from is dropped, not waited for */
   if (Object.keys(chartCtl).some(k => k !== b && chartCtl[k])) { clearTimeout(chartTimer[b]); chartTimer[b] = setTimeout(chartGet, 400, b); return; } /* one request to NOAA at a time: two at once are far more likely to both hang */
   if (chartCtl[b]) chartCtl[b].abort();
   /* the picture's zoom and middle are rounded to fixed steps, so looking at the same water again asks NOAA for exactly the same picture, which it and the phone can hand back at once instead of drawing afresh */
-  const pad = 1.4, sq = Math.pow(2, Math.round(Math.log2(cam.s) * 2) / 2), w = W / sq * pad / 2, h = H / sq * pad / 2, mx = Math.round(cam.x / (w / 4)) * (w / 4), my0 = Math.round(cam.y / (h / 4)) * (h / 4), c = {x0: mx - w, x1: mx + w, y0: my0 - h, y1: my0 + h, s: sq, b}, pw = Math.min(2048, Math.round(W * pad * 2)), m = v => v * 20037508.342789244 / 180;
+  const pad = 1.4, sq = Math.pow(2, Math.round(Math.log2(cam.s) * 2) / 2), w = W / sq * pad / 2, h = H / sq * pad / 2, mx = Math.round(cam.x / (w / 4)) * (w / 4), my0 = Math.round(cam.y / (h / 4)) * (h / 4), c = {x0: mx - w, x1: mx + w, y0: my0 - h, y1: my0 + h, s: sq, b}, pw = Math.min(2048, Math.round(W * pad * DP)), m = v => v * 20037508.342789244 / 180;
   const u = WMS + `&LAYERS=${CHART[c.b]}&WIDTH=${pw}&HEIGHT=${Math.round(pw * H / W)}&BBOX=${m(c.x0)},${m(c.y0)},${m(c.x1)},${m(c.y1)}`, ctl = chartCtl[b] = new AbortController(); ctl.c = c;
-  for (let k = 0; k < 3 && chartCtl[b] === ctl; k++) { /* NOAA usually answers in a second, but a picture it has not drawn before can take ten or more. Cutting a try short and asking afresh only makes it start over, so each try gets 25 seconds and asks for the very same picture. */
-    const one = new AbortController(), stop = () => one.abort(), t = setTimeout(stop, 25000); ctl.signal.addEventListener('abort', stop);
-    try { const r = await fetch(u, {signal: one.signal}); if (!r.ok || !/image/.test(r.headers.get('content-type') || '')) throw 0; c.im = await createImageBitmap(await r.blob()); clearTimeout(t); if (chartCtl[b] !== ctl) return; charts.push(c); if (charts.length > 8) { const o = charts.shift(); if (o.im.close) o.im.close(); } chartCtl[b] = null; paint(); return; } catch (_) {}
-    clearTimeout(t);
-  }
-  if (chartCtl[b] === ctl) { chartCtl[b] = null; setTimeout(paint, 8000); } /* NOAA did not answer four times: look again shortly instead of leaving the chart missing until the map is next touched */
+  const slow = setTimeout(() => { if (chartCtl[b] === ctl) waitNote('Waiting for the NOAA chart'); }, 2500), done = m => { clearTimeout(slow); if (!Object.values(chartCtl).some(x => x && x !== ctl)) waitNote(m || ''); }; ctl.signal.addEventListener('abort', () => clearTimeout(slow));
+  /* NOAA usually answers in a second or two, but the very same request sometimes sits for over 40 seconds (timed: 1.4 s, then 43 s). Asking again while the first is still out nearly always comes straight back. So the first ask is left running, more go out after 3, 8 and 16 seconds, and whichever comes back first is used. */
+  const one = new AbortController(), stop = () => one.abort(), t = setTimeout(stop, 50000); ctl.signal.addEventListener('abort', stop);
+  const ask = (wait, tag) => new Promise((ok, no) => { const h = setTimeout(() => fetch(u + tag, {signal: one.signal}).then(r => r.ok && /image/.test(r.headers.get('content-type') || '') ? r.blob() : Promise.reject(0)).then(ok, no), wait); one.signal.addEventListener('abort', () => { clearTimeout(h); no(0); }); });
+  try { const blob = await Promise.any([ask(0, ''), ask(3000, '&again=1'), ask(8000, '&again=2'), ask(16000, '&again=3')]); clearTimeout(t); const im = await createImageBitmap(blob); stop(); if (chartCtl[b] !== ctl) return; c.im = im; charts.push(c); if (charts.length > 8) { const o = charts.shift(); if (o.im.close) o.im.close(); } chartCtl[b] = null; done(); paint(); return; } catch (_) {}
+  clearTimeout(t); if (chartCtl[b] === ctl) { chartCtl[b] = null; done('NOAA is not sending the chart. Trying again'); setTimeout(paint, 4000); } /* nothing came: look again shortly instead of leaving the chart missing until the map is next touched */
 }
 let cells = [], refit = false, seen = '', placing = null;
 let unapWas = '', unapList = []; const unapproved = () => { const key = rev + '|' + items.size; if (key !== unapWas) { unapWas = key; unapList = waiting().filter(e => e.type === 'fish'); } return unapList; }, nowhere = () => entries().filter(e => e.type === 'fish' && e.status === 'approved' && e.lat == null);
@@ -422,7 +424,7 @@ function render() {
   geoDraw(geo.land, pal.land, pal.coast);
   if (ch) { drawChart(); if (layer && !under) { drawLayer(1, sea ? 0 : 1); if (sea || !st.noshade) drawChart('land'); } } /* over a full chart the color is see-through, then NOAA's own land goes back on top of it, exact to the charted shoreline */
   if (layer && !sea) drawLayer(!under, 2);
-  if (layer) { const k = [layer, lay && (lay.g ? lay.g.t + '|' + lay.src + '|' + lay.lo + '|' + lay.hi : lay.wait ? 'w' : 'f'), st.noshade, st.noarrows, navigator.onLine, onlyTrip].join(); if (k !== keyFor) { keyFor = k; setKey(layKey()); } } else if (keyFor = '', st.nofish) setKey('Your fish are hidden. Layers turns them back on'); else if (mode === 'heat') heat(); else { keyWas = ''; rate(); } /* a layer replaces the fish shading, and the fish show as dots */
+  if (layer) { const k = [layer, lay && (lay.g ? lay.g.t + '|' + lay.src + '|' + lay.lo + '|' + lay.hi : lay.wait ? 'w' : 'f'), st.noshade, st.noarrows, navigator.onLine, onlyTrip, limitWait].join(); if (k !== keyFor) { keyFor = k; setKey(layKey()); } } else if (keyFor = '', st.nofish) setKey('Your fish are hidden. Layers turns them back on'); else if (mode === 'heat') heat(); else { keyWas = ''; rate(); } /* a layer replaces the fish shading, and the fish show as dots */
   if (onlyTrip) { const t = items.get(onlyTrip); if (t && t.track) { cx.beginPath(); t.track.forEach((p, i) => i ? cx.lineTo(X(p[2]), Y(p[1])) : cx.moveTo(X(p[2]), Y(p[1]))); cx.strokeStyle = pal.ink; cx.lineWidth = 1.5; cx.setLineDash([5, 4]); cx.stroke(); cx.setLineDash([]); } }
   if (wrecksOn()) drawWrecks();
   if (!st.nofish) for (const e of unapproved()) { if (e.lat == null) continue; cx.beginPath(); cx.arc(X(e.lon), Y(e.lat), 8, 0, 7); cx.setLineDash([3, 3]); cx.strokeStyle = pal.ink; cx.lineWidth = 2; cx.stroke(); cx.setLineDash([]); }
@@ -431,7 +433,7 @@ function render() {
   const label = (n, la, lo, right, dot) => { const x = X(lo), y = Y(la), w = cx.measureText(n).width, bx = right ? x - w - 8 : x + 8; if (x < 0 || x > W || y < 0 || y > H || boxes.some(b => bx < b[0] + b[2] && bx + w > b[0] && y - 9 < b[1] + b[3] && y + 9 > b[1])) return; if (bx < 2 || bx + w > W - 2) return; boxes.push([bx, y - 9, w, 18]); cx.lineWidth = 3; cx.strokeStyle = pal.bg; cx.fillStyle = pal.ink; if (dot) { cx.beginPath(); cx.arc(x, y, 2.5, 0, 7); cx.fill(); } cx.strokeText(n, bx, y + 4); cx.fillText(n, bx, y + 4); };
   if (cam.s > 90 && !st.nonames) for (const s of spots()) label(s.name, s.lat, s.lon, false, 1); if (cam.s > 35 && !ch && !st.nonames) NAMES.forEach(n => label(...n));
   if (picked) { const x = X(picked.lon), y = Y(picked.lat); cx.beginPath(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { cx.moveTo(x + a * 6, y + b * 6); cx.lineTo(x + a * 15, y + b * 15); } cx.lineCap = 'round'; cx.strokeStyle = pal.bg; cx.lineWidth = 4; cx.stroke(); cx.strokeStyle = pal.mag; cx.lineWidth = 1.6; cx.stroke(); cx.lineCap = 'butt'; cx.beginPath(); cx.arc(x, y, 2.6, 0, 7); cx.fillStyle = pal.mag; cx.fill(); cx.strokeStyle = pal.bg; cx.lineWidth = 1.2; cx.stroke(); } /* the picked point: a dot at the exact place, with cross hairs that leave it uncovered */
-  drawn = {x: cam.x, y: cam.y, s: cam.s, w: W, h: H}; warm();
+  drawn = {x: cam.x, y: cam.y, s: cam.s, w: W, h: H};
   if (layer && !onlyTrip) fcWatch(); if (layer === 'temp') { clearTimeout(fitT); fitT = setTimeout(tempFit, 220); }
 }
 function heat() {
@@ -452,6 +454,31 @@ function rate() {
 }
 let sel = {st: [], fish: []};
 const mid = a => { a = a.filter(v => v != null).sort((x, y) => x - y); if (a.length < 4) return null; const q = z => a[Math.round((a.length - 1) * z)]; return [q(.25), q(.75)]; };
+/* ---------- typical conditions: what weather records say is usual for this water at this time of year ---------- */
+/* Not from the log. Ten years of daily wind, the wave model's daily highest waves (it goes back to late 2021), and NOAA's monthly satellite water temp, at the middle of the catches on the map (or the middle of the map), to the nearest quarter degree. Fetched once for each place and kept on the phone. */
+const climMem = new Map(); let climBusy = '', ownRows = [];
+function climPoint() { const ps = shown.filter(e => e.lat != null), mid2 = a => a.sort((x, y) => x - y)[a.length >> 1], q = v => Math.round(v * 4) / 4; return ps.length ? {la: q(mid2(ps.map(e => e.lat))), lo: q(mid2(ps.map(e => e.lon)))} : cam ? {la: q(iy(cam.y)), lo: q(cam.x)} : null; }
+function climGet(p) {
+  const key = 'clim|' + p.la + '|' + p.lo, m = climMem.get(key); if (m && !(m.fail && Date.now() - m.fail > 6e4)) return m;
+  try { const o = JSON.parse(localStorage.getItem(key)); if (o && o.v === 1) { climMem.set(key, o); return o; } } catch (_) {}
+  if (!climBusy && navigator.onLine && !PREVIEW) { climBusy = key; (async () => {
+    const y1 = new Date().getFullYear() - 1, y0 = y1 - 9, q = `latitude=${p.la}&longitude=${p.lo}&start_date=${y0}-01-01&end_date=${y1}-12-31&timezone=GMT&daily=`, long = u => { const c = new AbortController(), t = setTimeout(() => c.abort(), 60000); return fetch(u, {signal: c.signal}).then(r => r.ok ? r.json() : null, () => null).finally(() => clearTimeout(t)); };
+    const [air, sea, sst] = await Promise.all([long('https://archive-api.open-meteo.com/v1/archive?' + q + 'wind_speed_10m_mean,wind_speed_10m_max,wind_direction_10m_dominant&wind_speed_unit=kn'), allow(1, 120).then(() => long('https://marine-api.open-meteo.com/v1/marine?' + q + 'wave_height_max')), long('erddap/griddap/jplMURSST41mday.json?' + encodeURIComponent(`sst[(${y0}-01-16):1:(${y1}-12-16)][(${p.la})][(${p.lo})]`))]);
+    const c = air || sea || sst ? Object.assign({v: 1, at: Date.now(), got: [air ? 1 : 0, sea ? 1 : 0, sst ? 1 : 0]}, L.clim(air, sea, sst)) : {fail: Date.now()};
+    climMem.set(key, c); if (air && sea && sst) try { localStorage.setItem(key, JSON.stringify(c)); } catch (_) {} /* kept for good only when all three answered; otherwise it asks again next time */
+    climBusy = ''; if (view === 'map') drawCond();
+  })(); }
+  return null;
+}
+function drawCond() {
+  const p = climPoint(), ms = f.months.length ? f.months.slice().sort((a, b) => a - b) : [new Date().getMonth()], c = p && climGet(p), own = ownRows.length ? '<h3>From your log</h3><dl>' + ownRows.map(r => `<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('') + '</dl>' : '';
+  if (!p) { $('cond').innerHTML = own; return; }
+  const where = L.ddm(p.la, 1).replace(/\.000'/, "'") + ', ' + L.ddm(p.lo, 0).replace(/\.000'/, "'"), head = `<h2>Typical conditions</h2><p>What weather records say is usual near ${where} in ${ms.map(i => MON[i]).join(', ')}. Not from your log.</p>`;
+  if (!c || c.fail) { $('cond').innerHTML = head + `<p>${c ? 'The weather records could not be reached. It will try again.' : PREVIEW ? 'This works in the installed app, not in this preview.' : navigator.onLine ? 'Getting the weather records. This takes up to half a minute the first time for each area.' : 'Needs a connection the first time for each area.'}</p>` + own; return; }
+  const pick = k => ms.map(i => c.months[i][k]).filter(v => v != null), avg = k => { const v = pick(k); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length * 10) / 10 : null; }, lo = pick('tLo'), hi = pick('tHi'), top = ms.length === 1 ? c.months[ms[0]] : null, yrs = k => c.span[k] ? c.span[k][0] + ' to ' + c.span[k][1] : '';
+  const rows = [['Water temp', avg('temp') != null ? avg('temp') + '°F average, ' + Math.min(...lo) + ' to ' + Math.max(...hi) + ' between years' : null, 'NOAA satellite monthly averages, ' + yrs('sst')], ['Wind', avg('wind') != null ? avg('wind') + ' kt average, ' + avg('peak') + ' kt at the day\'s strongest' : null, 'weather records, ' + yrs('air')], ['Wind direction', top && top.dir ? 'From the ' + top.dir + ' most often, ' + top.dirPct + '% of days' : null, ''], ['Waves', avg('wave') != null ? avg('wave') + ' ft at the day\'s highest, on average' : null, 'wave model, ' + yrs('sea')]];
+  $('cond').innerHTML = head + '<dl>' + rows.map(r => `<dt>${r[0]}</dt><dd>${r[1] ? esc(r[1]) + (r[2] ? `<br><small>${esc(r[2])}</small>` : '') : r[0] === 'Wind direction' ? 'Pick one month to see this' : 'No records for this spot'}</dd>`).join('') + '</dl>' + (c.got && c.got.includes(0) ? '<p>Part of the records did not load. It will try again next time.</p>' : '') + own;
+}
 function placeList() { /* the saved spots, and the few wrecks NOAA names, to choose from instead of tapping */
   const O = (la, lo, n) => `<option value="${la},${lo}">${esc(n)}</option>`, mine = spots().sort((a, b) => a.name.localeCompare(b.name)), noaa = WRECKS.filter(w => w[3]);
   return mine.length || noaa.length ? `<label>Or choose a saved spot<select id="placeSpot"><option value="">Choose a spot</option>${mine.length ? '<optgroup label="My spots">' + mine.map(s => O(s.lat, s.lon, s.name)).join('') + '</optgroup>' : ''}${noaa.length ? '<optgroup label="Named wrecks on NOAA charts">' + noaa.map(w => O(w[0], w[1], w[3])).join('') + '</optgroup>' : ''}</select></label>` : '';
@@ -467,14 +494,9 @@ function drawMap() {
   const n = shown.reduce((a, e) => a + L.weight(e, f), 0), landed = shown.reduce((a, e) => a + (e.count || 0), 0), tr = new Set(shown.map(e => e.tripId)).size, hrs = sel.st.reduce((a, s) => a + s.hours, 0), one = onlyTrip && items.get(onlyTrip);
   $('mapTitle').textContent = n ? `${n} ${f.species ? f.species.toLowerCase() : 'fish'}${f.result ? ' ' + f.result : ''} ${one ? 'on ' + tname(one) : 'on ' + plural(tr, 'trip')}` : es.length ? 'No fish match' : 'No approved fish yet';
   const k = ['mode', 'year', 'dir', 'tide', 'q', 't0', 't1', 'd0', 'd1', 'wave', 'wind'].filter(x => f[x] !== '' && f[x] != null).length; $('fCount').textContent = k ? ` (${k} on)` : ''; $('clearF').hidden = !(k || f.months.length || f.species || f.result || onlyTrip);
-  const R = (a, u) => a ? a[0] === a[1] ? a[0] + u : a[0] + ' to ' + a[1] + u : null, dirs = {}; shown.forEach(e => { if (e.cond && e.cond.windDir != null) { const d = L.compass(e.cond.windDir); dirs[d] = (dirs[d] || 0) + L.weight(e, f); } });
-  const td = Object.entries(dirs).sort((a, b) => b[1] - a[1])[0], tot = Object.values(dirs).reduce((a, b) => a + b, 0), tides = {}, baits = {}; shown.forEach(e => { const s = L.tideStage(e.cond && e.cond.tide); if (s) tides[s] = (tides[s] || 0) + L.weight(e, f); }); const tt2 = Object.entries(tides).sort((a, b) => b[1] - a[1])[0], ttot = Object.values(tides).reduce((a, b) => a + b, 0); shown.forEach(e => { if (e.bait) baits[e.bait] = (baits[e.bait] || 0) + L.weight(e, f); }); const tb = Object.entries(baits).sort((a, b) => b[1] - a[1])[0];
-  const rows = [['Landed', n && !f.result ? Math.round(landed / n * 100) + '% of ' + n + ' hooked' : null], ['Water', R(mid(shown.map(L.temp)), '°F')], ['Waves', R(mid(shown.map(e => e.cond && e.cond.wave)), ' ft')], ['Wind', R(mid(shown.map(e => e.cond && e.cond.wind)), ' kt')], ['Top wind direction', td ? td[0] + ', ' + Math.round(td[1] / tot * 100) + '% of fish' : null], ['Top tide', tt2 ? L.TIDES[tt2[0]] + ', ' + Math.round(tt2[1] / ttot * 100) + '% of fish' : null], ['Depth', R(mid(shown.map(e => e.waterDepth ?? e.stopDepth)), ' ft')], ['Top bait', tb ? tb[0] : null], ['Time fished', hrs && !f.species && !f.q && !f.result ? hrs.toFixed(0) + ' hours, ' + (n / hrs).toFixed(1) + ' fish an hour' : hrs ? hrs.toFixed(0) + ' hours in these conditions' : null]].filter(r => r[1]);
-  $('cond').innerHTML = rows.length ? '<h2>Usual conditions</h2><p>Ranges cover the middle half of these entries.</p><dl>' + rows.map(r => `<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('') + '</dl>' : '';
-  const save = f.months, savs = f.species; f.months = []; f.species = ''; const base = select().fish; f.months = save; f.species = savs;
-  const m = {}; let mx = 1; base.forEach(e => { const s = e.species || 'Unknown', r = m[s] || (m[s] = Array(12).fill(0)), i = new Date(e.t).getMonth(); mx = Math.max(mx, r[i] += L.weight(e, f)); });
-  const tot2 = r => r.reduce((a, b) => a + b, 0);
-  $('cal').innerHTML = '<thead><tr><th></th>' + MON.map(x => `<th scope="col">${x}</th>`).join('') + '</tr></thead><tbody>' + Object.entries(m).sort((a, b) => tot2(b[1]) - tot2(a[1])).map(([s, r]) => `<tr><th class="name" scope="row">${esc(s)}</th>` + r.map((v, i) => { if (!v) return '<td></td>'; const z = Math.sqrt(v / mx), q = z > .8 ? 4 : z > .5 ? 3 : z > .25 ? 2 : 1; return `<td><button type="button" data-cs="${esc(s)}" data-cm="${i}" aria-label="${esc(s)}, ${MON[i]}, ${v}" style="background:var(--h${q});color:${q > 2 ? 'var(--bg)' : 'var(--ink)'}">${v}</button></td>`; }).join('') + '</tr>').join('') + '</tbody>';
+  const R = (a, u) => a ? a[0] === a[1] ? a[0] + u : a[0] + ' to ' + a[1] + u : null;
+  ownRows = [['Depth fished', R(mid(shown.map(e => e.waterDepth ?? e.stopDepth)), ' ft')], ['Time fished', hrs && !f.species && !f.q && !f.result ? hrs.toFixed(0) + ' hours, ' + (n / hrs).toFixed(1) + ' fish an hour' : hrs ? hrs.toFixed(0) + ' hours in these conditions' : null]].filter(r => r[1]);
+  drawCond();
   const un = unapproved().length, no = nowhere(), key = entries().filter(e => e.type === 'fish' && !e.sample && e.lat != null).map(e => e.id).sort().join(); if (key !== seen) { if (key) refit = true; seen = key; }
   $('mapNote').innerHTML = placing ? `<div class="card"><b>Tap where this happened</b><p>${esc(headline(placing))}, ${clock(placing.t)}. Zoom in first if you need to. A tap close to a spot or wreck lands on it.</p>${placeList()}<button type="button" data-a="unplace">Cancel</button></div>` : (un ? `<div class="note"><span>${plural(un, 'fish entry', 'fish entries')} not approved yet, shown as dashed circles</span><button type="button" data-a="toreview">Review</button></div>` : '') + (no.length ? `<div class="note"><span>${plural(no.length, 'fish entry', 'fish entries')} with no location, so not on the map</span><button type="button" data-a="place1">Place</button></div>` : '');
   drawSpots(); drawHits(); paint();
@@ -488,6 +510,7 @@ async function spotFc(loud) {
   spotBusy = true; drawSpots();
   try {
     const q = `latitude=${sp.map(s => s.lat.toFixed(3))}&longitude=${sp.map(s => s.lon.toFixed(3))}&timeformat=unixtime&timezone=GMT&forecast_days=8&hourly=`;
+    await allow(1, sp.length); await allow(0, sp.length);
     const [sea, air] = (await Promise.all([jget('https://marine-api.open-meteo.com/v1/marine?' + q + 'wave_height,wave_direction,sea_surface_temperature,sea_level_height_msl'), jget('https://api.open-meteo.com/v1/forecast?' + q + 'wind_speed_10m,wind_direction_10m,wind_gusts_10m&wind_speed_unit=kn')])).map(r => [].concat(r));
     const now = Date.now(), rows = {}, n1 = v => v == null ? null : Math.round(v * 10) / 10;
     sp.forEach((s, p) => { const m = sea[p].hourly, w = air[p].hourly, r = {T: [], wind: [], gust: [], dir: [], wave: [], wdir: [], sst: [], turns: L.turns(sea[p], now, 12)};
@@ -565,12 +588,19 @@ const MODEL = { /* what to ask the weather service for. k turns speed and direct
 /* One request for an n by n grid over the box. when: one past hour like 2026-12-19T15:00, or nothing for now and the next 7 days. Gives the hours and a way to build the grid for any of them. */
 const FCQ = {1: 'wave_height,wave_direction,ocean_current_velocity,ocean_current_direction,sea_surface_temperature', 0: 'wind_speed_10m,wind_direction_10m&wind_speed_unit=kn'}, kept = new Map();
 /* Answers are kept for half an hour by what was asked. Water temp, current and waves come in one answer, so changing layer over the same water needs no service, and the weather service's limit on grid points is not used up. */
-function keep(key, get) { const c = kept.get(key); if (c && Date.now() - c.at < 18e5) return c.p; const p = get(); kept.set(key, {at: Date.now(), p}); p.catch(() => kept.delete(key)); if (kept.size > 8) kept.delete(kept.keys().next().value); return p; }
-async function meteo(a, kind, n, when) {
+function keep(key, get) { const c = kept.get(key); if (c && Date.now() - c.at < 36e5) return c.p; const p = get(); kept.set(key, {at: Date.now(), p}); p.catch(() => kept.delete(key)); if (kept.size > 16) kept.delete(kept.keys().next().value); return p; }
+/* The weather service counts every grid point asked for and refuses everything for a while once a minute's allowance (600 points) is passed. That refusal is what left layers stuck after zooming a long way: each stop on the way asked for a fresh grid. So the app keeps its own count for each of the service's two halves (sea and air) and, when the next ask would go over, waits for room instead of being refused. alive() says whether the answer is still wanted after the wait. */
+const spent = {0: [], 1: []}; let limitWait = 0;
+async function allow(sea, n, alive) {
+  for (;;) { const q = spent[sea], now = Date.now(); while (q.length && now - q[0][0] > 61e3) q.shift(); if (q.reduce((a, x) => a + x[1], 0) + n <= 540 || !q.length) break; const until = limitWait = q[0][0] + 61500; paint(); while (Date.now() < until && (!alive || alive())) await new Promise(r => setTimeout(r, 500)); if (limitWait === until) { limitWait = 0; paint(); } if (alive && !alive()) return Promise.reject('moved on'); } /* checked twice a second, so moving to water that is already here is not held up by a wait for water you have left */
+  spent[sea].push([Date.now(), n]);
+}
+const refused = sea => { spent[sea].push([Date.now(), 540]); }; /* it said no anyway (the count starts fresh when the app is reopened): stay quiet for a full minute */
+async function meteo(a, kind, n, when, alive) {
   const M = MODEL[kind], la = [], lo = [];
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { la.push((a.la0 + (a.la1 - a.la0) * i / (n - 1)).toFixed(3)); lo.push((a.lo0 + (a.lo1 - a.lo0) * j / (n - 1)).toFixed(3)); }
   const url = (M.sea ? 'https://marine-api.open-meteo.com/v1/marine?' : when && Date.now() - a.t > 80 * 864e5 ? 'https://archive-api.open-meteo.com/v1/archive?' : 'https://api.open-meteo.com/v1/forecast?') + `latitude=${la}&longitude=${lo}&timeformat=unixtime&timezone=GMT&${when ? 'start_hour=' + when + '&end_hour=' + when : 'forecast_days=8'}&hourly=`;
-  const r = when ? await jget(url + M.q) : await keep(M.sea + '|' + n + '|' + [a.la0, a.la1, a.lo0, a.lo1], () => jget(url + FCQ[M.sea]));
+  const r = when ? await jget(url + M.q) : await keep(M.sea + '|' + n + '|' + [a.la0, a.la1, a.lo0, a.lo1], () => allow(M.sea, n * n, alive).then(() => jget(url + FCQ[M.sea])).catch(x => { if (x === 429) refused(M.sea); throw x; }));
   const [ka, kb] = M.q.split('&')[0].split(','), T = r[0].hourly.time.map(x => x * 1000);
   const frame = i => { const g = {la0: a.la0, lo0: a.lo0, dla: (a.la1 - a.la0) / (n - 1), dlo: (a.lo1 - a.lo0) / (n - 1), n, m: n, t: T[i], a: new Float32Array(n * n).fill(NaN), b: kb ? new Float32Array(n * n).fill(NaN) : null};
     r.forEach((x, p) => { const s = x.hourly[ka][i]; if (s == null) return; if (!kb) { g.a[p] = s * 1.8 + 32; return; } const d = x.hourly[kb][i]; if (d == null) return; const q = d * Math.PI / 180; g.a[p] = M.k * s * Math.sin(q); g.b[p] = M.k * s * Math.cos(q); }); return g; };
@@ -590,7 +620,7 @@ const LOAD = { /* for a past trip. Each gives {g: grid, src, hour: timed to the 
 /* What changes with the layer: the time slider, the menu, the tapped point's readout and the picture. The filters, totals and calendar under the map do not, so they are left alone. */
 function layUi() { $('fcBar').hidden = !layer || !!onlyTrip; $('chart').classList.toggle('fc', !!layer && !onlyTrip); drawMenu(); drawHits(); paint(); }
 async function setLayer(k) {
-  layer = layer === k ? '' : k; lay = null; fc = null; fstep = 0; if (layer) try { localStorage.setItem('layUsed', '1'); } catch (_) {} const t = items.get(onlyTrip), key = onlyTrip + '|' + layer;
+  layer = layer === k ? '' : k; lay = null; fc = null; fstep = 0; const t = items.get(onlyTrip), key = onlyTrip + '|' + layer;
   if (layer && t) {
     if (!layCache.has(key)) {
       lay = {wait: 1}; layUi(); let r = null; const a = area(t);
@@ -604,19 +634,18 @@ async function setLayer(k) {
 /* ---------- forecast: the same layers from now to 7 days out, over whatever water is on screen ---------- */
 /* Shown when no single trip is picked. One request covers every hour, so sliding through time needs no more service. */
 let fc = null, fstep = 0, fcTimer = 0, fcBox = null;
-const viewBox = pad => { const w = W / cam.s * pad / 2, h = H / cam.s * pad / 2, r = v => +v.toFixed(2); return {la0: r(Math.max(-75, iy(cam.y - h))), la1: r(Math.min(75, iy(cam.y + h))), lo0: r(cam.x - w), lo1: r(cam.x + w)}; };
-let warmed = false;
-function warm() { /* once you have used a weather layer, the forecast for the water on screen is fetched as soon as the Map opens */
-  if (warmed || PREVIEW || onlyTrip || !navigator.onLine) return; warmed = true; let used = null; try { used = localStorage.getItem('layUsed'); } catch (_) {} if (!used || layer) return;
-  setTimeout(() => { if (view !== 'map' || layer || fcBox) return; const a = fcBox = viewBox(2); meteo(a, 'wave', 12).catch(() => {}); meteo(a, 'wind', 12).catch(() => {}); }, 1200);
+function snapBox() { /* the patch of water a forecast is fetched for: at least 1.6 times the view, with its size and corner on fixed steps */
+  const v = viewBox(1), size = d => Math.pow(2, Math.ceil(Math.log2(Math.max(d, .02) * 1.6))), w = size(v.lo1 - v.lo0), h = size(v.la1 - v.la0), lo0 = Math.floor(v.lo0 / (w / 4)) * (w / 4), la0 = Math.floor(v.la0 / (h / 4)) * (h / 4), r = x => +x.toFixed(4);
+  return {la0: r(Math.max(-75, la0)), la1: r(Math.min(75, la0 + h)), lo0: r(lo0), lo1: r(lo0 + w)};
 }
+const viewBox = pad => { const w = W / cam.s * pad / 2, h = H / cam.s * pad / 2, r = v => +v.toFixed(2); return {la0: r(Math.max(-75, iy(cam.y - h))), la1: r(Math.min(75, iy(cam.y + h))), lo0: r(cam.x - w), lo1: r(cam.x + w)}; };
 async function loadFc() {
   if (!layer || onlyTrip || !cam || !W) return;
-  const v = viewBox(1), b = fcBox, a = b && v.la0 >= b.la0 && v.la1 <= b.la1 && v.lo0 >= b.lo0 && v.lo1 <= b.lo1 && (v.lo1 - v.lo0 > (b.lo1 - b.lo0) / 4 || (b.lo1 - b.lo0) / 11 < .04) ? b : (fcBox = viewBox(2)), key = layer + '|' + [a.la0, a.la1, a.lo0, a.lo1]; if (fc && fc.key === key && !fc.fail) return; /* the same patch of water is reused while the view stays inside it, so the kept answer serves the next layer */
+  const v = viewBox(1), b = fcBox, a = b && v.la0 >= b.la0 && v.la1 <= b.la1 && v.lo0 >= b.lo0 && v.lo1 <= b.lo1 && (v.lo1 - v.lo0 > (b.lo1 - b.lo0) / 4 || (b.lo1 - b.lo0) / 11 < .04) ? b : (fcBox = snapBox()), key = layer + '|' + [a.la0, a.la1, a.lo0, a.lo1]; if (fc && fc.key === key && !fc.fail) return; /* the same patch of water is reused while the view stays inside it, so the kept answer serves the next layer */
   const old = fc, mine = fc = {key, a, lays: []}; if (!(lay && lay.g)) lay = {wait: 1}; paint();
   try {
     /* water temp also gets the newest real satellite picture, as the "Now" step */
-    const [f, sat] = await Promise.all([meteo(a, layer, 12).catch(() => null), layer === 'temp' && a.la1 - a.la0 < 25 ? keep('sat|' + [a.la0, a.la1, a.lo0, a.lo1], () => erd('jplMURSST41', ['analysed_sst'], 'last', a, Math.max(1, Math.ceil((a.la1 - a.la0) / 2.6))).then(g => (g.a = g.a.map(v => v * 1.8 + 32), g))).catch(() => null) : null]); /* the satellite picture comes at about 260 points a side, and at its full 1 km detail once zoomed in */
+    const [f, sat] = await Promise.all([meteo(a, layer, 12, null, () => fc === mine).catch(() => null), layer === 'temp' && a.la1 - a.la0 < 25 ? keep('sat|' + [a.la0, a.la1, a.lo0, a.lo1], () => erd('jplMURSST41', ['analysed_sst'], 'last', a, Math.max(1, Math.ceil((a.la1 - a.la0) / 2.6))).then(g => (g.a = g.a.map(v => v * 1.8 + 32), g))).catch(() => null) : null]); /* the satellite picture comes at about 260 points a side, and at its full 1 km detail once zoomed in */
     if (fc !== mine) return;
     const gs = []; if (f) for (let i = Math.max(0, f.T.findLastIndex(t => t <= Date.now())); i < f.T.length; i += 3) gs.push(f.frame(i));
     if (gs.some(filled)) { const [lo, hi] = range(gs); mine.lays = gs.map(g => ({g, src: MODEL[layer].src + ' forecast', hour: 1, lo, hi})); } /* one scale for every hour, so colors and arrow lengths compare as you slide */
@@ -637,10 +666,10 @@ function showFc() {
   drawHits(); paint();
 }
 /* after a pan or zoom: fetch again only if the screen left the water already fetched, or zoomed in far enough to want finer detail */
-function fcWatch() { const v = viewBox(1), a = fc && fc.a; if (fc && fc.hold > Date.now()) return; if (fc && fc.fail) { clearTimeout(fcTimer); fcTimer = setTimeout(loadFc, 700); return; } if (a && v.la0 >= a.la0 && v.la1 <= a.la1 && v.lo0 >= a.lo0 && v.lo1 <= a.lo1 && (v.lo1 - v.lo0 > (a.lo1 - a.lo0) / 4 || fc.lays[0] && fc.lays[0].g.dlo < .04)) return; /* zooming in asks again only while that can add detail: the models have nothing finer than a couple of miles, and every ask counts against the weather service's limit */ clearTimeout(fcTimer); fcTimer = setTimeout(loadFc, 700); }
+function fcWatch() { const v = viewBox(1), a = fc && fc.a; if (fc && fc.hold > Date.now()) return; if (fc && fc.fail) { clearTimeout(fcTimer); fcTimer = setTimeout(loadFc, 700); return; } if (a && v.la0 >= a.la0 && v.la1 <= a.la1 && v.lo0 >= a.lo0 && v.lo1 <= a.lo1 && (v.lo1 - v.lo0 > (a.lo1 - a.lo0) / 4 || fc.lays[0] && fc.lays[0].g.dlo < .04)) return; /* zooming in asks again only while that can add detail: the models have nothing finer than a couple of miles, and every ask counts against the weather service's limit */ clearTimeout(fcTimer); fcTimer = setTimeout(loadFc, 1000); }
 const utcDay = t => new Date(t).toLocaleDateString([], {month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC'});
 function layKey() {
-  const n = LAYERS[layer].toLowerCase(); if (!lay || lay.wait) return 'Getting the ' + n;
+  const n = LAYERS[layer].toLowerCase(); if (limitWait > Date.now()) return (lay && lay.g ? 'Showing the last picture. ' : '') + 'The weather service limits how often the app can ask. The next ' + n + ' picture comes within a minute'; if (!lay || lay.wait) return 'Getting the ' + n;
   if (lay.fail) return PREVIEW ? 'Layers work in the installed app, not in this preview' : navigator.onLine ? 'No ' + n + ' picture could be loaded' + (onlyTrip ? ' for that day' : ' yet. Trying again by itself') : 'Layers need service';
   const g = lay.g, when = lay.src + ', ' + (lay.hour ? clock(g.t) + ' ' + day(g.t) : utcDay(g.t)) + (lay.at && Math.abs(g.t - lay.at) > 129600000 ? ', the nearest day with data' : '');
   const c = cfg(), off = 'are turned off. Layers turns them back on', top = TOP[layer] + (layer === 'wave' ? ' ft' : ' kt') + ' or more', to = layer === 'wind' ? 'wind is blowing to' : 'waves are heading';
@@ -686,15 +715,19 @@ function drawLayer(overChart, part) { /* part 1: only the color. part 2: only th
 }
 /* satellite water temp at each entry's own spot and day, so many trips can be filtered by it */
 let satting = false;
-async function syncSat() {
-  if (satting || PREVIEW || !navigator.onLine) return; satting = true; let n = 0; const got = new Map();
-  for (const e of entries().filter(e => !e.sample && e.cond && e.cond.sat === undefined && e.lat != null && Date.now() - e.t > 6e5).slice(0, 60)) {
-    const d = new Date(e.t).toISOString().slice(0, 10), k = d + '|' + e.lat.toFixed(2) + '|' + e.lon.toFixed(2);
-    if (!got.has(k)) got.set(k, await jget('erddap/griddap/jplMURSST41.json?' + encodeURIComponent(`analysed_sst[(${d}T09:00:00Z)][(${e.lat.toFixed(2)})][(${e.lon.toFixed(2)})]`)).then(j => { const v = j.table.rows[0][3]; return v == null ? null : +(v * 1.8 + 32).toFixed(1); }, () => undefined));
-    const v = got.get(k); if (v === undefined) { if (Date.now() - e.t > 3 * 864e5) break; continue; } /* a new day is not out yet; an old day failing means the service is down, so stop */
-    e.cond.sat = v; await put(e); n++;
+async function syncSat(loud) {
+  if (satting || PREVIEW || !navigator.onLine) return null; satting = true; let n = 0, none = 0, err = null; const got = new Map();
+  /* every entry with a position gets one, whether or not the weather service had anything for that day. The exact spot is tried first as part of a small square (about 3 miles across), and if the satellite has no reading right there (too close to land), the nearest water in the square is used. */
+  const todo = entries().filter(e => !e.sample && e.lat != null && Date.now() - e.t > 6e5 && (!e.cond || e.cond.sat === undefined || (e.cond.sat === null && !e.cond.satNear)));
+  for (const e of todo.slice(0, 400)) {
+    const d = new Date(e.t).toISOString().slice(0, 10), la = +e.lat.toFixed(2), lo = +e.lon.toFixed(2), k = d + '|' + la + '|' + lo;
+    if (!got.has(k)) got.set(k, await jget('erddap/griddap/jplMURSST41.json?' + encodeURIComponent(`analysed_sst[(${d}T09:00:00Z)][(${(la - .02).toFixed(2)}):(${(la + .02).toFixed(2)})][(${(lo - .02).toFixed(2)}):(${(lo + .02).toFixed(2)})]`)).then(j => { let best = null, bd = 9; for (const r of j.table.rows) { if (r[3] == null) continue; const q = (r[1] - e.lat) ** 2 + ((r[2] - e.lon) * Math.cos(e.lat * Math.PI / 180)) ** 2; if (q < bd) { bd = q; best = r[3]; } } return best == null ? null : +(best * 1.8 + 32).toFixed(1); }, x => { err = x; return undefined; }));
+    const v = got.get(k); if (v === undefined) { if (Date.now() - e.t > 3 * 864e5) break; err = null; continue; } /* a new day is not out yet; an old day failing means the service is down, so stop */
+    e.cond = e.cond || {}; e.cond.sat = v; e.cond.satNear = 1; await put(e); if (v == null) none++; else n++;
   }
-  satting = false; if (n) changed();
+  satting = false; if (n || none) changed();
+  if (loud) toast(err != null ? 'The satellite service could not be reached' + (typeof err === 'number' ? ' (error ' + err + ')' : '') + '. ' + (n ? plural(n, 'entry', 'entries') + ' filled before it stopped.' : 'Nothing was filled.') : n ? 'Satellite water temp added to ' + plural(n, 'entry', 'entries') + (todo.length > 400 ? '. More to go: press again.' : '') : none ? 'The satellite has no reading at those positions' : 'Every entry with a position already has satellite water temp');
+  return {n, none, err};
 }
 
 { /* drag, pinch, wheel */
@@ -796,7 +829,7 @@ function drawMore() {
   $('v-more').innerHTML = `<h1>More</h1>
   <section><h2>Backup</h2><p>Your log lives only on this phone. Clearing browser data or losing the phone erases it, so save a copy after each trip. The file holds your spots, photos and recordings.</p><p>${c.backed ? 'Last backup: ' + day(c.backed) : real ? 'Never backed up' : 'Nothing to back up yet'}</p><div class="row wrap"><button type="button" class="go" data-a="backup">${ready ? 'Save backup file' : 'Make a backup'}</button><button type="button" data-a="restore">Load a backup</button><button type="button" data-a="csv">Export spreadsheet</button></div></section>
   <section><h2>Speech</h2><p>Recordings turn into words on this phone a few seconds after you stop talking, with or without service. The speech model is a one-time download of about 100 MB, so get it on wifi before a trip.</p><p>${c.asr ? 'The speech model is on this phone.' : 'The speech model is not on this phone yet.'}</p>${c.asr ? '' : '<button type="button" class="go" data-a="getasr">Get the speech model</button>'}<label class="row"><input type="checkbox" id="c-later" ${c.later ? '' : 'checked'}> Process each recording right away. Turn this off to do them all back on land with the Process button in Review</label></section>
-  <section><h2>Weather, waves and tide</h2><p>Air, wind, waves, current, water temp and tide from Open-Meteo, matched to each entry's hour and place. Tide is the hours before or after the nearest high or low water at that position. These are model estimates for an area. Water temp also comes from NOAA satellite pictures, which are used ahead of the model. What you say about the water always wins.</p><p>On the Map, pick Water temp, Current, Wind or Waves to see now and the next 7 days, then slide through time. To see the day of a past trip instead, open it in Trips and press Show on map. Layers need service. Forecasts come from weather and ocean models and show conditions, not where fish will bite.</p><button type="button" data-a="weather">Fill in missing weather</button></section>
+  <section><h2>Weather, waves and tide</h2><p>Air, wind, waves, current, water temp and tide from Open-Meteo, matched to each entry's hour and place. Tide is the hours before or after the nearest high or low water at that position. These are model estimates for an area. Water temp also comes from NOAA satellite pictures, which are used ahead of the model. What you say about the water always wins.</p><p>On the Map, pick Water temp, Current, Wind or Waves to see now and the next 7 days, then slide through time. To see the day of a past trip instead, open it in Trips and press Show on map. Layers need service. Forecasts come from weather and ocean models and show conditions, not where fish will bite.</p><p>Past entries get satellite water temp by themselves when you have service, as long as they have a position. If you never said a water temp, this is the one used.</p><div class="row wrap"><button type="button" data-a="weather">Fill in missing weather</button><button type="button" data-a="sat">Fill water temp from satellite</button></div></section>
   <section><h2>Spots</h2><p>${plural(spots().length, 'spot')} saved. Naming a wreck on the boat adds it, or bring in waypoints from your plotter as a GPX file.</p><button type="button" data-a="gpxs">Import waypoints</button></section>
   <section><h2>Setup</h2><div class="fields"><label>Boat<input id="c-boat" value="${esc(c.boat)}"></label><label>Home port<input id="c-port" value="${esc(c.port)}"></label><label class="full">Your name, for sharing trips later<input id="c-author" value="${esc(c.author)}"></label></div><label class="row"><input type="checkbox" id="c-dim" ${c.dim ? '' : 'checked'}> Keep the screen on during a trip, so the track has no gaps</label></section>
   <section><h2>About the chart</h2><p>Zoomed in and with service, the Map shows NOAA's official electronic chart, with inlets, depths in feet, wrecks and buoys. The Layers button on the Map chooses how much of it shows, and what is drawn on top. </p><p>Otherwise it shows a built-in outline. Its coastline and depth lines (200 and 1,000 meters) are from Natural Earth. For looking back at trips only, never for navigation.</p></section>`;
@@ -835,7 +868,7 @@ const act = {
   },
   del() { const e = ed; e.deleted = 1; put(e); $('dlg').close(); changed(); toast('Entry deleted', null, () => { delete e.deleted; put(e); changed(); }); },
   undo() { const u = undo; $('toast').hidden = true; if (u) u(); },
-  backup, restore, csv() { give('offshore-log-' + today() + '.csv', new Blob(['\ufeff' + csv()], {type: 'text/csv'})); }, weather() { syncWeather(true); }, gpxs() { importGpx(); },
+  backup, restore, csv() { give('offshore-log-' + today() + '.csv', new Blob(['\ufeff' + csv()], {type: 'text/csv'})); }, weather() { syncWeather(true); }, sat() { syncSat(true).then(r => { if (r === null) toast(navigator.onLine ? 'Already working on it' : 'You are offline'); }); }, gpxs() { importGpx(); },
   photos(b) { addPhotos(b.dataset.t); }, gpx(b) { importGpx(b.dataset.t); },
   onmap(b) { clearF(); onlyTrip = b.dataset.t; cam = null; W = 0; location.hash = 'map'; },
   addto(b) { const t = items.get(b.dataset.t), e = {id: uid(), kind: 'entry', tripId: t.id, t: t.start + 36e5, type: 'fish', status: 'draft', touched: 1}; put(e); changed(); edit(e); },

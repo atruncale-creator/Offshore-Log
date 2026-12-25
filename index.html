@@ -24,6 +24,7 @@
     <button type="button" id="layBtn" aria-haspopup="true" aria-expanded="false" aria-controls="layMenu"></button>
     <div id="layMenu" hidden></div>
     <div id="pin"></div>
+    <div id="busy" role="status"></div>
     <div id="fcBar" hidden><label for="fcT" id="fcL">Now</label><input id="fcT" type="range" min="0" max="56" step="1" value="0" aria-label="Forecast time, from now to 7 days out"></div>
     <div id="key"></div></div>
   <aside id="side">
@@ -41,7 +42,7 @@
   </aside></div>
   <div id="hits"></div>
   <div id="spotsFc"></div>
-  <h2>When each fish shows up</h2><p id="calSub">Fish landed and lost by month. Tap a square to filter the map.</p><div class="scroll"><table id="cal"></table></div>
+  <div hidden><table id="cal"></table></div>
 </section>
 <section id="v-trips" class="view" hidden><div id="trips"></div></section>
 <section id="v-more" class="view" hidden></section>

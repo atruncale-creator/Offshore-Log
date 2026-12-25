@@ -305,6 +305,15 @@ L.coord = function (s, lat) {
   const v = +p[0] + (p[1] ? +p[1] / 60 : 0) + (p[2] ? +p[2] / 3600 : 0); if (v > (lat ? 90 : 180)) return null;
   return /^-/.test(s) || /[SW]/.test(s) ? -v : /[NE]/.test(s) ? v : lat ? v : -v;
 };
+/* Weather records to what is usual in each month of the year. air and sea: Open-Meteo daily replies over several years. sst: NOAA monthly satellite averages as an ERDDAP table. Gives 12 months, each {wind, peak, dir, dirPct, wave, temp, tLo, tHi}, null where the records have nothing, and the years each kind covers. Nothing is filled in or smoothed. */
+L.clim = function (air, sea, sst) {
+  const M = Array.from({length: 12}, () => ({w: [], x: [], d: Array(8).fill(0), h: [], t: []})), span = {}, mo = s => +String(s).slice(5, 7) - 1, yr = (k, s) => { const y = +String(s).slice(0, 4); span[k] = span[k] ? [Math.min(span[k][0], y), Math.max(span[k][1], y)] : [y, y]; };
+  const a = air && air.daily, b = sea && sea.daily, r1 = v => Math.round(v * 10) / 10, avg = v => v.length ? r1(v.reduce((p, q) => p + q, 0) / v.length) : null;
+  if (a && a.time) a.time.forEach((d, i) => { const m = M[mo(d)], w = a.wind_speed_10m_mean && a.wind_speed_10m_mean[i], x = a.wind_speed_10m_max && a.wind_speed_10m_max[i], q = a.wind_direction_10m_dominant && a.wind_direction_10m_dominant[i]; if (w != null) { m.w.push(w); yr('air', d); } if (x != null) m.x.push(x); if (q != null) m.d[Math.round(((q % 360) + 360) % 360 / 45) % 8]++; });
+  if (b && b.time) b.time.forEach((d, i) => { const h = b.wave_height_max && b.wave_height_max[i]; if (h != null) { M[mo(d)].h.push(h * 3.28084); yr('sea', d); } });
+  if (sst && sst.table) for (const r of sst.table.rows) if (r[3] != null) { M[mo(r[0])].t.push(r[3] * 1.8 + 32); yr('sst', r[0]); }
+  return {span, months: M.map(m => { const n = m.d.reduce((p, q) => p + q, 0), top = n ? m.d.indexOf(Math.max(...m.d)) : -1; return {wind: avg(m.w), peak: avg(m.x), dir: top < 0 ? null : ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][top], dirPct: top < 0 ? null : Math.round(m.d[top] / n * 100), wave: avg(m.h), temp: avg(m.t), tLo: m.t.length ? r1(Math.min(...m.t)) : null, tHi: m.t.length ? r1(Math.max(...m.t)) : null}; })};
+};
 L.tideText = d => !d ? '' : d.h ? Math.abs(d.h) + ' h ' + (d.h < 0 ? 'before ' : 'after ') + d.k + ' tide' : 'at ' + d.k + ' tide';
 L.TIDES = {high: 'Around high', falling: 'Falling', low: 'Around low', rising: 'Rising'};
 L.tideStage = d => !d ? '' : Math.abs(d.h) <= 1 ? d.k : (d.k === 'high') === (d.h > 0) ? 'falling' : 'rising';

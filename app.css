@@ -120,3 +120,4 @@ html.mapfull,html.mapfull body{overflow:hidden}
 #chart.full #dayBar{top:calc(60px + env(safe-area-inset-top,0px))}
 #chart.full.photo #pin{top:calc(110px + env(safe-area-inset-top,0px))}
 #dayBar #dayC{width:auto;padding:0 10px}
+#layMenu .foot{margin-top:8px}

@@ -4,8 +4,9 @@ const L = window.L, $ = id => document.getElementById(id), esc = s => String(s =
 const PREVIEW = window.self !== window.top || !!window.claude;
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-const clock = t => new Date(t).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'});
-const day = t => new Date(t).toLocaleDateString([], {month: 'short', day: 'numeric', year: 'numeric'});
+/* Formatters are made once. Making one on every call (what toLocaleTimeString does) was a large share of each map redraw. */
+const fmt = o => { const f = new Intl.DateTimeFormat([], o); return t => { const d = new Date(t); return isNaN(d) ? 'Invalid Date' : f.format(d); }; };
+const clock = fmt({hour: 'numeric', minute: '2-digit'}), day = fmt({month: 'short', day: 'numeric', year: 'numeric'}), wkHour = fmt({weekday: 'short', hour: 'numeric'});
 const num = v => { const n = parseFloat(v); return isNaN(n) ? null : n; };
 const plural = (n, s, p) => n + ' ' + (n === 1 ? s : p || s + 's');
 const css = n => { const e = document.createElement('i'); e.style.color = 'var(--' + n + ')'; document.body.append(e); const c = getComputedStyle(e).color; e.remove(); return c; };
@@ -17,8 +18,9 @@ const openDb = () => new Promise((a, b) => { const r = indexedDB.open('offshorel
 let saveBad = false;
 const store = (n, fn) => db ? new Promise((a, b) => { const t = db.transaction(n, 'readwrite'); fn(t.objectStore(n)); t.oncomplete = a; t.onerror = t.onabort = () => b(t.error); }) : Promise.resolve();
 const failed = e => { saveBad = true; status(); toast('This phone could not save that: ' + (e && e.name === 'QuotaExceededError' ? 'storage is full' : 'storage error') + '. Make a backup now.'); };
-function put(o) { o.u = Date.now(); if (!o.sample && !o.author) o.author = author; items.set(o.id, o); return store('items', s => s.put(o)).catch(failed); }
-const putMany = a => { a.forEach(o => items.set(o.id, o)); return store('items', s => a.forEach(o => s.put(o))).catch(failed); };
+let rev = 0;
+function put(o) { rev++; o.u = Date.now(); if (!o.sample && !o.author) o.author = author; items.set(o.id, o); return store('items', s => s.put(o)).catch(failed); }
+const putMany = a => { rev++; a.forEach(o => items.set(o.id, o)); return store('items', s => a.forEach(o => s.put(o))).catch(failed); };
 const putBlob = (id, b) => { mem.set(id, b); return store('blobs', s => s.put(b, id)).then(() => { if (db) mem.delete(id); }).catch(failed); };
 const getBlob = id => mem.has(id) ? Promise.resolve(mem.get(id)) : db ? req(db.transaction('blobs').objectStore('blobs').get(id)) : Promise.resolve(null);
 const all = k => [...items.values()].filter(o => o.kind === k && !o.deleted);
@@ -29,11 +31,13 @@ const tname = t => { if (!t) return 'Trip'; if (t.name) return t.name; const s =
 const photosOf = id => all('photo').filter(p => p.tripId === id);
 
 /* ---------- spots: saved ones plus every approved start with a name ---------- */
-function spots() {
+let spotsWas = '', spotsList = [];
+function spots() { /* worked out again only after something was saved or removed: the map asks for this on every redraw */
+  const key = rev + '|' + items.size; if (key === spotsWas) return spotsList.slice(); spotsWas = key;
   const m = new Map();
   for (const s of all('spot')) m.set(s.name.toLowerCase(), {name: s.name, lat: s.lat, lon: s.lon, n: 1, id: s.id});
   for (const e of entries()) if (e.type === 'start' && e.status === 'approved' && e.spot && e.lat != null) { const k = e.spot.toLowerCase(), x = m.get(k); if (!x) m.set(k, {name: e.spot, lat: e.lat, lon: e.lon, n: 1}); }
-  return [...m.values()];
+  return (spotsList = [...m.values()]).slice();
 }
 /* a view of every entry joined to its stop; rebuilt when data changes */
 let joined = null;
@@ -346,9 +350,26 @@ function select() {
   return {st, fish};
 }
 function fit() { const real = [...shown, ...unapproved()].filter(e => e.lat != null && !e.sample), p = real.length ? real : shown.length ? shown : entries().filter(e => e.lat != null); if (!W) return; if (!p.length) { cam = {x: -73.4, y: my(39.6), s: W / 5}; return; } const a = p.map(e => e.lon).sort((x, y) => x - y), b = p.map(e => my(e.lat)).sort((x, y) => x - y), q = (r, z) => r[Math.round((r.length - 1) * z)]; const x0 = q(a, .01), x1 = q(a, .99), y0 = q(b, .01), y1 = q(b, .99); cam = {x: (x0 + x1) / 2, y: (y0 + y1) / 2, s: Math.min(real.length && real.length < 5 ? 900 : 4000, W / (x1 - x0 + .5), H / (y1 - y0 + .5))}; }
-let raf = 0; const paint = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(); }); };
+/* While fingers are moving the map, the picture already drawn is slid and stretched by the phone's graphics chip, which is instant. A true redraw follows about eight times a second and the moment the movement stops. Everything else redraws straight away. */
+let raf = 0, drawn = null, cost = 0, lastReal = 0, moving = 0, settle = 0;
+const paint = () => { if (!raf) raf = requestAnimationFrame(frame); };
+function frame() {
+  raf = 0; const now = performance.now(), k = drawn && cam ? cam.s / drawn.s : 0;
+  if (now < moving && drawn && drawn.w === cv.clientWidth && drawn.h === cv.clientHeight && k > .3 && k < 3.5 && now - lastReal < Math.max(120, cost * 3)) {
+    cv.style.transform = `translate(${(drawn.x - cam.x) * cam.s}px,${(cam.y - drawn.y) * cam.s}px) scale(${k})`; clearTimeout(settle); settle = setTimeout(paint, 140); return;
+  }
+  clearTimeout(settle); render(); const t = performance.now() - now; cost = cost ? cost * .6 + t * .4 : t; lastReal = performance.now();
+}
 let pal = null;
 function colors() { const m = {}; for (const k of ['shallow', 'shelf', 'deep', 'land', 'coast', 'line', 'ink', 'soft', 'mag', 'bg', 'h1', 'h2', 'h3', 'h4']) m[k] = css(k); const g = document.createElement('canvas'); g.width = 256; g.height = 1; const c = g.getContext('2d', {willReadFrequently: true}), l = c.createLinearGradient(0, 0, 256, 0); ['h1', 'h2', 'h3', 'h4'].forEach((k, i) => l.addColorStop(i / 3, m[k])); c.fillStyle = l; c.fillRect(0, 0, 256, 1); m.ramp = c.getImageData(0, 0, 256, 1).data; const l2 = c.createLinearGradient(0, 0, 256, 0); ['t1', 't2', 't3', 't4', 't5'].forEach((k, i) => l2.addColorStop(i / 4, css(k))); c.fillStyle = l2; c.fillRect(0, 0, 256, 1); m.tramp = c.getImageData(0, 0, 256, 1).data; return m; }
+const shapes = new Map(); let DP = 1;
+/* Each outline (land, the two depth lines) is turned into a shape once, in chart units. Drawing it is then one call with the view's shift and scale, instead of walking thousands of points on every frame, which took about two thirds of each redraw. */
+function geoDraw(rs, fill, stroke) {
+  let p = shapes.get(rs); if (!p) { p = new Path2D(); for (const r of rs) { for (let i = 0; i < r.length; i += 2) i ? p.lineTo(r[i], r[i + 1]) : p.moveTo(r[i], r[i + 1]); p.closePath(); } shapes.set(rs, p); }
+  cx.setTransform(DP * cam.s, 0, 0, -DP * cam.s, DP * (W / 2 - cam.x * cam.s), DP * (H / 2 + cam.y * cam.s));
+  if (fill) { cx.fillStyle = fill; cx.fill(p, 'evenodd'); } if (stroke) { cx.strokeStyle = stroke; cx.lineWidth = 1 / cam.s; cx.stroke(p); }
+  cx.setTransform(DP, 0, 0, DP, 0, 0); cx.lineWidth = 1;
+}
 function rings(rs) { cx.beginPath(); const kx = W / 2 - cam.x * cam.s, ky = H / 2 + cam.y * cam.s; for (const p of rs) { for (let i = 0; i < p.length; i += 2) { const x = p[i] * cam.s + kx, y = ky - p[i + 1] * cam.s; i ? cx.lineTo(x, y) : cx.moveTo(x, y); } cx.closePath(); } }
 /* ---------- NOAA chart: the official electronic chart, drawn under everything once you zoom in ---------- */
 /* Shows inlets, soundings in feet, wrecks and buoys. Needs service: without it, or zoomed out, the built-in coastline shows instead. */
@@ -382,26 +403,26 @@ async function chartGet(b) {
   if (chartCtl[b] === ctl) { chartCtl[b] = null; setTimeout(paint, 8000); } /* NOAA did not answer four times: look again shortly instead of leaving the chart missing until the map is next touched */
 }
 let cells = [], refit = false, seen = '', placing = null;
-const unapproved = () => waiting().filter(e => e.type === 'fish'), nowhere = () => entries().filter(e => e.type === 'fish' && e.status === 'approved' && e.lat == null);
-let keyWas = '', heatCv = null; const setKey = h => { if (h !== keyWas) $('key').innerHTML = keyWas = h; }; /* the page is only touched when the words change, not on every frame */
+let unapWas = '', unapList = []; const unapproved = () => { const key = rev + '|' + items.size; if (key !== unapWas) { unapWas = key; unapList = waiting().filter(e => e.type === 'fish'); } return unapList; }, nowhere = () => entries().filter(e => e.type === 'fish' && e.status === 'approved' && e.lat == null);
+let keyWas = '', keyFor = '', heatCv = null; const setKey = h => { if (h !== keyWas) $('key').innerHTML = keyWas = h; }; /* the page is only touched when the words change, not on every frame */
 function render() {
   if (view !== 'map') return;
-  const r = cv.getBoundingClientRect(), dp = Math.min(2, devicePixelRatio || 1); if (!r.width) return;
+  const r = {width: cv.clientWidth, height: cv.clientHeight}, dp = DP = Math.min(2, devicePixelRatio || 1); if (!r.width) return; /* the canvas's own size: unlike its on-screen box, this ignores the slide and stretch used while moving */
+  if (cv.style.transform) cv.style.transform = '';
   const first = !W; W = r.width; H = r.height; if (cv.width !== Math.round(W * dp) || cv.height !== Math.round(H * dp)) { cv.width = Math.round(W * dp); cv.height = Math.round(H * dp); }
   if (first || !cam || refit) { fit(); refit = false; } pal = pal || colors(); cx.setTransform(dp, 0, 0, dp, 0, 0); cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'low'; const ch = chartOn();
   cx.fillStyle = pal.shallow; cx.fillRect(0, 0, W, H);
-  rings(geo.d200); cx.fillStyle = pal.shelf; cx.fill('evenodd'); cx.strokeStyle = pal.line; cx.lineWidth = 1; cx.stroke();
-  rings(geo.d1000); cx.fillStyle = pal.deep; cx.fill('evenodd'); cx.stroke();
+  geoDraw(geo.d200, pal.shelf, pal.line); geoDraw(geo.d1000, pal.deep, pal.line);
   const st = cfg(), under = !ch || baseMap() === 'land'; /* with land-only, the layer goes under NOAA's land at full strength; over a full chart it goes on top, see-through */
   const sea = layer !== 'wind'; /* waves, current and water temp belong to the water, so their arrows go under the land too. Wind blows over land, so its arrows go on top. */
   if (layer && under) drawLayer(0, sea ? 0 : 1);
   const x0 = cam.x - W / 2 / cam.s, x1 = cam.x + W / 2 / cam.s, y0 = iy(cam.y - H / 2 / cam.s), y1 = iy(cam.y + H / 2 / cam.s);
   const step = [5, 2, 1, .5, .25, 1 / 6, 1 / 12, 1 / 60, 1 / 120].find(s => s * cam.s < 170) || 1 / 120; cx.globalAlpha = st.nogrid ? 0 : .55; cx.beginPath();
   for (let v = Math.ceil(x0 / step) * step; v < x1; v += step) { cx.moveTo(X(v), 0); cx.lineTo(X(v), H); } for (let v = Math.ceil(y0 / step) * step; v < y1; v += step) { cx.moveTo(0, Y(v)); cx.lineTo(W, Y(v)); } cx.stroke(); cx.globalAlpha = 1;
-  rings(geo.land); cx.fillStyle = pal.land; cx.fill('evenodd'); cx.strokeStyle = pal.coast; cx.lineWidth = 1; cx.stroke();
+  geoDraw(geo.land, pal.land, pal.coast);
   if (ch) { drawChart(); if (layer && !under) { drawLayer(1, sea ? 0 : 1); if (sea || !st.noshade) drawChart('land'); } } /* over a full chart the color is see-through, then NOAA's own land goes back on top of it, exact to the charted shoreline */
   if (layer && !sea) drawLayer(!under, 2);
-  if (layer) setKey(layKey()); else if (st.nofish) setKey('Your fish are hidden. Layers turns them back on'); else if (mode === 'heat') heat(); else { keyWas = ''; rate(); } /* a layer replaces the fish shading, and the fish show as dots */
+  if (layer) { const k = [layer, lay && (lay.g ? lay.g.t + '|' + lay.src + '|' + lay.lo + '|' + lay.hi : lay.wait ? 'w' : 'f'), st.noshade, st.noarrows, navigator.onLine, onlyTrip].join(); if (k !== keyFor) { keyFor = k; setKey(layKey()); } } else if (keyFor = '', st.nofish) setKey('Your fish are hidden. Layers turns them back on'); else if (mode === 'heat') heat(); else { keyWas = ''; rate(); } /* a layer replaces the fish shading, and the fish show as dots */
   if (onlyTrip) { const t = items.get(onlyTrip); if (t && t.track) { cx.beginPath(); t.track.forEach((p, i) => i ? cx.lineTo(X(p[2]), Y(p[1])) : cx.moveTo(X(p[2]), Y(p[1]))); cx.strokeStyle = pal.ink; cx.lineWidth = 1.5; cx.setLineDash([5, 4]); cx.stroke(); cx.setLineDash([]); } }
   if (wrecksOn()) drawWrecks();
   if (!st.nofish) for (const e of unapproved()) { if (e.lat == null) continue; cx.beginPath(); cx.arc(X(e.lon), Y(e.lat), 8, 0, 7); cx.setLineDash([3, 3]); cx.strokeStyle = pal.ink; cx.lineWidth = 2; cx.stroke(); cx.setLineDash([]); }
@@ -410,6 +431,7 @@ function render() {
   const label = (n, la, lo, right, dot) => { const x = X(lo), y = Y(la), w = cx.measureText(n).width, bx = right ? x - w - 8 : x + 8; if (x < 0 || x > W || y < 0 || y > H || boxes.some(b => bx < b[0] + b[2] && bx + w > b[0] && y - 9 < b[1] + b[3] && y + 9 > b[1])) return; if (bx < 2 || bx + w > W - 2) return; boxes.push([bx, y - 9, w, 18]); cx.lineWidth = 3; cx.strokeStyle = pal.bg; cx.fillStyle = pal.ink; if (dot) { cx.beginPath(); cx.arc(x, y, 2.5, 0, 7); cx.fill(); } cx.strokeText(n, bx, y + 4); cx.fillText(n, bx, y + 4); };
   if (cam.s > 90 && !st.nonames) for (const s of spots()) label(s.name, s.lat, s.lon, false, 1); if (cam.s > 35 && !ch && !st.nonames) NAMES.forEach(n => label(...n));
   if (picked) { const x = X(picked.lon), y = Y(picked.lat); cx.beginPath(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { cx.moveTo(x + a * 6, y + b * 6); cx.lineTo(x + a * 15, y + b * 15); } cx.lineCap = 'round'; cx.strokeStyle = pal.bg; cx.lineWidth = 4; cx.stroke(); cx.strokeStyle = pal.mag; cx.lineWidth = 1.6; cx.stroke(); cx.lineCap = 'butt'; cx.beginPath(); cx.arc(x, y, 2.6, 0, 7); cx.fillStyle = pal.mag; cx.fill(); cx.strokeStyle = pal.bg; cx.lineWidth = 1.2; cx.stroke(); } /* the picked point: a dot at the exact place, with cross hairs that leave it uncovered */
+  drawn = {x: cam.x, y: cam.y, s: cam.s, w: W, h: H}; warm();
   if (layer && !onlyTrip) fcWatch(); if (layer === 'temp') { clearTimeout(fitT); fitT = setTimeout(tempFit, 220); }
 }
 function heat() {
@@ -476,8 +498,8 @@ async function spotFc(loud) {
   } catch (x) { spotHold = Date.now() + 6e5; if (loud) toast(x === 429 ? 'The weather service is busy. Try again in a few minutes.' : 'The forecast did not load. Try again in a minute.'); }
   spotBusy = false; drawSpots();
 }
-function drawSpots() {
-  const sp = spots().slice(0, 40), d = spotData, now = Date.now(), wk = t => new Date(t).toLocaleString([], {weekday: 'short', hour: 'numeric'}), v = (x, u) => x == null ? 'none' : x + u;
+function buildSpots() {
+  const sp = spots().slice(0, 40), d = spotData, now = Date.now(), wk = t => wkHour(t), v = (x, u) => x == null ? 'none' : x + u;
   const cards = sp.map(s => { const r = d && d.rows[spotKey(s)], i = r ? r.T.findIndex(t => t > now - 54e5) : -1, head = `<div class="row wrap"><b>${esc(s.name)}</b><small>${L.ddm(s.lat, 1)}, ${L.ddm(s.lon, 0)}</small></div>`, btns = `<div class="row wrap"><button type="button" data-a="spotgo" data-la="${s.lat}" data-lo="${s.lon}">Show on map</button>${s.id ? `<button type="button" data-a="spotdel" data-s="${esc(s.id)}">Remove</button>` : ''}</div>`;
     if (i < 0) return `<div class="sp">${head}<p>${r ? 'That forecast has run out. Update it when you have a connection.' : spotBusy ? 'Getting the forecast' : 'No forecast yet'}</p>${btns}</div>`;
     const tide = r.turns.filter(x => x.at > now).slice(0, 4).map(x => x.k + ' about ' + clock(x.at) + (new Date(x.at).toDateString() === new Date(now).toDateString() ? '' : ' ' + new Date(x.at).toLocaleDateString([], {weekday: 'short'}))).join(', '), ix = []; for (let k = i; k < r.T.length; k += 2) ix.push(k);
@@ -485,6 +507,10 @@ function drawSpots() {
     return `<div class="sp">${head}<dl>${line.map(x => `<dt>${x[0]}</dt><dd>${x[1] || 'none from the model here'}</dd>`).join('')}</dl><div class="scroll"><table class="fct"><tr><th></th>${ix.map(k => '<th scope="col">' + wk(r.T[k]) + '</th>').join('')}</tr><tr><th scope="row">Wind kt</th>${ix.map(k => '<td>' + (r.wind[k] == null ? 'none' : Math.round(r.wind[k]) + ' ' + L.compass(r.dir[k])) + '</td>').join('')}</tr><tr><th scope="row">Waves ft</th>${ix.map(k => '<td>' + v(r.wave[k], '') + '</td>').join('')}</tr><tr><th scope="row">Water °F</th>${ix.map(k => '<td>' + v(r.sst[k], '') + '</td>').join('')}</tr></table></div>${btns}</div>`; }).join('');
   const when = d ? 'Forecast fetched ' + clock(d.at) + ' ' + day(d.at) + (now - d.at > 108e5 ? ', so it may be out of date' : '') + '.' : navigator.onLine ? '' : 'Needs a connection the first time.';
   $('spotsFc').innerHTML = `<h2>My Spots forecast</h2><p>Wind, waves, water temp and tide at each saved spot, from weather and ocean models. Wind and waves are where they come from. Tide times are the model's and can be half an hour off. ${when}</p><div class="row wrap">${sp.length ? `<button type="button" class="go" data-a="spotfc"${spotBusy ? ' disabled' : ''}>${spotBusy ? 'Getting the forecast' : d ? 'Update forecast' : 'Get forecast'}</button>` : ''}<button type="button" data-a="spotnew">Add a spot by coordinates</button></div>${sp.length ? cards : '<p>No spots saved yet. Tap the map and choose Save this point as a spot, or add one by its coordinates.</p>'}`;
+}
+let spotsDrawn = '';
+function drawSpots() { /* the cards are a lot of page to rebuild, so only when a spot, the forecast or the clock (every 10 minutes) has changed */
+  const sp = spots().slice(0, 40), d = spotData, now = Date.now(), key = [rev, items.size, d && d.at, spotBusy, navigator.onLine, Math.floor(now / 6e5)].join(); if (key !== spotsDrawn) { spotsDrawn = key; buildSpots(); }
   if (sp.length && !spotBusy && navigator.onLine && !PREVIEW && Date.now() > spotHold && (!d || now - d.at > 36e5 || sp.some(s => !d.rows[spotKey(s)]))) { spotHold = Date.now() + 6e5; spotFc(); } /* kept fresh by itself, at most once an hour */
 }
 function spotDlg(la, lo, name) { show(`<h2 id="dlgT">Save a spot</h2><label>Name<input id="sp-n" autocomplete="off" value="${esc(name || '')}"></label><label>Latitude<input id="sp-la" autocomplete="off" value="${la == null ? '' : esc(L.ddm(la, 1))}" placeholder="40° 06.150' N"></label><label>Longitude<input id="sp-lo" autocomplete="off" value="${lo == null ? '' : esc(L.ddm(lo, 0))}" placeholder="74° 01.860' W"></label><p>Degrees and minutes as on your plotter, or decimal degrees. With no letter, north and west are assumed.</p><div class="acts"><button type="button" class="go" data-a="spotput">Save spot</button><button type="button" data-a="close">Cancel</button></div>`); }
@@ -510,7 +536,7 @@ function drawHits() {
   const val = (v, word) => v == null ? '' : layer === 'temp' ? v.toFixed(1) + '°F' : layer === 'cur' ? Math.hypot(v[0], v[1]).toFixed(1) + ' kt ' + (word ? 'toward ' : '') + L.compass(Math.atan2(v[0], v[1]) * 180 / Math.PI) : (layer === 'wind' ? Math.round(Math.hypot(v[0], v[1])) + ' kt ' : Math.hypot(v[0], v[1]).toFixed(1) + ' ft ') + (word ? 'from ' : '') + L.compass(Math.atan2(-v[0], -v[1]) * 180 / Math.PI);
   const lv = layer && lay && lay.g ? L.gridAt(lay.g, picked.lat, picked.lon) : null, lt = lv == null ? '' : LAYERS[layer] + ' there: ' + val(lv, 1);
   /* the forecast for that one point, every 6 hours, read from the hours already loaded */
-  const wk = !onlyTrip && layer && fc && fc.lays.length > 2 ? fc.lays.filter((x, i) => i % 2 === 0 && x.hour).map(x => [x.g.t, val(L.gridAt(x.g, picked.lat, picked.lon))]) : [], week = wk.some(x => x[1]) ? `<h2>${LAYERS[layer]} at that point, next 7 days</h2><p>From the ${MODEL[layer].src.toLowerCase()}${layer === 'temp' ? '' : '. Directions are where the ' + (layer === 'cur' ? 'water is going' : layer + (layer === 'wave' ? 's come' : ' comes') + ' from')}.</p><div class="scroll"><table class="fct"><tr>${wk.map(x => '<th scope="col">' + new Date(x[0]).toLocaleString([], {weekday: 'short', hour: 'numeric'}) + '</th>').join('')}</tr><tr>${wk.map(x => '<td>' + (x[1] || 'none') + '</td>').join('')}</tr></table></div>` : '';
+  const wk = !onlyTrip && layer && fc && fc.lays.length > 2 ? fc.lays.filter((x, i) => i % 2 === 0 && x.hour).map(x => [x.g.t, val(L.gridAt(x.g, picked.lat, picked.lon))]) : [], week = wk.some(x => x[1]) ? `<h2>${LAYERS[layer]} at that point, next 7 days</h2><p>From the ${MODEL[layer].src.toLowerCase()}${layer === 'temp' ? '' : '. Directions are where the ' + (layer === 'cur' ? 'water is going' : layer + (layer === 'wave' ? 's come' : ' comes') + ' from')}.</p><div class="scroll"><table class="fct"><tr>${wk.map(x => '<th scope="col">' + wkHour(x[0]) + '</th>').join('')}</tr><tr>${wk.map(x => '<td>' + (x[1] || 'none') + '</td>').join('')}</tr></table></div>` : '';
   const r = 14 / cam.s * 60 * Math.cos(picked.lat * Math.PI / 180), h = shown.filter(e => L.nm(picked.lat, picked.lon, e.lat, e.lon) <= r).sort((a, b) => b.t - a.t);
   const what = picked.wreck ? 'Wreck charted by NOAA' + (picked.name ? ': ' + picked.name : '') + (picked.depth ? ', least depth ' + picked.depth + ' ft' : ', no depth given') : picked.mine ? 'Your spot: ' + picked.name : '';
   $('pin').textContent = (what ? what + '\n' : '') + L.ddm(picked.lat, 1) + ', ' + L.ddm(picked.lon, 0) + (lt ? '\n' + lt : '') + (h.length ? '\n' + plural(h.length, 'catch', 'catches') + ' here. Leave full screen for the list' : ''); /* shown only over the full-screen map, where the list below cannot be seen */
@@ -561,22 +587,29 @@ const LOAD = { /* for a past trip. Each gives {g: grid, src, hour: timed to the 
   },
   wind: a => one(a, 'wind'), wave: a => one(a, 'wave')
 };
+/* What changes with the layer: the time slider, the menu, the tapped point's readout and the picture. The filters, totals and calendar under the map do not, so they are left alone. */
+function layUi() { $('fcBar').hidden = !layer || !!onlyTrip; $('chart').classList.toggle('fc', !!layer && !onlyTrip); drawMenu(); drawHits(); paint(); }
 async function setLayer(k) {
-  layer = layer === k ? '' : k; lay = null; fc = null; fstep = 0; const t = items.get(onlyTrip), key = onlyTrip + '|' + layer;
+  layer = layer === k ? '' : k; lay = null; fc = null; fstep = 0; if (layer) try { localStorage.setItem('layUsed', '1'); } catch (_) {} const t = items.get(onlyTrip), key = onlyTrip + '|' + layer;
   if (layer && t) {
     if (!layCache.has(key)) {
-      lay = {wait: 1}; drawMap(); let r = null; const a = area(t);
+      lay = {wait: 1}; layUi(); let r = null; const a = area(t);
       try { if (a && !PREVIEW) { r = await LOAD[layer](a); r.at = a.t; [r.lo, r.hi] = range([r.g]); layCache.set(key, r); } } catch (_) { r = null; }
       if (onlyTrip + '|' + layer !== key) return; lay = r || {fail: 1};
     } else lay = layCache.get(key);
-  } else if (layer) { lay = {wait: 1}; drawMap(); return loadFc(); }
-  drawMap();
+  } else if (layer) { lay = {wait: 1}; layUi(); return loadFc(); }
+  layUi();
 }
 
 /* ---------- forecast: the same layers from now to 7 days out, over whatever water is on screen ---------- */
 /* Shown when no single trip is picked. One request covers every hour, so sliding through time needs no more service. */
 let fc = null, fstep = 0, fcTimer = 0, fcBox = null;
 const viewBox = pad => { const w = W / cam.s * pad / 2, h = H / cam.s * pad / 2, r = v => +v.toFixed(2); return {la0: r(Math.max(-75, iy(cam.y - h))), la1: r(Math.min(75, iy(cam.y + h))), lo0: r(cam.x - w), lo1: r(cam.x + w)}; };
+let warmed = false;
+function warm() { /* once you have used a weather layer, the forecast for the water on screen is fetched as soon as the Map opens */
+  if (warmed || PREVIEW || onlyTrip || !navigator.onLine) return; warmed = true; let used = null; try { used = localStorage.getItem('layUsed'); } catch (_) {} if (!used || layer) return;
+  setTimeout(() => { if (view !== 'map' || layer || fcBox) return; const a = fcBox = viewBox(2); meteo(a, 'wave', 12).catch(() => {}); meteo(a, 'wind', 12).catch(() => {}); }, 1200);
+}
 async function loadFc() {
   if (!layer || onlyTrip || !cam || !W) return;
   const v = viewBox(1), b = fcBox, a = b && v.la0 >= b.la0 && v.la1 <= b.la1 && v.lo0 >= b.lo0 && v.lo1 <= b.lo1 && (v.lo1 - v.lo0 > (b.lo1 - b.lo0) / 4 || (b.lo1 - b.lo0) / 11 < .04) ? b : (fcBox = viewBox(2)), key = layer + '|' + [a.la0, a.la1, a.lo0, a.lo1]; if (fc && fc.key === key && !fc.fail) return; /* the same patch of water is reused while the view stays inside it, so the kept answer serves the next layer */
@@ -600,7 +633,7 @@ async function loadFc() {
 function showFc() {
   if (!fc || !layer || onlyTrip) return; const n = fc.lays.length; fstep = Math.min(fstep, Math.max(0, n - 1));
   lay = fc.fail || !n ? {fail: 1} : fstep === 0 && fc.sat ? fc.sat : fc.lays[fstep];
-  const s = $('fcT'); s.max = Math.max(1, n - 1); s.value = fstep; $('fcL').textContent = !lay.g ? '' : fstep === 0 ? 'Now' : new Date(lay.g.t).toLocaleString([], {weekday: 'short', hour: 'numeric'});
+  const s = $('fcT'); s.max = Math.max(1, n - 1); s.value = fstep; $('fcL').textContent = !lay.g ? '' : fstep === 0 ? 'Now' : wkHour(lay.g.t);
   drawHits(); paint();
 }
 /* after a pan or zoom: fetch again only if the screen left the water already fetched, or zoomed in far enough to want finer detail */
@@ -634,7 +667,7 @@ function drawLayer(overChart, part) { /* part 1: only the color. part 2: only th
       const sm = document.createElement('canvas'); sm.width = d.m; sm.height = d.n; sm.getContext('2d').putImageData(im, 0, 0); const up = Math.max(1, Math.min(8, Math.floor(512 / Math.max(d.m, d.n)))), big = lay.img = document.createElement('canvas'), bc = (big.width = d.m * up, big.height = d.n * up, big.getContext('2d')); bc.imageSmoothingEnabled = true; bc.imageSmoothingQuality = 'high'; bc.drawImage(sm, 0, 0, big.width, big.height); lay.pal = pal; /* blended smooth once here, so each redraw only has to stretch a ready picture: careful blending on every frame is what makes a phone lag */
     }
     cx.globalAlpha = overChart ? .62 : .93; cx.drawImage(lay.img, X(d.lo0 - d.dlo / 2), H / 2 + (cam.y - y1) * cam.s, d.m * d.dlo * cam.s, (y1 - y0) * cam.s); cx.globalAlpha = 1;
-    if (!overChart) { cx.strokeStyle = pal.line; cx.lineWidth = 1; rings(geo.d200); cx.stroke(); rings(geo.d1000); cx.stroke(); }
+    if (!overChart) { geoDraw(geo.d200, null, pal.line); geoDraw(geo.d1000, null, pal.line); }
   }
   if (part === 1 || !d.b || cfg().noarrows) return;
   /* one arrow per grid square, thinned so they never crowd; length follows speed */
@@ -668,12 +701,12 @@ async function syncSat() {
   const pt = new Map(); let moved = 0, gap = 0;
   const hit = a => snap(iy(cam.y - (a[1] - H / 2) / cam.s), cam.x + (a[0] - W / 2) / cam.s);
   const zoom = (k, x, y) => { const wx = cam.x + (x - W / 2) / cam.s, wy = cam.y - (y - H / 2) / cam.s; cam.s = Math.min(60000, Math.max(12, cam.s * k)); cam.x = wx - (x - W / 2) / cam.s; cam.y = wy + (y - H / 2) / cam.s; paint(); };
-  const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const box = $('chart'), pos = e => { const r = box.getBoundingClientRect(); return [e.clientX - r.left - box.clientLeft, e.clientY - r.top - box.clientTop]; }; /* measured from the frame round the map, which stays put while the picture slides */
   cv.addEventListener('pointerdown', e => { try { cv.setPointerCapture(e.pointerId); } catch (_) {} pt.set(e.pointerId, pos(e)); if (pt.size === 1) moved = 0; gap = 0; });
-  cv.addEventListener('pointermove', e => { const a = pt.get(e.pointerId); if (!a) return; const b = pos(e); if (pt.size === 1) { const dx = b[0] - a[0], dy = b[1] - a[1]; moved += Math.abs(dx) + Math.abs(dy); cam.x -= dx / cam.s; cam.y += dy / cam.s; paint(); } pt.set(e.pointerId, b); if (pt.size === 2) { const [p, q] = [...pt.values()], d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (gap) zoom(d / gap, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); gap = d; moved = 99; } });
-  const up = e => { const a = pt.get(e.pointerId); pt.delete(e.pointerId); gap = 0; if (a && e.type === 'pointerup' && moved < 8 && !pt.size && placing) { const p = hit(a); placeAt(p.lat, p.lon, p.name); } else if (a && e.type === 'pointerup' && moved < 8 && !pt.size) { picked = hit(a); drawHits(); paint(); } };
+  cv.addEventListener('pointermove', e => { const a = pt.get(e.pointerId); if (!a) return; const b = pos(e); if (pt.size === 1) { const dx = b[0] - a[0], dy = b[1] - a[1]; moved += Math.abs(dx) + Math.abs(dy); cam.x -= dx / cam.s; cam.y += dy / cam.s; moving = performance.now() + 250; paint(); } pt.set(e.pointerId, b); if (pt.size === 2) { const [p, q] = [...pt.values()], d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (gap) { moving = performance.now() + 250; zoom(d / gap, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); } gap = d; moved = 99; } });
+  const up = e => { const a = pt.get(e.pointerId); pt.delete(e.pointerId); gap = 0; if (!pt.size && moving) { moving = 0; paint(); } if (a && e.type === 'pointerup' && moved < 8 && !pt.size && placing) { const p = hit(a); placeAt(p.lat, p.lon, p.name); } else if (a && e.type === 'pointerup' && moved < 8 && !pt.size) { picked = hit(a); drawHits(); paint(); } };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-  cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * .0016), ...pos(e)); }, {passive: false});
+  cv.addEventListener('wheel', e => { e.preventDefault(); moving = performance.now() + 250; zoom(Math.exp(-e.deltaY * .0016), ...pos(e)); }, {passive: false});
   cv.addEventListener('keydown', e => { const m = {ArrowLeft: [-60, 0], ArrowRight: [60, 0], ArrowUp: [0, -60], ArrowDown: [0, 60]}[e.key]; if (m) { cam.x += m[0] / cam.s; cam.y -= m[1] / cam.s; paint(); e.preventDefault(); } else if (e.key === '+' || e.key === '=') zoom(1.6, W / 2, H / 2); else if (e.key === '-') zoom(.625, W / 2, H / 2); else if (e.key === 'Enter') { picked = {lon: cam.x, lat: iy(cam.y)}; drawHits(); paint(); } });
   $('zoom').addEventListener('click', e => { const z = e.target.dataset.z; if (z === undefined) return; if (+z) zoom(+z, W / 2, H / 2); else { fit(); paint(); } });
   const ro = new ResizeObserver(paint); ro.observe($('chart'));
@@ -692,8 +725,8 @@ function drawMenu() {
 const menu = open => { $('layMenu').hidden = !open; $('layBtn').setAttribute('aria-expanded', open); };
 $('layBtn').addEventListener('click', () => menu($('layMenu').hidden));
 $('layMenu').addEventListener('click', e => { const t = e.target.closest('button'); if (!t) return; menu(false); const s = t.dataset.s, b = t.dataset.b;
-  if (s === 'heat' || s === 'rate') { mode = s; if (layer) setLayer(layer); else drawMap(); } else if (s) { if (layer !== s) setLayer(s); }
-  else if (b) { const c = cfg(); c.base = b; put(c); drawMap(); } });
+  if (s === 'heat' || s === 'rate') { mode = s; if (layer) setLayer(layer); else layUi(); } else if (s) { if (layer !== s) setLayer(s); }
+  else if (b) { const c = cfg(); c.base = b; put(c); layUi(); } });
 document.addEventListener('pointerdown', e => { if (!$('layMenu').hidden && !e.target.closest('#layMenu,#layBtn')) menu(false); });
 /* Full screen: the map fills the whole phone screen. Done with the page's own layout because iPhones do not let a web page use the real full-screen mode. */
 function setFull(on) { if ($('chart').classList.contains('full') === on) return; $('chart').classList.toggle('full', on); document.documentElement.classList.toggle('mapfull', on); $('fullBtn').setAttribute('aria-pressed', on); $('fullBtn').setAttribute('aria-label', on ? 'Leave full screen' : 'Full screen map'); drawMenu(); paint(); }

@@ -109,3 +109,4 @@ html.mapfull,html.mapfull body{overflow:hidden}
 #chart.full.fc #key{bottom:calc(70px + env(safe-area-inset-bottom,0px))}
 #toast{z-index:30}
 #zoom #fullBtn[aria-pressed=true]{background:var(--mag);color:var(--onmag)}
+#cv{transform-origin:50% 50%;will-change:transform}

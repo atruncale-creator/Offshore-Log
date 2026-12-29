@@ -301,6 +301,23 @@ L.grid = function (tb) {
   for (const x of r) { const k = Math.round((x[1] - g.la0) / g.dla) * m + Math.round((x[2] - g.lo0) / g.dlo); if (x[3] != null && (!g.b || x[4] != null)) { g.a[k] = x[3]; if (g.b) g.b[k] = x[4]; } }
   return g;
 };
+/* The same grid from NOAA's compact answer (.dods): the bare numbers, about a sixteenth the size of the rows above, which matters on a cell signal. One measure over one time only. Each number is 4 or 8 bytes, most significant first, after a short text heading that names them. Anything this does not recognise gives nothing, and the caller asks for the rows instead. Empty squares arrive as "not a number" or a huge stand-in value; both stay empty. */
+L.dods = function (buf) {
+  const u = new Uint8Array(buf), mark = [68, 97, 116, 97, 58, 10]; let p = -1;
+  for (let i = 0; i < Math.min(u.length - 6, 4000) && p < 0; i++) { let ok = true; for (let k = 0; k < 6; k++) if (u[i + k] !== mark[k]) { ok = false; break; } if (ok) p = i + 6; }
+  if (p < 0) return null;
+  let head = ''; for (let i = 0; i < p; i++) head += String.fromCharCode(u[i]);
+  if (/Int16|Int32|UInt|Byte|String|Structure|Sequence/.test(head)) return null;
+  const decl = []; head.replace(/(Float32|Float64)\s+(\w+)((?:\[\w+ = \d+\])+);/g, (_, type, name, dims) => { let n = 1; dims.replace(/= (\d+)/g, (_, d) => { n *= +d; }); decl.push({type, name, n}); });
+  if (decl.length < 4) return null;
+  const dv = new DataView(u.buffer, u.byteOffset, u.byteLength), out = {};
+  for (const d of decl) { const w = d.type === 'Float32' ? 4 : 8; if (p + 8 + d.n * w > u.length || dv.getUint32(p) !== d.n || dv.getUint32(p + 4) !== d.n) return null; p += 8; const a = new Float64Array(d.n); for (let i = 0; i < d.n; i++) a[i] = w === 4 ? dv.getFloat32(p + i * 4) : dv.getFloat64(p + i * 8); p += d.n * w; if (!(d.name in out)) out[d.name] = a; }
+  const v = out[decl[0].name], la = out.latitude, lo = out.longitude, t = out.time;
+  if (!v || !la || !lo || !t || t.length !== 1 || la.length < 2 || lo.length < 2 || v.length !== la.length * lo.length) return null;
+  const n = la.length, m = lo.length, flip = la[0] > la[n - 1], g = {la0: flip ? la[n - 1] : la[0], lo0: lo[0], dla: Math.abs(la[n - 1] - la[0]) / (n - 1), dlo: (lo[m - 1] - lo[0]) / (m - 1), n, m, t: Math.round(t[0]) * 1000, a: new Float32Array(n * m).fill(NaN), b: null}; /* to the second, as the rows give it */
+  for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const x = v[i * m + j]; if (x === x && Math.abs(x) < 9e5 && x !== -999 && x !== -9999 && x !== -32768 && x !== -32767) g.a[(flip ? n - 1 - i : i) * m + j] = x; }
+  return g;
+};
 /* the value in the grid square holding a point: a number, or [east, north] for arrows, or null where there is no data */
 L.gridAt = function (g, la, lo) { const i = Math.round((la - g.la0) / g.dla), j = Math.round((lo - g.lo0) / g.dlo), k = i * g.m + j; return i < 0 || j < 0 || i >= g.n || j >= g.m || g.a[k] !== g.a[k] ? null : g.b ? [g.a[k], g.b[k]] : g.a[k]; };
 

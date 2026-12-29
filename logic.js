@@ -7,7 +7,7 @@ const L = {};
 const UNITS = {zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19};
 const TENS = {twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90};
 L.digits = function (s) {
-  s = s.toLowerCase().replace(/[’]/g, "'").replace(/(\d),(\d{3})/g, '$1$2').replace(/½/g, '.5').replace(/(\d)c ?bass\b/g, '$1 sea bass').replace(/,\s*(?=tipped with\b)/g, ' ') /* the speech model hears "5 sea bass" as "5C bass" */
+  s = s.toLowerCase().replace(/[’]/g, "'").replace(/(\d),(\d{3})/g, '$1$2').replace(/½/g, '.5').replace(/\bhalf (?:a )?dozen\b/g, '6').replace(/\b(?:a|one) dozen\b/g, '12').replace(/\btwo dozen\b/g, '24').replace(/(\d)c ?bass\b/g, '$1 sea bass').replace(/,\s*(?=tipped with\b)/g, ' ') /* the speech model hears "5 sea bass" as "5C bass" */
     .replace(/\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)-/g, '$1 ');
   const tok = s.split(/(\s+|[,.;!?](?=\s|$))/), out = [];
   let cur = null, last = '', gap = '';
@@ -45,10 +45,16 @@ L.SPECIES = [
   ['Summer flounder', 'flukes?|(?:summer )?flounders?'], ['Winter flounder', 'winter flounders?'], ['Scup', 'scup|porg(?:y|ies)'], ['Bluefish', 'blue ?fish|gator blues?'],
   ['Weakfish', 'weak ?fish'], ['Cod', 'cod ?(?:fish)?'], ['Pollock', 'pollocks?'], ['Haddock', 'haddocks?'], ['Tilefish', '(?:golden |blueline )?tile ?fish|tiles'],
   ['Triggerfish', 'trigger ?fish|triggers?'], ['Cobia', 'cobias?'], ['King mackerel', 'king mackerels?|king ?fish'], ['Spanish mackerel', 'spanish mackerels?'],
-  ['Red snapper', 'red snappers?'], ['Grouper', 'groupers?|gags?'], ['Amberjack', 'amber ?jacks?|ajs?'], ['Mako', 'makos?'], ['Thresher', 'threshers?'], ['Shark', '(?:blue |sandbar |dusky |brown )?sharks?'], ['Sea robin', '(?:sea )?robins?'], ['Dogfish', 'dog ?fish|dogs'],
-  ['Conger eel', 'congers?(?: eels?)?'], ['Eel', '(?:american )?eels?'], ['Ocean pout', 'ocean pouts?|eel ?pouts?'], ['Skate', 'skates?'], ['Ling', 'lings?|red hakes?'], ['Whiting', 'whitings?|silver hakes?'], ['Cunner', 'cunners?|bergalls?'], ['Croaker', 'croakers?'], ['Blowfish', 'blow ?fish|puffers?'], ['Sheepshead', 'sheeps ?heads?'], ['Black drum', 'black drums?'], ['Red drum', 'red drums?|red ?fish']
+  ['Red snapper', 'red snappers?'], ['Grouper', 'groupers?'], ['Amberjack', 'amber ?jacks?|ajs?'], ['Mako', 'makos?'], ['Thresher', 'threshers?'], ['Shark', '(?:blue |sandbar |dusky |brown )?sharks?'], ['Sea robin', '(?:sea )?robins?'], ['Dogfish', 'dog ?fish|dogs'],
+  ['Conger eel', 'congers?(?: eels?)?'], ['Eel', '(?:american )?eels?'], ['Ocean pout', 'ocean pouts?|eel ?pouts?'], ['Skate', 'skates?'], ['Ling', 'lings?|red hakes?'], ['Whiting', 'whitings?|silver hakes?'], ['Cunner', 'cunners?|bergalls?'], ['Croaker', 'croakers?'], ['Blowfish', 'blow ?fish|puffers?'], ['Sheepshead', 'sheeps ?heads?'], ['Black drum', 'black drums?'], ['Red drum', 'red drums?|red ?fish|bull reds?'],
+  /* Florida and the Gulf */
+  ['Snook', 'snooks?|robalos?'], ['Tarpon', 'tarpons?|silver kings?'], ['Spotted seatrout', '(?:spotted |speckled )?(?:sea ?)?trouts?|specks?'], ['Gag grouper', 'gags?(?: groupers?)?'], ['Red grouper', 'red groupers?'], ['Black grouper', 'black groupers?'],
+  ['Goliath grouper', 'goliaths?(?: groupers?)?|jew ?fish'], ['Scamp', 'scamps?(?: groupers?)?'], ['Mangrove snapper', 'mangrove snappers?|gr[ae]y snappers?|mangroves|mangs?'], ['Lane snapper', 'lane snappers?'], ['Yellowtail snapper', 'yellow ?tails?(?: snappers?)?'],
+  ['Mutton snapper', 'muttons?(?: snappers?)?'], ['Vermilion snapper', 'vermilions?(?: snappers?)?|bee ?liners?'], ['Hogfish', 'hog ?fish|hog snappers?'], ['Permit', 'permits?'], ['Pompano', 'pompanos?'], ['Tripletail', 'triple ?tails?'],
+  ['Jack crevalle', 'jack crevalles?|crevalles?|jacks?'], ['Ladyfish', 'lady ?fish'], ['Blackfin tuna', 'black ?fins?(?: tunas?)?'], ['White grunt', '(?:white |key west )?grunts?'], ['Barracuda', 'barracudas?|cudas?'],
+  ['Blacktip shark', 'black ?tips?(?: sharks?)?'], ['Bull shark', 'bull sharks?'], ['Southern flounder', 'southern flounders?'], ['Gulf flounder', 'gulf flounders?']
 ].map(([n, r]) => [n, new RegExp('\\b(?:' + r + ')\\b')]);
-const LURE = 'jigs?|ballyhoo|bunker|squid|sand ?eels?|butterfish|spreader bar|side ?tracker|tracker bar|daisy chain|cedar plug|green machine|popper|stick ?bait|plug|trolling lure|ilander|islander|bucktail|gulp|teasers?|clams?|green crabs?|white leggers?|crabs?|mackerel|live bait|eels?|chunks?|spearing|feathers?|skirts?|spoon|mojo|swim ?shad|shad|soft plastic|rig|naked|mullet|minnows?|strip|tube|umbrella';
+const LURE = 'jigs?|ballyhoo|bunker|squid|sand ?eels?|butterfish|spreader bar|side ?tracker|tracker bar|daisy chain|cedar plug|green machine|popper|stick ?bait|plug|trolling lure|ilander|islander|bucktail|gulp|teasers?|clams?|green crabs?|white leggers?|crabs?|mackerel|live bait|eels?|chunks?|spearing|feathers?|skirts?|spoon|mojo|swim ?shad|shad|soft plastic|rig|naked|mullet|minnows?|strip|tube|umbrella|pilchards?|pin ?fish|shrimps?|greenbacks?|thread ?fins?|white ?bait|sardines?|cigar minnows?|pog(?:y|ies)|fiddler crabs?|fiddlers?|popping corks?|paddle ?tails?|top ?water';
 const lureRe = new RegExp('\\b(?:' + LURE + ')\\b');
 const posRe = /\b(?:(?:port|starboard|left|right|center|centre)(?: side)?(?: (?:long|short|wide|far|deep|inside|outside|flat|corner))?(?: ?(?:rigger|tracker|outrigger|flat ?line|corner|line|rod|bar))?|(?:long|short|wide|far) (?:rigger|tracker|outrigger|corner)|shotgun|way ?way ?back|whiskey line|flat ?line|planer|down ?rigger|bow rod|stern rod)\b/;
 L.MODES = {bottom: 'Bottom', troll: 'Troll', chunk: 'Chunk', jig: 'Jig', cast: 'Cast'};
@@ -56,11 +62,29 @@ L.TYPES = {start: 'Started fishing', leave: 'Left the spot', fish: 'Fish', updat
 const DIRS = {north:'N', northeast:'NE', east:'E', southeast:'SE', south:'S', southwest:'SW', west:'W', northwest:'NW'};
 const DIRRE = /\b(north ?east|north ?west|south ?east|south ?west|north|south|east|west)\b/;
 
-const BAITED = /\b(?:on|with|using|drifting|drifted|trolling|trolled|slinging|live|rigged|sand|dead|fresh)\s+(?:(?:a|an|the|some|live|rigged|whole|big|small|dead)\s+)*$/;
+/* More species, in a block of their own: fish of the north, sharks and rays, and seafood that is not fish. A name already in the list above is left alone. */
+[['Mackerel', '(?:atlantic |boston |tinker |chub )?mackerels?'], ['Herring', '(?:atlantic |sea |blueback )?herrings?'], ['Menhaden', 'menhadens?|bunkers?|pogies|pogy'], ['Shad', '(?:american|hickory|white) shads?'], ['Butterfish', 'butter ?fish'], ['Mullet', 'mullets?'],
+  ['Hake', '(?:white )?hakes?'], ['Cusk', 'cusks?'], ['Wolffish', 'wolf ?fish|ocean catfish'], ['Halibut', '(?:atlantic )?halibuts?'], ['Acadian redfish', 'acadian red ?fish|ocean perch'], ['Monkfish', 'monk ?fish|goose ?fish'], ['Spot', 'spot ?fish|norfolk spots?'],
+  ['Northern kingfish', 'northern king ?fish|king ?whitings?|sea mullets?'], ['White perch', 'white perch(?:es)?'], ['Smelt', 'smelts?'], ['Tomcod', 'tom ?cods?|frost ?fish'], ['Sculpin', 'sculpins?|sea ravens?'], ['Toadfish', '(?:oyster )?toad ?fish|oyster ?crackers?'],
+  ['Lizardfish', 'lizard ?fish'], ['Needlefish', 'needle ?fish|hound ?fish'], ['Sturgeon', 'sturgeons?'], ['Blackfin tuna', 'black ?fins?(?: tunas?)?'], ['Spearfish', 'spear ?fish'],
+  ['Blacktip shark', 'black ?tips?(?: sharks?)?'], ['Spinner shark', 'spinner sharks?'], ['Bull shark', 'bull sharks?'], ['Tiger shark', 'tiger sharks?'], ['Hammerhead', 'hammerheads?(?: sharks?)?'], ['Sand tiger', 'sand ?tigers?(?: sharks?)?'], ['Porbeagle', 'porbeagles?'],
+  ['Nurse shark', 'nurse sharks?'], ['Lemon shark', 'lemon sharks?'], ['Bonnethead', 'bonnet ?heads?(?: sharks?)?'], ['Sharpnose shark', 'sharp ?nose(?:s| sharks?)?'], ['Ray', 'sting ?rays?|(?:cownose|butterfly|bat|manta|eagle|southern|bullnose) rays?|rays'],
+  ['Lobster', '(?:american |maine |northern )?lobsters?'], ['Spiny lobster', 'spiny lobsters?|florida lobsters?|rock lobsters?'], ['Blue crab', 'blue ?claws?(?: crabs?)?|blue crabs?'], ['Stone crab', 'stone crabs?'], ['Jonah crab', 'jonah crabs?'], ['Rock crab', 'rock crabs?'], ['Crab', 'crabs?'],
+  ['Squid', 'squids?|calamari'], ['Octopus', 'octopus(?:es)?|octopi'], ['Scallop', '(?:bay |sea )?scallops?'], ['Clam', '(?:hard |surf |soft[- ]?shell |razor |cherrystone |littleneck )?clams?|quahogs?'], ['Oyster', 'oysters?'], ['Mussel', 'mussels?'], ['Whelk', 'whelks?|scungilli'], ['Conch', 'conchs?|conches'], ['Shrimp', 'shrimps?|prawns?']
+].forEach(([n, r]) => { if (!L.SPECIES.some(x => x[0] === n)) L.SPECIES.push([n, new RegExp('\\b(?:' + r + ')\\b')]); });
+/* Many of these are bait far more often than a catch. After bait wording ("on a live eel", "drifting eels", "tog on green crab") or before a bait or lure word ("squid strip", "bunker spoon") they stay bait. The first group also gives way to any other fish named in the same breath. */
+const BAITED = /\b(?:on|with|using|ate|took|drifting|drifted|trolling|trolled|slinging|live|rigged|sand|dead|fresh|green|fiddler|hermit|cut|salted|frozen|chunked|swim|rubber|soft)\s+(?:(?:a|an|the|some|live|rigged|whole|big|small|dead|fresh|cut|green|fiddler|salted|frozen|half|piece of|pieces of|strip of|strips of|chunk of|chunks of)\s+)*$/;
+const BAITWORD = /^ (?:strips?|chunks?|bell(?:y|ies)|heads?|baits?|rigs?|pieces?|fillets?|bars?|chains?|spoons?|jigs?|skirts?|teasers?|lures?|fl(?:y|ies)|tipped)\b/, GEAR = /^ (?:pots?|traps?|buoys?|boats?|gear)\b/;
+const BAIT1 = new Set(['Eel', 'Squid', 'Clam', 'Crab', 'Shrimp', 'Mussel', 'Menhaden', 'Herring', 'Mackerel', 'Butterfish', 'Mullet', 'Whelk', 'Conch', 'Pinfish', 'Pilchard', 'Ballyhoo']), BAIT2 = new Set(['Bonito', 'Skipjack', 'Bluefish', 'Shad', 'Smelt', 'Spot', 'Blue crab', 'Rock crab', 'Jonah crab', 'Ladyfish', 'Blue runner']);
 L.species = function (s) {
-  let best = null;
-  for (const [n, r] of L.SPECIES) { const m = r.exec(s); if (m && n === 'Eel' && BAITED.test(s.slice(0, m.index))) continue; /* an eel is bait far more often than a catch: "on a live eel", "drifting eels", "sand eels" stay bait */ if (m && (!best || m[0].length > best.m.length || (m[0].length === best.m.length && m.index < best.i))) best = {n, i: m.index, m: m[0]}; }
-  return best;
+  let best = null, low = null;
+  for (const [n, r] of L.SPECIES) {
+    const m = r.exec(s); if (!m) continue; const after = s.slice(m.index + m[0].length), b1 = BAIT1.has(n);
+    if (GEAR.test(after) || ((b1 || BAIT2.has(n)) && (BAITED.test(s.slice(0, m.index)) || BAITWORD.test(after)))) continue;
+    const c = {n, i: m.index, m: m[0]}, o = b1 ? low : best;
+    if (!o || c.m.length > o.m.length || (c.m.length === o.m.length && c.i < o.i)) { if (b1) low = c; else best = c; }
+  }
+  return best || low;
 };
 
 /* ---------- words to a draft entry ---------- */
@@ -110,7 +134,7 @@ L.parse = function (text) {
 
   if (sp) e.species = sp.n;
   /* counts: "12 keepers, 20 shorts, 3 lost" or "5 sea bass" */
-  const k = /\b(\d+)(?: \w+)?(?: \w+)? ?keepers?\b/.exec(s) || /\bkept (\d+)\b/.exec(s), sh = /\b(\d+) (?:shorts?|throw ?backs?|undersized?)\b/.exec(s), rel = /\breleased (\d+)\b/.exec(s) || /\b(\d+) released\b/.exec(s);
+  const k = /\b(\d+)(?: \w+)?(?: \w+)? ?keepers?\b/.exec(s) || /\bkept (\d+)\b/.exec(s) || /\b(\d+)(?! ?(?:inch|inches|in|feet|foot|ft|pounds?|lbs?|degrees?|fathoms?)\b)(?: [a-z]+){0,2} kept\b/.exec(s), /* also '3 kept' and '2 jonah crabs kept', but never a size: '26 inches kept' */ sh = /\b(\d+) (?:shorts?|throw ?backs?|undersized?)\b/.exec(s), rel = /\breleased (\d+)\b/.exec(s) || /\b(\d+) released\b/.exec(s);
   const lo = /\blost (\d+)(?! ?(?:lb|pound|inch|ft|feet))\b/.exec(s) || /\b(\d+)(?: more)? (?:lost|pulled hooks?|break ?offs?)\b/.exec(s);
   let c = null;
   if (sp) { const b = s.slice(0, sp.i).match(/(\d+)(?: (?!pound|lb|inch|ft|feet|degree)[a-z]+){0,2} ?$/); if (b) c = N(b[1]); }
@@ -121,6 +145,8 @@ L.parse = function (text) {
   else if (out.lost && !(k || sh)) { if (out.landed && c > 0) e.lost = 1; else { e.lost = c || 1; e.count = 0; } }
   if (e.count == null && out.landed) e.count = 1;
   if (e.kept == null && e.count === 1) { if (/\b(released|let (?:him|her|it) go|short|undersized?|tagged)\b/.test(s)) e.kept = 0; else if (/\b(kept|keeper|in the box|gaffed)\b/.test(s)) e.kept = 1; }
+  /* 'two snook on live pilchards, released', 'released both': a plain release with no number and no word of any kept means none were kept */
+  if (e.kept == null && e.count > 1 && /\breleased(?: (?:them all|all of them|them|both|all|em))?(?=\s*(?:$|[,.;]))/.test(s) && !/\b(kept|keepers?|in the box)\b/.test(s)) e.kept = 0;
   if (e.count === 0) e.kept = null;
   e.open = e.type === 'fish' && e.count == null && e.lost == null;
 

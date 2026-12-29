@@ -2,7 +2,9 @@
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0d1a20);--ink:light-dark(#10191d,#eef4f5);--soft:light-dark(#4a5a61,#a9bac0);--rule:light-dark(#b9cbd2,#2f454e);--panel:light-dark(#eaf4f7,#142831);--shallow:light-dark(#cfe6ee,#1b3843);--shelf:light-dark(#e9f4f7,#122a34);--deep:light-dark(#fff,#0b1a21);--land:light-dark(#ecdcae,#4a432c);--coast:light-dark(#7d6c3b,#a4935d);--line:light-dark(#8fb6c4,#335764);--mag:light-dark(#0e3a5c,#fff);--onmag:light-dark(#fff,#0d1a20);--warn:light-dark(#8a4b12,#e0a860);--onwarn:light-dark(#fff,#1c1206);--lane:light-dark(#2b6a94,#7fb6d6);--work:light-dark(#8a5a1e,#c9a05a);--h1:light-dark(#c9a05a,#6b4f22);--h2:light-dark(#a5722c,#a87d3c);--h3:light-dark(#7a4a14,#dcb26e);--h4:light-dark(#3f2407,#fff0cf);--t1:#bfe6f5;--t2:#3fb56b;--t3:#f2e03a;--t4:#e0322b;--t5:#7a1fa2}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-html,body{height:100%}
+html,body{height:100%;overscroll-behavior-y:contain}/* Android: pulling down at the top must not reload the app in the middle of a trip */
+button,nav a,summary,.pill{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}header button.pill{min-height:44px}
+@media (max-height:780px){.rec #say{padding:10px 14px}.rec #say h2,.rec #say li span,.rec #say p{display:none}.rec #say ul{gap:8px 14px}.rec #say li{font-size:18px}.rec #talk{width:min(50vw,190px);margin:26px auto 30px}}/* short screens, or a phone set to large display size: the list shrinks to its headings so the button that stops the recording stays in view *//* a long press on a control must not select its words or open a copy menu */
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 B612,Verdana,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
 h1{font-size:24px;line-height:1.2;margin:0 0 6px}h2{font-size:18px;margin:28px 0 6px}p{margin:0 0 12px;color:var(--soft)}
 header{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--shallow);padding:max(10px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px))}
@@ -129,3 +131,20 @@ nav a:active,.item:active,summary:active{opacity:.55}
 @media(hover:hover){button:hover:not(:disabled):not(.item){filter:brightness(.95)}}
 #cv{cursor:crosshair}
 #hits a{color:var(--mag);font-weight:700}
+.fct th[scope=row]{white-space:normal;max-width:96px;text-align:left}
+#tripHead .go.big{display:block;width:100%;min-height:68px;margin:12px 0 10px;font-size:23px;border-radius:14px}#tripHead>p{font-size:15px;line-height:1.35}
+.trk{display:flex;align-items:center;gap:7px}.dot{flex:none;width:11px;height:11px;border-radius:50%;background:var(--soft)}.dot.ok{background:light-dark(#1d7f4a,#5fd394)}.dot.mid{background:var(--h2)}.dot.bad{background:var(--warn)}
+#trkLine{margin:12px 0 0;padding-top:10px;border-top:1px solid var(--rule);font-size:15px}#tripHead button.sure{background:var(--warn);border-color:var(--warn);color:var(--onwarn);font-weight:700}
+#say{background:var(--card);color:var(--ink);border-radius:14px;padding:14px 16px}#say h2{margin:0 0 10px;font-size:17px}#say ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:11px 14px}#say li{font-size:20px;font-weight:700;line-height:1.15}#say li span{display:block;margin-top:2px;font-size:14px;font-weight:400;color:var(--soft)}#say p{margin:12px 0 0;padding-top:10px;border-top:1px solid var(--rule);font-size:15px;line-height:1.4}
+#v-log.rec #tripHead,#v-log.rec #setup,#v-log.rec #typeForm{display:none}#v-log.rec #talk{margin:30px auto 32px}
+#key .sk{display:block;position:relative;width:min(250px,100%);height:26px;margin:1px 8px 2px}#key .sk i{display:block;width:100%;height:10px;margin:0;border-radius:2px}#key .sk em{position:absolute;top:11px;transform:translateX(-50%);font-style:normal;font-size:11px;color:var(--soft)}
+/* species pictures: one sheet of engravings on a paper chip, the same in light and dark */
+:root{--pic:light-dark(#f4ecd8,#d6ccb2)}
+.fp{display:block;flex:none;width:60px;height:25px;border-radius:5px;background:var(--pic) url(fishpics.webp) 0 0/720px auto no-repeat;background-blend-mode:multiply}.fp.big{width:96px;height:40px;background-size:1152px auto;border-radius:7px}
+svg.fp.sil{background:none;fill:var(--soft);stroke:none}.lead .fp{margin-bottom:1px}
+.fps{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 6px}.fps:empty{display:none}
+.spf{font-size:14px;color:var(--soft)}#spBtn{display:flex;align-items:center;gap:8px;width:100%;margin-top:3px;padding:6px 10px;text-align:left;font-size:16px;color:var(--ink);background:var(--card);border:1.5px solid var(--rule);border-radius:10px}#spBtn span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#spBtn::after{content:"";flex:none;border:5px solid transparent;border-top-color:var(--soft);margin-top:5px}
+.spg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:14px 0}.spk{display:grid;justify-items:start;align-content:start;gap:4px;min-height:64px;padding:10px 12px;text-align:left;background:var(--card);border:1.5px solid var(--rule);border-radius:12px;color:var(--ink)}.spk b{font-size:16px}.spk span{font-size:13px;color:var(--soft)}.spk.on{border-color:var(--mag);box-shadow:inset 0 0 0 1.5px var(--mag)}
+/* key to the map marks in Map layers: white marks with a navy edge on a chip of water blue, as on the map */
+.mkey{display:grid;gap:8px;margin:8px 0 12px}.mkey span{display:flex;align-items:center;gap:10px;font-size:15px}.mkey svg{flex:none;width:34px;height:34px;border-radius:8px;background:light-dark(#8fb6c4,#335764)}.mkey .f{fill:#fff;stroke:#0b2a40;stroke-width:1.3;stroke-linejoin:round}.mkey .s{fill:none;stroke:#0b2a40;stroke-width:3.4;stroke-linecap:round}.mkey .s2{fill:none;stroke:#fff;stroke-width:1.4;stroke-linecap:round}
+.fields .spf{grid-column:1/-1}

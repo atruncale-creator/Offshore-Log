@@ -2,3 +2,5 @@
 /erddap/*  https://coastwatch.pfeg.noaa.gov/erddap/:splat  200
 # The chlorophyll layer comes from NOAA CoastWatch's other server.
 /cwerd/*  https://coastwatch.noaa.gov/erddap/:splat  200
+# Live buoy readings, for the forecast comparison.
+/ndbc/*  https://www.ndbc.noaa.gov/:splat  200

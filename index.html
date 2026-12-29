@@ -12,6 +12,7 @@
 <main>
 <section id="v-log" class="view" hidden>
   <div id="tripHead"></div><div id="setup"></div>
+  <div id="say" hidden aria-live="polite"><h2>Say what you can</h2><ul><li>Fish and how many<span>3 sea bass</span></li><li>Size<span>biggest 19, smallest 14</span></li><li>Kept or released<span>kept 2</span></li><li>Lure or bait<span>on a diamond jig</span></li><li>Depth caught<span>40 feet down</span></li><li>Structure<span>on the wreck</span></li><li>Water depth<span>in 120 feet of water</span></li><li>Water temp<span>water 58 degrees</span></li></ul><p>New spot: <b>Starting fishing on the north barge</b>. Moving on: <b>Leaving the spot</b>.</p></div>
   <button id="talk" type="button" aria-describedby="talkSub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v5a4 4 0 0 0 4 4Zm7-4a7 7 0 0 1-14 0M12 18v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><b id="talkMain">Talk</b><span id="talkSub">Time and position save the moment you press</span></button>
   <form id="typeForm"><label for="typed">Or type or dictate an entry</label><div class="row"><input id="typed" autocomplete="off" placeholder="5 sea bass on diamond jig, biggest 19"><button type="submit">Save</button></div></form>
   <h2 id="feedTitle"></h2><div id="feed" class="list"></div>
@@ -32,7 +33,7 @@
   <aside id="side">
     <h1 id="mapTitle"></h1>
     <div id="monthRow" role="group" aria-label="Months"></div>
-    <div class="fields"><label>Species<select id="f-species"></select></label><label>Result<select id="f-result"><option value="">All</option><option value="landed">Landed</option><option value="kept">Kept</option><option value="lost">Lost</option></select></label></div>
+    <div class="fields"><div class="spf"><span id="spL">Species</span><button type="button" id="spBtn" data-a="sppick" aria-labelledby="spL spBtn"><span>All species</span></button><select id="f-species" hidden aria-hidden="true" tabindex="-1"></select></div><label>Result<select id="f-result"><option value="">All</option><option value="landed">Landed</option><option value="kept">Kept</option><option value="lost">Lost</option></select></label></div>
     <details id="more"><summary>More filters<span id="fCount"></span></summary><div class="fields">
       <label>Kind of fishing<select id="f-mode"></select></label><label>Year<select id="f-year"></select></label>
       <label>Water from °F<input id="f-t0" type="number" inputmode="decimal"></label><label>Water to °F<input id="f-t1" type="number" inputmode="decimal"></label>
@@ -52,5 +53,5 @@
 <nav id="tabs"><a href="#log" data-v="log"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a4 4 0 0 0 4-4V7a4 4 0 0 0-8 0v4a4 4 0 0 0 4 4Zm7-4a7 7 0 0 1-14 0M12 18v3"/></svg><span>Log</span></a><a href="#review" data-v="review"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg><span>Review</span><b id="badge" hidden></b></a><a href="#map" data-v="map"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2ZM9 4v14m6-12v14"/></svg><span>Map</span></a><a href="#trips" data-v="trips"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6ZM9 8h6M9 12h6M9 16h4"/></svg><span>Trips</span></a><a href="#more" data-v="more"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg><span>More</span></a></nav>
 <dialog id="dlg" aria-labelledby="dlgT"><form method="dialog" id="dlgF"></form></dialog>
 <div id="toast" role="status" hidden></div>
-<script src="geo.js"></script><script src="wrecks.js"></script><script src="reefs.js"></script><script src="lanes.js"></script><script src="grounds.js"></script><script src="logic.js"></script><script src="app.js"></script>
+<script src="geo.js"></script><script src="wrecks.js"></script><script src="reefs.js"></script><script src="lanes.js"></script><script src="grounds.js"></script><script src="buoys.js"></script><script src="gulf-wrecks.js"></script><script src="rocks.js"></script><script src="gulf-reefs.js"></script><script src="gulf-places.js"></script><script src="gulf-buoys.js"></script><script src="logic.js"></script><script src="fishpics.js"></script><script src="app.js"></script>
 </body></html>

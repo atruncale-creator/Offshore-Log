@@ -45,7 +45,8 @@ L.SPECIES = [
   ['Summer flounder', 'flukes?|(?:summer )?flounders?'], ['Winter flounder', 'winter flounders?'], ['Scup', 'scup|porg(?:y|ies)'], ['Bluefish', 'blue ?fish|gator blues?'],
   ['Weakfish', 'weak ?fish'], ['Cod', 'cod ?(?:fish)?'], ['Pollock', 'pollocks?'], ['Haddock', 'haddocks?'], ['Tilefish', '(?:golden |blueline )?tile ?fish|tiles'],
   ['Triggerfish', 'trigger ?fish|triggers?'], ['Cobia', 'cobias?'], ['King mackerel', 'king mackerels?|king ?fish'], ['Spanish mackerel', 'spanish mackerels?'],
-  ['Red snapper', 'red snappers?'], ['Grouper', 'groupers?|gags?'], ['Amberjack', 'amber ?jacks?|ajs?'], ['Mako', 'makos?'], ['Thresher', 'threshers?'], ['Shark', '(?:blue |sandbar |dusky |brown )?sharks?'], ['Sea robin', '(?:sea )?robins?'], ['Dogfish', 'dog ?fish|dogs']
+  ['Red snapper', 'red snappers?'], ['Grouper', 'groupers?|gags?'], ['Amberjack', 'amber ?jacks?|ajs?'], ['Mako', 'makos?'], ['Thresher', 'threshers?'], ['Shark', '(?:blue |sandbar |dusky |brown )?sharks?'], ['Sea robin', '(?:sea )?robins?'], ['Dogfish', 'dog ?fish|dogs'],
+  ['Conger eel', 'congers?(?: eels?)?'], ['Eel', '(?:american )?eels?'], ['Ocean pout', 'ocean pouts?|eel ?pouts?'], ['Skate', 'skates?'], ['Ling', 'lings?|red hakes?'], ['Whiting', 'whitings?|silver hakes?'], ['Cunner', 'cunners?|bergalls?'], ['Croaker', 'croakers?'], ['Blowfish', 'blow ?fish|puffers?'], ['Sheepshead', 'sheeps ?heads?'], ['Black drum', 'black drums?'], ['Red drum', 'red drums?|red ?fish']
 ].map(([n, r]) => [n, new RegExp('\\b(?:' + r + ')\\b')]);
 const LURE = 'jigs?|ballyhoo|bunker|squid|sand ?eels?|butterfish|spreader bar|side ?tracker|tracker bar|daisy chain|cedar plug|green machine|popper|stick ?bait|plug|trolling lure|ilander|islander|bucktail|gulp|teasers?|clams?|green crabs?|white leggers?|crabs?|mackerel|live bait|eels?|chunks?|spearing|feathers?|skirts?|spoon|mojo|swim ?shad|shad|soft plastic|rig|naked|mullet|minnows?|strip|tube|umbrella';
 const lureRe = new RegExp('\\b(?:' + LURE + ')\\b');
@@ -55,9 +56,10 @@ L.TYPES = {start: 'Started fishing', leave: 'Left the spot', fish: 'Fish', updat
 const DIRS = {north:'N', northeast:'NE', east:'E', southeast:'SE', south:'S', southwest:'SW', west:'W', northwest:'NW'};
 const DIRRE = /\b(north ?east|north ?west|south ?east|south ?west|north|south|east|west)\b/;
 
+const BAITED = /\b(?:on|with|using|drifting|drifted|trolling|trolled|slinging|live|rigged|sand|dead|fresh)\s+(?:(?:a|an|the|some|live|rigged|whole|big|small|dead)\s+)*$/;
 L.species = function (s) {
   let best = null;
-  for (const [n, r] of L.SPECIES) { const m = r.exec(s); if (m && (!best || m[0].length > best.m.length || (m[0].length === best.m.length && m.index < best.i))) best = {n, i: m.index, m: m[0]}; }
+  for (const [n, r] of L.SPECIES) { const m = r.exec(s); if (m && n === 'Eel' && BAITED.test(s.slice(0, m.index))) continue; /* an eel is bait far more often than a catch: "on a live eel", "drifting eels", "sand eels" stay bait */ if (m && (!best || m[0].length > best.m.length || (m[0].length === best.m.length && m.index < best.i))) best = {n, i: m.index, m: m[0]}; }
   return best;
 };
 
@@ -142,7 +144,7 @@ L.parse = function (text) {
     if (b && lureRe.test(b[1]) && !(pm && b[1].trim() === pm[0])) { e.bait = b[1].replace(posRe, '').replace(/ (?:in|at|down) \d+.*$/, '').replace(/^(?:on|with|the|a) /, '').replace(/ (?:on|with|the)$/, '').trim(); break; }
   }
   if (!e.bait) { const q = new RegExp('((?:(?:green|pink|blue|black|purple|white|zucchini|gold|silver|pearl|rainbow|diamond|live|dead|rigged|chunk|butterfly|slow pitch) )*(?:' + LURE + ')(?: tipped with \\w+)?)\\b').exec(pm ? s.replace(pm[0], ' | ') : s); if (q) e.bait = q[1]; }
-  if (e.bait && e.species && L.species(e.bait) && L.species(e.bait).m === e.bait) delete e.bait;
+  if (e.bait && e.species && (sp && sp.m.split(' ').includes(e.bait) || L.species(e.bait) && L.species(e.bait).m === e.bait && L.species(e.bait).n === e.species)) delete e.bait; /* the fish itself was taken for the bait: "caught an eel" */
   return clean(e);
 };
 function clean(e) { for (const k in e) if (e[k] === null || e[k] === undefined || e[k] === '' || e[k] === false) delete e[k]; return e; }

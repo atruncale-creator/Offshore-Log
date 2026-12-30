@@ -6,7 +6,7 @@
    - the answer keeps its status and type and stays compressed as the far server sent it;
    - good answers are kept at Cloudflare's edge for a while, so many devices looking at the same water share one request to NOAA;
    - nothing is logged, so positions in the requests are not written down here.
-   On Netlify the same paths are served by _redirects and netlify/functions/wx.mjs. */
+   On Netlify the same paths are served by netlify.toml and netlify/functions/wx.mjs. */
 
 const TIMEOUT = 25000; /* NOAA's satellite servers can take 10 to 15 s for a first picture; the app gives up at 12 to 20 s itself */
 

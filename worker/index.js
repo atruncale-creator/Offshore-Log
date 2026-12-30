@@ -6,7 +6,7 @@
    of what may pass (functions/_relay.js: GET only, this site's own pages only, fixed far host, allow-listed paths, kept copies, nothing logged).
 
    Adding a pass-through path takes three steps: a file under functions/, a line in ROUTES below, and its prefix in run_worker_first in wrangler.jsonc
-   (plus the pass-through list in sw.js and, while Netlify is still in use, _redirects). */
+   (plus the pass-through list in sw.js and, while Netlify is still in use, netlify.toml). */
 import {onRequest as erddap} from '../functions/erddap/[[path]].js';
 import {onRequest as cwerd} from '../functions/cwerd/[[path]].js';
 import {onRequest as ndbc} from '../functions/ndbc/[[path]].js';

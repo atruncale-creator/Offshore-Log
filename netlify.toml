@@ -1,0 +1,21 @@
+# For the old Netlify address only. Cloudflare does not read this file.
+# These rules used to live in a file called _redirects, but Cloudflare reads any file of that name and refuses these rules.
+# Delete this file and the netlify/ folder once the Netlify site is turned off.
+
+# Lets the app read NOAA satellite data, which a web page cannot fetch directly. Used by the map layers in app.js.
+[[redirects]]
+  from = "/erddap/*"
+  to = "https://coastwatch.pfeg.noaa.gov/erddap/:splat"
+  status = 200
+
+# The chlorophyll layer comes from NOAA CoastWatch's other server.
+[[redirects]]
+  from = "/cwerd/*"
+  to = "https://coastwatch.noaa.gov/erddap/:splat"
+  status = 200
+
+# Live buoy readings, for the forecast comparison.
+[[redirects]]
+  from = "/ndbc/*"
+  to = "https://www.ndbc.noaa.gov/:splat"
+  status = 200

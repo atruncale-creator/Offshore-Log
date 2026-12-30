@@ -9,7 +9,7 @@
 /wrangler.jsonc
 /wrangler.toml
 /_routes.json
-/_redirects
+/netlify.toml
 /.assetsignore
 /.gitignore
 /README.txt

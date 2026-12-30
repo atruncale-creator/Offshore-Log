@@ -17,7 +17,7 @@ After every trip: Settings > Make a backup, and keep the file somewhere other th
 Hosting
 The site is served by Cloudflare as a Worker with static files. wrangler.jsonc says how, .assetsignore lists what is not published, worker/index.js and functions/ pass a few fixed paths through to NOAA and the weather service (/erddap, /cwerd, /ndbc, /wx), _headers sets security headers and 404.html is the "not found" page. Cloudflare runs "npx wrangler deploy" on every push to main.
 The paid weather key is a Secret named OPEN_METEO_KEY in the Cloudflare dashboard. It is never written in this repository.
-_redirects, netlify/ and _routes.json belong to the earlier Netlify and Cloudflare Pages setups. They are kept until the old address is turned off and are not published by Cloudflare.
+netlify.toml, netlify/ and _routes.json belong to the earlier Netlify and Cloudflare Pages setups. They are kept until the old address is turned off and are not published by Cloudflare.
 The old all-in-one data files (wrecks.js, reefs.js, rocks.js, lanes.js, grounds.js, buoys.js, coast.json and the gulf-* files) are no longer read by the app; regions/ replaced them.
 
 Changing the app

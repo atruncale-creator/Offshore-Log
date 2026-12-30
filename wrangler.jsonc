@@ -4,11 +4,11 @@
   // Should be the name shown at the top of the Worker's page in the Cloudflare dashboard. Cloudflare's build deploys to the
   // Worker it is connected to and warns when this differs. If a build log ever says the name does not match, the fix is
   // this one line: put the dashboard's name here and push.
-  "name": "greenhornangler",
+  "name": "greenhorn-app",
   "main": "worker/index.js",
   "compatibility_date": "2026-12-29",
   // The address ending in workers.dev stays on until the domain is attached and checked. The log is stored per address,
-  // so once greenhornangler.com works this becomes false and the app has one address only.
+  // so once greenhornangler.app works this becomes false and the app has one address only.
   "workers_dev": true,
   "preview_urls": false,
   // Cloudflare turns request logs on for new Workers. They record each address asked for, and the map's requests

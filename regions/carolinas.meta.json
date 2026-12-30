@@ -1,0 +1,340 @@
+{
+ "id": "carolinas",
+ "name": "The Carolinas",
+ "say": "Virginia line to the Savannah River: the Outer Banks and the sounds, Cape Lookout, Cape Fear, the Grand Strand, Charleston and Hilton Head.",
+ "box": [
+  32.03,
+  -81.3,
+  36.55,
+  -74.5
+ ],
+ "built": "2026-12-29",
+ "counts": {
+  "wrecks": 599,
+  "wrecksListedByApp": 260,
+  "rocks": 357,
+  "rockNames": 6,
+  "reefSites": 108,
+  "reefPieces": 3022,
+  "places": 55,
+  "grounds": 57,
+  "named": 64,
+  "buoys": 39,
+  "buoysWithHistory": 37,
+  "lanes": 23
+ },
+ "bytes": {
+  "carolinas.json": {
+   "raw": 209378,
+   "gzip": 54043
+  },
+  "carolinas-coast.json": {
+   "raw": 2742151,
+   "gzip": 1051359
+  },
+  "_handover-gafl.json": {
+   "raw": 19469,
+   "gzip": 6284
+  }
+ },
+ "coast": {
+  "counties": 25,
+  "note": "18 North Carolina and 7 South Carolina coastal counties. Georgia bank of the Savannah River is not included.",
+  "levels": [
+   {
+    "t": 0.125,
+    "squares": 407
+   },
+   {
+    "t": 0.5,
+    "squares": 46
+   },
+   {
+    "t": 2,
+    "squares": 7
+   }
+  ],
+  "origin": [
+   -82,
+   31
+  ]
+ },
+ "sources": [
+  {
+   "what": "wrecks; rocks, obstructions, foul ground; place names; lanes",
+   "who": "NOAA Office of Coast Survey, ENC Direct to GIS (harbour, approach, coastal, general bands)",
+   "url": "https://encdirect.noaa.gov/arcgis/rest/services/encdirect",
+   "fetched": "2026-12-29"
+  },
+  {
+   "what": "North Carolina artificial reefs: material, depths, years, ocean reef outlines",
+   "who": "NC Division of Marine Fisheries, ReefMaterial2023_ (layers 0 and 1), last edited 2023-10-03; reef names from DMF_ReefGuide layer 0",
+   "url": "https://services2.arcgis.com/kCu40SDxsCGcuUWO/ArcGIS/rest/services/ReefMaterial2023_/FeatureServer",
+   "fetched": "2026-12-29"
+  },
+  {
+   "what": "North Carolina oyster sanctuaries: boundaries and material",
+   "who": "NC Division of Marine Fisheries, OS_Boundaries_2024 and Sanctuary_Materials (edited 2024-07-12)",
+   "url": "https://services2.arcgis.com/kCu40SDxsCGcuUWO/ArcGIS/rest/services/OS_Boundaries_2024/FeatureServer",
+   "fetched": "2026-12-29"
+  },
+  {
+   "what": "South Carolina artificial reefs: structures and site names",
+   "who": "SC Department of Natural Resources, Office of Fisheries Management, Marine_Artificial_Reefs_Map (structures last edited 2021-06-11)",
+   "url": "https://services.arcgis.com/acgZYxoN5Oj8pDLa/ArcGIS/rest/services/Marine_Artificial_Reefs_Map/FeatureServer",
+   "fetched": "2026-12-29"
+  },
+  {
+   "what": "inlet positions where a chart outline middle fell on land; search-only inlet and shoal names",
+   "who": "US Geological Survey, Geographic Names Information System (The National Map geonames service)",
+   "url": "https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer",
+   "fetched": "2026-12-29"
+  },
+  {
+   "what": "buoys and shore stations, with 2018 to 2025 monthly history",
+   "who": "NOAA National Data Buoy Center, station list and yearly standard meteorological files",
+   "url": "https://www.ndbc.noaa.gov/data/historical/stdmet/",
+   "fetched": "2026-12-29"
+  },
+  {
+   "what": "coastline",
+   "who": "US Census Bureau TIGER/Line 2023, county outlines minus AREAWATER",
+   "url": "https://www2.census.gov/geo/tiger/TIGER2023/AREAWATER/",
+   "fetched": "2026-12-29"
+  }
+ ],
+ "sectors": [
+  {
+   "id": "ncobx",
+   "name": "Outer Banks and the sounds",
+   "say": "Virginia line to Cape Lookout: Oregon, Hatteras and Ocracoke Inlets, Albemarle and Pamlico Sounds, out past the shelf edge.",
+   "box": [
+    34.55,
+    -77.1,
+    36.55,
+    -74.5
+   ]
+  },
+  {
+   "id": "nccf",
+   "name": "Cape Lookout to Cape Fear",
+   "say": "Morehead City, Swansboro, Topsail, Wrightsville Beach, Southport and Frying Pan Shoals, out to the shelf edge.",
+   "box": [
+    33.2,
+    -78.6,
+    34.9,
+    -76
+   ]
+  },
+  {
+   "id": "scgs",
+   "name": "Grand Strand to Charleston",
+   "say": "Little River, Murrells Inlet, Georgetown, Bulls Bay and Charleston, out to the ledges.",
+   "box": [
+    32.4,
+    -80.2,
+    33.95,
+    -78.3
+   ]
+  },
+  {
+   "id": "sclow",
+   "name": "Charleston to Hilton Head",
+   "say": "Stono and Edisto, St. Helena Sound, Beaufort, Port Royal Sound and Hilton Head, out to the offshore reefs.",
+   "box": [
+    32.03,
+    -81,
+    32.95,
+    -79.3
+   ]
+  }
+ ],
+ "sectorsNote": "Measured 2026-12-29 by downloading each sector once through the app in a test browser: squares kept, bytes held on the device, and two depths read back with the network off. The suggested boxes went into SECTORS in app.js unchanged, as rectangles.",
+ "missingSpecies": {
+  "note": "Common in North and South Carolina and not in L.SPECIES today. List only; logic.js not edited.",
+  "fish": [
+   "Southern kingfish (sea mullet, whiting)",
+   "Gulf kingfish",
+   "Atlantic spadefish",
+   "Red porgy (pink snapper)",
+   "Knobbed porgy",
+   "Jolthead porgy",
+   "Whitebone porgy",
+   "Pinfish",
+   "Pigfish",
+   "Tomtate",
+   "Blueline tilefish",
+   "Snowy grouper",
+   "Speckled hind",
+   "Rock hind",
+   "Red hind",
+   "Graysby",
+   "Warsaw grouper",
+   "Yellowedge grouper",
+   "Almaco jack",
+   "Banded rudderfish",
+   "Blue runner",
+   "African pompano",
+   "Rainbow runner",
+   "Atlantic cutlassfish (ribbonfish)",
+   "Lookdown",
+   "Hickory shad",
+   "Silver perch",
+   "Sandbar shark",
+   "Dusky shark",
+   "Blacknose shark",
+   "Finetooth shark",
+   "Cownose ray",
+   "Southern stingray"
+  ],
+  "shellfish": [
+   "Bay scallop",
+   "Hard clam (quahog)"
+  ],
+  "regionalNamesToDecide": [
+   "sea mullet / whiting = Southern kingfish here",
+   "gray trout = Weakfish",
+   "speckled trout = Spotted seatrout",
+   "puppy drum, channel bass, spottail bass = Red drum",
+   "dolphin = Mahi",
+   "little tunny, albacore = False albacore",
+   "silver snapper, pink snapper = Red porgy",
+   "beeliner = Vermilion snapper",
+   "blackfish = Black sea bass in the Carolinas (Tautog in the Northeast)",
+   "hardhead = Croaker",
+   "jack = Jack crevalle or Amberjack"
+  ]
+ },
+ "gaps": [
+  "No wreck names: NOAA names 1 wreck in this region in ENC Direct.",
+  "No offshore fishing grounds (lumps, ledges, the shelf-edge spots): none are named on NOAA charts here and neither state publishes a list with positions.",
+  "USGS-only inlets are search-only, not drawn as passes.",
+  "SC reef structures carry no year or depth; the state layer has none."
+ ],
+ "sectorsMeasured": [
+  {
+   "id": "ncobx",
+   "squares": 1529,
+   "byStep": {
+    "7": 2,
+    "8": 4,
+    "9": 15,
+    "10": 36,
+    "11": 116,
+    "12": 323,
+    "13": 1033
+   },
+   "bytes": 20061928,
+   "mb": 20,
+   "missing": 0,
+   "seconds": 199,
+   "readBack": [
+    {
+     "lat": 35.3149,
+     "lon": -75.9,
+     "offlineFeet": 21,
+     "noaaChart": "coastal chart band 0 to 18 ft"
+    },
+    {
+     "lat": 35.8148,
+     "lon": -75.35,
+     "offlineFeet": 93,
+     "noaaChart": "coastal chart band 60 to 120 ft"
+    }
+   ]
+  },
+  {
+   "id": "nccf",
+   "squares": 1282,
+   "byStep": {
+    "7": 4,
+    "8": 6,
+    "9": 10,
+    "10": 28,
+    "11": 97,
+    "12": 276,
+    "13": 861
+   },
+   "bytes": 14446520,
+   "mb": 14,
+   "missing": 0,
+   "seconds": 155,
+   "readBack": [
+    {
+     "lat": 34.5151,
+     "lon": -76.8,
+     "offlineFeet": 71,
+     "noaaChart": "coastal chart band 60 to 600 ft"
+    },
+    {
+     "lat": 33.7152,
+     "lon": -77.9,
+     "offlineFeet": 27,
+     "noaaChart": "harbour chart band 18 to 30 ft"
+    }
+   ]
+  },
+  {
+   "id": "scgs",
+   "squares": 908,
+   "byStep": {
+    "7": 4,
+    "8": 3,
+    "9": 8,
+    "10": 21,
+    "11": 51,
+    "12": 187,
+    "13": 634
+   },
+   "bytes": 11742134,
+   "mb": 12,
+   "missing": 0,
+   "seconds": 117,
+   "readBack": [
+    {
+     "lat": 33.4153,
+     "lon": -78.9,
+     "offlineFeet": 39,
+     "noaaChart": "coastal chart band 30 to 60 ft"
+    },
+    {
+     "lat": 32.6654,
+     "lon": -79.7,
+     "offlineFeet": 43,
+     "noaaChart": "harbour chart band 36 to 60 ft"
+    }
+   ]
+  },
+  {
+   "id": "sclow",
+   "squares": 635,
+   "byStep": {
+    "7": 2,
+    "8": 4,
+    "9": 6,
+    "10": 15,
+    "11": 36,
+    "12": 131,
+    "13": 441
+   },
+   "bytes": 10267076,
+   "mb": 10,
+   "missing": 0,
+   "seconds": 70,
+   "readBack": [
+    {
+     "lat": 32.3655,
+     "lon": -80.3,
+     "offlineFeet": 35,
+     "noaaChart": "coastal chart band 18 to 30 ft"
+    },
+    {
+     "lat": 32.1655,
+     "lon": -80.55,
+     "offlineFeet": 22,
+     "noaaChart": "harbour chart band 12 to 18 ft"
+    }
+   ]
+  }
+ ]
+}

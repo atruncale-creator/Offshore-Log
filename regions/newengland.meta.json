@@ -1,0 +1,60 @@
+{
+ "id": "newengland",
+ "note": "Written by the region gaps agent. Covers only what that agent added; the rest of the file predates meta files.",
+ "updated": "2026-12-29",
+ "v": 2,
+ "counts": {
+  "wrecks": 1179,
+  "reefSites": 5,
+  "reefPieces": 5,
+  "places": 111,
+  "grounds": 79,
+  "named": 12,
+  "buoys": 46,
+  "lanes": 135
+ },
+ "bytes": {
+  "newengland.json": {
+   "raw": 271967,
+   "gzip": 102278
+  }
+ },
+ "added": {
+  "places": {
+   "n": 111,
+   "fromUSGS": 101,
+   "fromNOAAChartNames": 10
+  },
+  "reefs": {
+   "sites": 5,
+   "state": "Massachusetts",
+   "note": "Position and name only: the state layer gives nothing else, and the state reef pages refused automated reading (HTTP 403), which was not worked around. Each site is one piece of type Other material, year 0, with a link to the state page."
+  }
+ },
+ "rules": {
+  "places": "A name is kept when it ends in inlet, entrance, cut, pass, passage, gut, breachway, canal, race, gate, hole, narrows, thorofare or thoroughfare. Canals only from a fixed list (Cape Cod, Shinnecock, Point Pleasant, Cape May, Blynman, Quogue, Quantuck). Thorofares south of 41.0 N and west of 71.8 W (New Jersey and New York marsh channels) left out. Hole only when USGS classes it Channel. Maine names ending in inlet that USGS classes Bay left out. Rivers above the salt line left out (Hudson above 40.95 N, Delaware above 39.6 N, Connecticut River above 41.42 N, Lake Champlain). A USGS point is kept only when a NOAA charted depth area lies within 300 m. NOAA chart names fill in what USGS lacks. \"The X\" and \"X\" within 6 nautical miles are one."
+ },
+ "notFound": {
+  "reefs": "No state reef list was found for Rhode Island, Connecticut, New Hampshire or Maine in the search of public ArcGIS listings. Not confirmed with each agency."
+ },
+ "sources": [
+  {
+   "what": "inlets, passes, guts, breachways, narrows and named canals",
+   "who": "USGS Geographic Names Information System (GNIS), Other Hydrographic Features (classes Channel, Gut, Bay, Bar)",
+   "url": "https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/7",
+   "fetched": "2026-12-29"
+  },
+  {
+   "what": "pass names USGS does not list (middle of the charted outline); salt-water test for every pass",
+   "who": "NOAA Office of Coast Survey, ENC Direct to GIS (harbour, approach, coastal and general bands)",
+   "url": "https://encdirect.noaa.gov/arcgis/rest/services/encdirect",
+   "fetched": "2026-12-29"
+  },
+  {
+   "what": "Massachusetts artificial reef positions",
+   "who": "Massachusetts Division of Marine Fisheries, Artificial Reefs Project (2019 locations layer)",
+   "url": "https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/Massachusetts_Artificial_Reef_Locations_2019_simplified/FeatureServer/0",
+   "fetched": "2026-12-29"
+  }
+ ]
+}

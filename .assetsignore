@@ -1,0 +1,53 @@
+# Files in this folder that are NOT part of the site. Cloudflare (wrangler.jsonc) uploads everything else as a public file.
+# Same format as .gitignore. When a new folder or file that is not for visitors is added to the project, add it here.
+
+# Server-side code and host settings
+/worker/
+/functions/
+/netlify/
+/supabase/
+/wrangler.jsonc
+/wrangler.toml
+/_routes.json
+/_redirects
+/.assetsignore
+/.gitignore
+/README.txt
+/package.json
+/package-lock.json
+
+# Private planning documents (also git-ignored), local tool folders, keys
+/launch-prep/
+/.git/
+/.wrangler/
+/node_modules/
+.dev.vars*
+.env*
+.DS_Store
+
+# Region build scripts, notes and leftovers: not read by the app
+/regions/build/
+/regions/FORMAT.md
+/regions/*.meta.json
+/regions/_handover-*
+
+# The old all-in-one data files. The app reads regions/ instead since offshore-22; they stay in the repository until the owner decides to delete them.
+/buoys.js
+/coast.json
+/grounds.js
+/gulf-buoys.js
+/gulf-coast.json
+/gulf-places.js
+/gulf-reefs.js
+/gulf-wrecks.js
+/lanes.js
+/reefs.js
+/rocks.js
+/wrecks.js
+
+# Backup files must never be in this folder at all. These lines are a last line of defence, not permission.
+*.backup
+*backup*.json
+*backup*.zip
+greenhorn-log-*
+offshore-log-*

@@ -1,0 +1,26 @@
+// How Cloudflare serves this site as a Worker with static files. Read by "npx wrangler deploy", which Cloudflare runs on every push to main.
+// There is no build step: the files in this folder are the site.
+{
+  // Should be the name shown at the top of the Worker's page in the Cloudflare dashboard. Cloudflare's build deploys to the
+  // Worker it is connected to and warns when this differs. If a build log ever says the name does not match, the fix is
+  // this one line: put the dashboard's name here and push.
+  "name": "greenhornangler",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-29",
+  // The address ending in workers.dev stays on until the domain is attached and checked. The log is stored per address,
+  // so once greenhornangler.com works this becomes false and the app has one address only.
+  "workers_dev": true,
+  "preview_urls": false,
+  // Cloudflare turns request logs on for new Workers. They record each address asked for, and the map's requests
+  // carry positions in their addresses, so they stay off. Turn on only to chase a fault, then off again.
+  "observability": {"enabled": false},
+  "assets": {
+    // The repository folder itself. .assetsignore lists everything in it that is not part of the site.
+    "directory": "./",
+    "binding": "ASSETS",
+    // A missing address gets 404.html and a real "not found" status, not the app.
+    "not_found_handling": "404-page",
+    // Only these paths run worker/index.js. Every other request for a file is served without it, which is free and has no daily limit.
+    "run_worker_first": ["/erddap/*", "/cwerd/*", "/ndbc/*", "/wx/*"]
+  }
+}

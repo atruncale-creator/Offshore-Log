@@ -2,3 +2,11 @@
 
 # Launch planning documents and design mockups: private, never deployed
 launch-prep/
+
+# Region build leftovers: raw downloads and handover notes between build scripts, not for the site
+regions/_handover-*
+regions/build/raw/
+
+# Cloudflare local testing: a key file and a scratch folder that must never be committed
+.dev.vars
+.wrangler/

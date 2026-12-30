@@ -1,0 +1,43 @@
+{
+ "id": "flgulf",
+ "note": "Written by the region gaps agent. Covers only what that agent added; the rest of the file predates meta files.",
+ "updated": "2026-12-29",
+ "v": 3,
+ "deduped": "30 Dec 2026: four passes were listed twice because NOAA draws the same name on charts of different scales, and the smaller-scale outline is a wide area whose middle sits 4 to 5 nm seaward. Checked against the raw chart outlines; the position on the most detailed chart is kept. Removed: West Pass 29.5744,-85.2085 (kept 29.6226,-85.1183), East Pass 29.7002,-84.6258 (kept 29.7559,-84.6716), Venice Inlet 27.0802,-82.5451 (kept 27.1136,-82.4554), Boca Grande 26.6699,-82.3579 (kept 26.7178,-82.2775). Not changed: East Pass and West Pass at the Suwannee River, which sit beside 'Suwannee River East Pass' and 'Suwannee River West Pass'; the raw outlines on hand do not show whether they are the same water.",
+ "counts": {
+  "wrecks": 1135,
+  "reefSites": 812,
+  "reefPieces": 3314,
+  "places": 91,
+  "grounds": 195,
+  "named": 0,
+  "buoys": 84,
+  "lanes": 91
+ },
+ "bytes": {
+  "flgulf.json": {
+   "raw": 477331,
+   "gzip": 111930
+  }
+ },
+ "added": {
+  "lanes": {
+   "n": 91,
+   "byKind": {
+    "Safety fairway": 35,
+    "Anchorage": 9,
+    "Dumping ground": 30,
+    "Military firing danger area": 17
+   },
+   "note": "NOAA coastal-scale charts, same kinds as the other regions. No traffic lanes, separation zones, precautionary areas, two-way routes or cable areas are charted in this box at that scale. Restricted and caution areas are not included, as elsewhere."
+  }
+ },
+ "sources": [
+  {
+   "what": "safety fairways, anchorages, dumping grounds, military firing danger areas",
+   "who": "NOAA Office of Coast Survey, ENC Direct to GIS (coastal band)",
+   "url": "https://encdirect.noaa.gov/arcgis/rest/services/encdirect/enc_coastal/MapServer",
+   "fetched": "2026-12-29"
+  }
+ ]
+}

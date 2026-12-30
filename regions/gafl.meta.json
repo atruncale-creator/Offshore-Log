@@ -1,0 +1,557 @@
+{
+ "id": "gafl",
+ "name": "Georgia and Florida's Atlantic coast",
+ "say": "Savannah to Miami and Biscayne Bay: the Georgia sounds, Jacksonville, St. Augustine, Cape Canaveral, the Indian River Lagoon, the Treasure Coast and Palm Beach to Miami.",
+ "box": [
+  24.9,
+  -81.9,
+  32.03,
+  -78.4
+ ],
+ "boxNote": "south, west, north, east. Marks follow regionOf in FORMAT.md; the east edge is 78.4 W so that NOAA buoy 41010 (120 nautical miles east of Cape Canaveral) is included, and NOAA chart marks on the Bahamas side of the Florida Straits (Bimini, Great Isaac) are in the file.",
+ "built": "2026-12-29",
+ "counts": {
+  "wrecks": 659,
+  "wrecksListedByApp": 255,
+  "wrecksByClass": {
+   "1": 73,
+   "2": 44,
+   "3": 138,
+   "4": 348,
+   "5": 56
+  },
+  "rocks": 496,
+  "rocksNamed": 1,
+  "reefSites": 432,
+  "reefPieces": 1746,
+  "reefSitesFlorida": 383,
+  "reefPiecesFlorida": 1234,
+  "reefSitesGeorgiaOffshore": 30,
+  "reefPiecesGeorgiaOffshore": 460,
+  "reefSitesGeorgiaInshore": 17,
+  "reefSitesSouthCarolina": 2,
+  "reefPiecesSouthCarolina": 35,
+  "places": 75,
+  "grounds": 49,
+  "named": 0,
+  "buoys": 28,
+  "buoysWithHistory": 25,
+  "buoysWithWaves": 9,
+  "lanes": 60,
+  "lanesByKind": {
+   "Precautionary area, ships cross here": 3,
+   "Safety fairway": 1,
+   "Two-way shipping route": 11,
+   "Anchorage": 3,
+   "Dumping ground": 28,
+   "Military firing danger area": 11,
+   "Power cable area": 3
+  },
+  "x_livebottom": 253,
+  "x_livebottom_areas": 9
+ },
+ "bytes": {
+  "gafl.json": {
+   "raw": 266071,
+   "gzip": 68963
+  },
+  "gafl-coast.json": {
+   "raw": 2585236,
+   "gzip": 992822
+  },
+  "_handover-flgulf.json": {
+   "raw": 6296,
+   "gzip": 2395
+  }
+ },
+ "extraKeys": {
+  "x_livebottom": "Not in FORMAT.md. Georgia DNR's list of natural live-bottom spots: [lat, lon, DNR's description, DNR's area code, 1 if DNR measured the position by GPS else 0 (converted from LORAN-C; DNR warns of some error)]. Not put in grounds because the app words every ground as either named on a NOAA chart or from New Jersey's survey.",
+  "x_livebottom_areas": "Not in FORMAT.md. Georgia DNR's names for nine live-bottom areas, at the middle of DNR's label line: [lat, lon, name]."
+ },
+ "rules": {
+  "wrecks": "Same as wrecks.js: all classes kept, records within 200 m are one wreck. named is empty because none of the three wrecks NOAA names here is in class 1 to 3.",
+  "rocks": "Same as rocks.js: classes 1 to 3 only; piles, stakes, markers, pipes, cribs, snags left out; nothing within 100 m of a listed reef piece; fish havens within 400 m of a listed reef left out.",
+  "reefsFlorida": "Same as gulf-reefs.js: FWC deployments within 500 m are one site, named for the deployment name most share; d holds FWC depth, relief and accuracy code.",
+  "reefsGeorgia": "One site for each of Georgia DNR's 30 offshore reefs, pieces from DNR's 2021 guide points (type, description, date, size as DNR gives them). No d: DNR gives a depth range for the whole reef only, which is in src. The 17 inshore reefs are one-piece sites of type \"Other material\" with no year, name or material, because DNR gives a name and position only.",
+  "reefsSouthCarolina": "Two South Carolina DNR reef sites (Eagle's Nest PA-48 and Hilton Head PA-49) whose middle lies south of 32.03 N, taken unchanged from the carolinas agent's handover file.",
+  "places": "Named inlets, cuts, passes and entrances at the point USGS place names (GNIS) gives, plus names only NOAA charts have (middle of the charted outline). Nine Georgia and north Florida sounds that open on the ocean are taken by name from a fixed list in the build script. Cuts outside the 18 coastal counties and west of 81.55 W are left out as river cuts (Doctors Inlet, Abrams Bluff Cut). One chart name that is a slur was left out.",
+  "grounds": "Banks, shoals, reefs, ledges and knolls named on NOAA charts, middle of the charted outline, -1. Names the Florida Gulf and Keys file already has within 25 nautical miles are not repeated.",
+  "lanes": "NOAA coastal-scale charts. No traffic lanes or separation zones are charted here. The 11 two-way routes are NOAA's recommended whale avoidance routes off Jacksonville, Fernandina and Brunswick and carry that name. Restricted and caution areas are not included, as in lanes.js."
+ },
+ "sources": [
+  {
+   "what": "wrecks, rocks, obstructions, foul ground, grounds, lanes, some pass names",
+   "who": "NOAA Office of Coast Survey, ENC Direct to GIS (harbour, approach, coastal and general bands)",
+   "url": "https://encdirect.noaa.gov/arcgis/rest/services/encdirect",
+   "fetched": "2026-12-29"
+  },
+  {
+   "what": "Florida artificial reefs",
+   "who": "Florida Fish and Wildlife Conservation Commission, Artificial Reef Locations in Florida (deployments through May 2025)",
+   "url": "https://gis.myfwc.com/mapping/rest/services/Open_Data/Artificial_Reef_Locations_in_Florida/MapServer/12",
+   "fetched": "2026-12-29"
+  },
+  {
+   "what": "Georgia offshore artificial reefs",
+   "who": "Georgia DNR Coastal Resources Division: OAR_GuidePoints2021 (layer last edited 2023-03-15) and Reef_Perimeters (2023-03-15)",
+   "url": "https://services3.arcgis.com/r9yUQy2Mlp8XERvO/arcgis/rest/services/OAR_GuidePoints2021/FeatureServer/0",
+   "fetched": "2026-12-29"
+  },
+  {
+   "what": "Georgia inshore artificial reefs",
+   "who": "Georgia DNR Coastal Resources Division: GA_Inshore_Reefs (last edited 2024-03-27)",
+   "url": "https://services3.arcgis.com/r9yUQy2Mlp8XERvO/arcgis/rest/services/GA_Inshore_Reefs/FeatureServer/0",
+   "fetched": "2026-12-29"
+  },
+  {
+   "what": "Georgia live bottom (extra keys)",
+   "who": "Georgia DNR Coastal Resources Division: Georgia's Live Bottom Reefs (last edited 2026-07-08)",
+   "url": "https://services3.arcgis.com/r9yUQy2Mlp8XERvO/arcgis/rest/services/Georgia_s_Live_Bottom_Reefs_WFL1/FeatureServer",
+   "fetched": "2026-12-29"
+  },
+  {
+   "what": "inlets, cuts, passes",
+   "who": "US Geological Survey, Geographic Names Information System",
+   "url": "https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer",
+   "fetched": "2026-12-29"
+  },
+  {
+   "what": "buoys and shore stations, with 2018 to 2025 monthly history",
+   "who": "NOAA National Data Buoy Center",
+   "url": "https://www.ndbc.noaa.gov/data/historical/stdmet/",
+   "fetched": "2026-12-29 (station list from 2026-12-25)"
+  },
+  {
+   "what": "shoreline",
+   "who": "US Census Bureau TIGER/Line 2023: county outlines minus AREAWATER for 6 Georgia and 12 Florida counties (13051 13029 13179 13191 13127 13039 12089 12031 12109 12035 12127 12009 12061 12111 12085 12099 12011 12086)",
+   "url": "https://www2.census.gov/geo/tiger/TIGER2023/AREAWATER/",
+   "fetched": "2026-12-29"
+  }
+ ],
+ "coast": {
+  "o": [
+   -90,
+   20
+  ],
+  "note": "Same origin as gulf-coast.json, so square names line up. Counties are whole, so the file reaches inland to the county lines (St. Johns River in Duval, Lake Okeechobee shore in Palm Beach and Martin). Miami-Dade joins Monroe, which is in gulf-coast.json."
+ },
+ "sectors": [
+  {
+   "id": "gacoast",
+   "name": "Georgia coast",
+   "say": "Savannah to St. Marys: the sounds and rivers, and the state reefs out to the snapper banks.",
+   "box": [
+    30.7,
+    -81.75,
+    32.03,
+    -80.2
+   ]
+  },
+  {
+   "id": "flne",
+   "name": "Northeast Florida",
+   "say": "Fernandina and Jacksonville to St. Augustine and Ponce Inlet.",
+   "box": [
+    29,
+    -81.75,
+    30.75,
+    -80.2
+   ]
+  },
+  {
+   "id": "flspace",
+   "name": "Space Coast and Treasure Coast",
+   "say": "Ponce Inlet to St. Lucie Inlet: Cape Canaveral, Sebastian, Fort Pierce and the Indian River Lagoon.",
+   "box": [
+    27.1,
+    -80.95,
+    29.1,
+    -79.7
+   ]
+  },
+  {
+   "id": "flgold",
+   "name": "Palm Beach to Miami",
+   "say": "Jupiter and Palm Beach to Fort Lauderdale, Miami and Biscayne Bay, out to the Gulf Stream.",
+   "box": [
+    25.35,
+    -80.5,
+    27.15,
+    -79.7
+   ]
+  }
+ ],
+ "sectorsNote": "Measured 2026-12-29 by downloading each sector once through the app in a test browser: squares kept, bytes held on the device, and two depths read back with the network off. The suggested boxes went into SECTORS in app.js unchanged, as rectangles.",
+ "missingSpecies": {
+  "note": "Common in this region and not in L.SPECIES. A list only; logic.js was not changed. Several also belong to the Florida Gulf.",
+  "snappers": [
+   "Cubera snapper",
+   "Schoolmaster",
+   "Dog snapper",
+   "Silk snapper",
+   "Queen snapper",
+   "Blackfin snapper"
+  ],
+  "groupers": [
+   "Snowy grouper",
+   "Yellowedge grouper",
+   "Warsaw grouper",
+   "Speckled hind",
+   "Nassau grouper",
+   "Yellowfin grouper",
+   "Rock hind",
+   "Red hind",
+   "Coney",
+   "Graysby"
+  ],
+  "jacks": [
+   "Almaco jack",
+   "Banded rudderfish",
+   "Lesser amberjack",
+   "Blue runner",
+   "Bar jack",
+   "Rainbow runner",
+   "African pompano",
+   "Lookdown",
+   "Palometa"
+  ],
+  "porgiesAndGrunts": [
+   "Red porgy",
+   "Jolthead porgy",
+   "Knobbed porgy",
+   "Whitebone porgy",
+   "Pinfish",
+   "Pigfish",
+   "Tomtate",
+   "Bluestriped grunt",
+   "Margate",
+   "Black margate"
+  ],
+  "inshore": [
+   "Bonefish",
+   "Southern kingfish (whiting)",
+   "Gulf kingfish",
+   "Silver perch",
+   "Atlantic spadefish",
+   "Hardhead catfish",
+   "Gafftopsail catfish",
+   "Bermuda chub",
+   "Stingray"
+  ],
+  "offshore": [
+   "Cero mackerel",
+   "Blueline tilefish",
+   "Golden tilefish",
+   "Wreckfish",
+   "Escolar",
+   "Oilfish",
+   "Queen triggerfish",
+   "Gray triggerfish",
+   "Lionfish"
+  ],
+  "sharks": [
+   "Sandbar shark",
+   "Blacknose shark",
+   "Finetooth shark"
+  ],
+  "bait": [
+   "Ballyhoo",
+   "Pilchard (scaled sardine)",
+   "Threadfin herring",
+   "Goggle-eye (bigeye scad)",
+   "Cigar minnow (round scad)",
+   "Finger mullet",
+   "Glass minnow",
+   "Fiddler crab",
+   "Sand flea (mole crab)"
+  ],
+  "shellfish": [
+   "White shrimp",
+   "Brown shrimp",
+   "Golden crab",
+   "Slipper lobster"
+  ]
+ },
+ "buildLog": {
+  "wrecks": {
+   "raw": 1019,
+   "rawByClass": {
+    "1": 125,
+    "2": 97,
+    "3": 194,
+    "4": 512,
+    "5": 91
+   },
+   "kept": 659,
+   "byClass": {
+    "1": 73,
+    "2": 44,
+    "3": 138,
+    "4": 348,
+    "5": 56
+   },
+   "listed": 255,
+   "named": 3,
+   "withDepth": 134
+  },
+  "reefsFL": {
+   "deployments": 1234,
+   "sites": 383,
+   "byCounty": {
+    "Brevard": 72,
+    "Broward": 128,
+    "Miami-Dade": 277,
+    "Duval": 107,
+    "Flagler": 14,
+    "Indian River": 17,
+    "Martin": 121,
+    "Monroe": 1,
+    "Nassau": 18,
+    "Palm Beach": 154,
+    "St. Johns": 42,
+    "St. Lucie": 92,
+    "Volusia": 191
+   }
+  },
+  "reefsSC": {
+   "sites": 2,
+   "pieces": 35
+  },
+  "reefsGA": {
+   "offshoreSites": 30,
+   "offshorePoints": 460,
+   "inshore": 17,
+   "outlines": 30
+  },
+  "rocks": {
+   "kept": 496,
+   "named": 1,
+   "squares": 130,
+   "raw obstruction": {
+    "1": 131,
+    "2": 220,
+    "3": 55,
+    "4": 309,
+    "5": 62
+   },
+   "not bottom structure": {
+    "dropped": 1850
+   },
+   "raw rock": {
+    "1": 8,
+    "2": 24,
+    "3": 317,
+    "4": 107,
+    "5": 8
+   },
+   "raw fish haven": {
+    "1": 4,
+    "2": 11,
+    "3": 5,
+    "4": 207,
+    "5": 238
+   },
+   "raw foul ground": {
+    "1": 14,
+    "3": 17,
+    "4": 105,
+    "5": 2
+   },
+   "on a listed reef piece, left out": 11,
+   "fish havens already in the reef lists, left out": 11,
+   "kept obstruction": {
+    "1": 75,
+    "2": 158,
+    "3": 39
+   },
+   "kept foul ground": {
+    "1": 11,
+    "3": 15
+   },
+   "kept rock": {
+    "1": 7,
+    "2": 16,
+    "3": 171
+   },
+   "kept fish haven": {
+    "1": 2,
+    "3": 2
+   }
+  },
+  "nameLeftOut": 2,
+  "inlandCutsLeftOut": [
+   "Doctors Inlet",
+   "Abrams Bluff Cut"
+  ],
+  "passSources": {
+   "USGS": 61,
+   "NOAA": 14
+  },
+  "places": {
+   "namedFeatures": 2758,
+   "passes": 75,
+   "grounds": 50
+  },
+  "livebottom": {
+   "points": 253,
+   "areas": 9
+  },
+  "buoys": {
+   "stations": 28,
+   "withHistory": 25,
+   "withWaves": 9
+  },
+  "lanes": {
+   "Precautionary area, ships cross here": 3,
+   "Safety fairway": 1,
+   "Two-way shipping route": 11,
+   "Anchorage": 3,
+   "Dumping ground": 28,
+   "Military firing danger area": 11,
+   "Power cable area": 3
+  }
+ },
+ "buildScripts": "scratchpad rg_gafl/: get.js, fwc.js, ga.js, gnis.js, bb.js (pulls), build.js (HAND=1 for the handover), coast-build.js, verify.js, cross.js, vis.js",
+ "sectorsMeasured": [
+  {
+   "id": "gacoast",
+   "squares": 817,
+   "byStep": {
+    "7": 1,
+    "8": 1,
+    "9": 4,
+    "10": 15,
+    "11": 50,
+    "12": 163,
+    "13": 583
+   },
+   "bytes": 10687075,
+   "mb": 11,
+   "missing": 0,
+   "seconds": 104,
+   "readBack": [
+    {
+     "lat": 31.4156,
+     "lon": -80.9,
+     "offlineFeet": 57,
+     "noaaChart": "approach chart band 30 to 60 ft"
+    },
+    {
+     "lat": 31.0157,
+     "lon": -81.2,
+     "offlineFeet": 48,
+     "noaaChart": "harbour chart band 30 to 60 ft"
+    }
+   ]
+  },
+  {
+   "id": "flne",
+   "squares": 946,
+   "byStep": {
+    "7": 2,
+    "8": 2,
+    "9": 6,
+    "10": 20,
+    "11": 65,
+    "12": 208,
+    "13": 643
+   },
+   "bytes": 12256622,
+   "mb": 12,
+   "missing": 0,
+   "seconds": 121,
+   "readBack": [
+    {
+     "lat": 30.4158,
+     "lon": -81.2,
+     "offlineFeet": 62,
+     "noaaChart": "harbour chart band 36 to 60 ft"
+    },
+    {
+     "lat": 29.5159,
+     "lon": -80.95,
+     "offlineFeet": 80,
+     "noaaChart": "approach chart band 60 to 120 ft"
+    }
+   ]
+  },
+  {
+   "id": "flspace",
+   "squares": 550,
+   "byStep": {
+    "7": 2,
+    "8": 4,
+    "9": 6,
+    "10": 15,
+    "11": 55,
+    "12": 125,
+    "13": 343
+   },
+   "bytes": 7482306,
+   "mb": 7,
+   "missing": 0,
+   "seconds": 72,
+   "readBack": [
+    {
+     "lat": 28.4161,
+     "lon": -80.4,
+     "offlineFeet": 65,
+     "noaaChart": "harbour chart band 60 to 90 ft"
+    },
+    {
+     "lat": 27.5162,
+     "lon": -80.2,
+     "offlineFeet": 55,
+     "noaaChart": "approach chart band 30 to 60 ft"
+    }
+   ]
+  },
+  {
+   "id": "flgold",
+   "squares": 232,
+   "byStep": {
+    "7": 4,
+    "8": 4,
+    "9": 6,
+    "10": 14,
+    "11": 36,
+    "12": 51,
+    "13": 117
+   },
+   "bytes": 5283448,
+   "mb": 5,
+   "missing": 0,
+   "seconds": 44,
+   "readBack": [
+    {
+     "lat": 26.7163,
+     "lon": -79.95,
+     "offlineFeet": 613,
+     "noaaChart": "harbour chart band 60 to 900 ft"
+    },
+    {
+     "lat": 25.8165,
+     "lon": -80.05,
+     "offlineFeet": 762,
+     "noaaChart": "harbour chart band 60 to 1000 ft"
+    }
+   ]
+  }
+ ],
+ "regionGaps": {
+  "updated": "2026-12-29",
+  "v": 2,
+  "reefOutlines": "Georgia DNR permitted area of each of its 30 offshore reefs is now the ring of that reef site (matched by name, 30 of 30), so the app draws it. The separate key x_reef_outlines is removed.",
+  "dropped": {
+   "grounds": [
+    [
+     26.8183,
+     -80.8426,
+     "Rocky Reef"
+    ]
+   ],
+   "why": "In Lake Okeechobee (fresh water)."
+  },
+  "liveBottom": "x_livebottom (15,084 bytes) and x_livebottom_areas (433 bytes) still ship and are still not drawn: waiting for a decision."
+ }
+}

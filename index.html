@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="app.css"></head>
 <body>
 <header><strong>Greenhorn</strong><div id="status" role="status"></div><a id="gear" href="#more" aria-label="Settings"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm0-4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm0-3v3m0 14v3M2 12h3m14 0h3M4.9 4.9l2.2 2.2m9.8 9.8 2.2 2.2m-14.2 0 2.2-2.2m9.8-9.8 2.2-2.2"/></svg><span>Settings</span></a></header>
-<div id="sampleBar" hidden><span>Made-up example season.</span><button id="clearSample" type="button">Clear it and start mine</button></div>
+<div id="sampleBar" hidden><span>Made-up New Jersey log.</span><button id="clearSample" type="button">Clear it and start mine</button></div>
 <main>
 <section id="v-log" class="view" hidden>
   <div id="tripHead"></div><div id="setup"></div><div id="revGo"></div>
@@ -31,12 +31,11 @@
     <div id="saym" hidden><b>Say what you can</b><span>Fish and how many</span><span>Size</span><span>Kept or released</span><span>Lure or bait</span><span>Depth caught</span><span>Structure</span><span>Water depth</span><span>Water temp</span></div>
     <div id="first"></div>
     <div id="mapNote"></div>
-    <div id="chipRow"><a id="tripChip" href="#log" hidden></a><div id="fchip" hidden><button type="button" id="fchipT" data-a="panel" data-p="side"></button><button type="button" id="fchipX" data-a="fclear" aria-label="Clear filters"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div></div>
+    <div id="chipRow"><button type="button" id="recChip" data-a="recstop" hidden></button><a id="tripChip" href="#log" hidden></a><div id="fchip" hidden><button type="button" id="fchipT" data-a="panel" data-p="side"></button><button type="button" id="fchipX" data-a="fclear" aria-label="Clear filters"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div id="regChip" hidden><button type="button" id="regChipT" data-a="regadd"></button><button type="button" id="regChipX" data-a="regno" aria-label="Not now"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div></div>
     <div id="key"></div>
     <div id="hitsBox"><div id="hits"></div><button type="button" id="hitsX" data-a="unpick" aria-label="Close what is at this point"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <div id="fcBar" hidden><label for="fcT" id="fcL">Now</label><input id="fcT" type="range" min="0" max="56" step="1" value="0" aria-label="Forecast time, from now to 7 days out"></div>
-    <div id="chlBar" hidden role="group" aria-label="Which chlorophyll picture"><button type="button" data-a="chlmode" data-m="live" aria-pressed="false">Live</button><button type="button" data-a="chlmode" data-m="d3" aria-pressed="false">3-day</button><button type="button" data-a="chlmode" data-m="clear" aria-pressed="false">Clear</button></div>
-    <div id="dock"><button type="button" data-a="panel" data-p="side" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10m4 0h2M4 17h2m4 0h10M14 5v4M6 15v4"/></svg><span>Filters</span></button><button type="button" data-a="panel" data-p="statP" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11m7 9V4m7 16v-6"/></svg><span>Stats</span></button><button type="button" data-a="panel" data-p="spotP" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-6.5-6-11a6 6 0 0 1 12 0c0 4.500-6 11-6 11Zm0-9a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"/></svg><span>Spots</span></button><button type="button" id="mapTalk" aria-label="Talk: record an entry"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v5a4 4 0 0 0 4 4Zm7-4a7 7 0 0 1-14 0M12 18v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><b id="mapTalkL">Talk</b></button></div>
+    <div id="dock"><button type="button" data-a="panel" data-p="side" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10m4 0h2M4 17h2m4 0h10M14 5v4M6 15v4"/></svg><span>Filters</span></button><button type="button" data-a="panel" data-p="statP" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11m7 9V4m7 16v-6"/></svg><span>Stats</span></button><button type="button" data-a="panel" data-p="spotP" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-6.5-6-11a6 6 0 0 1 12 0c0 4.500-6 11-6 11Zm0-9a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"/></svg><span>Spots</span></button><button type="button" data-a="panel" data-p="wxP" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4 4 0 1 1 .7-7.9A5.500 5.500 0 0 1 18 11.500 3.300 3.300 0 0 1 17.500 18ZM9 21l1-1.500m3 1.500 1-1.500"/></svg><span>Weather</span></button></div>
     </div></div>
   </div>
   <div id="scrim" hidden></div>
@@ -63,13 +62,18 @@
     <div class="shh"><i></i><h2>My Spots</h2><button type="button" class="shx" data-a="panelx" aria-label="Close My Spots"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <div class="shb"><div id="spotsFc"></div></div>
   </div>
+  <div id="wxP" class="sheet" hidden role="dialog" aria-label="Weather">
+    <div class="shh"><i></i><h2>Weather</h2><button type="button" class="shx" data-a="panelx" aria-label="Close weather"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="shb"><div id="wxBody"></div></div>
+  </div>
   <div hidden><table id="cal"></table></div>
 </section>
 <section id="v-trips" class="view" hidden><div id="trips"></div></section>
 <section id="v-more" class="view" hidden></section>
 </main>
 <nav id="tabs"><a href="#log" data-v="log"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a4 4 0 0 0 4-4V7a4 4 0 0 0-8 0v4a4 4 0 0 0 4 4Zm7-4a7 7 0 0 1-14 0M12 18v3"/></svg><span>Log</span><b id="badge" hidden></b></a><a href="#map" data-v="map"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2ZM9 4v14m6-12v14"/></svg><span>Map</span></a><a href="#trips" data-v="trips"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6ZM9 8h6M9 12h6M9 16h4"/></svg><span>Trips</span></a></nav>
+<div id="onb" hidden role="dialog" aria-modal="true" aria-labelledby="onbT"></div>
 <dialog id="dlg" aria-labelledby="dlgT"><form method="dialog" id="dlgF"></form></dialog>
 <div id="toast" role="status" hidden></div>
-<script src="geo.js"></script><script src="logic.js"></script><script src="fishpics.js"></script><script src="app.js"></script>
+<script src="geo.js"></script><script src="logic.js"></script><script src="fishpics.js"></script><script src="regionpics.js"></script><script src="app.js"></script>
 </body></html>

@@ -1,5 +1,6 @@
 /* Keeps the whole app on the phone. Raise V whenever any file changes. */
-const V = 'offshore-21', FILES = ['./', 'index.html', 'fonts.css', 'app.css', 'geo.js', 'wrecks.js', 'reefs.js', 'lanes.js', 'grounds.js', 'buoys.js', 'gulf-wrecks.js', 'rocks.js','gulf-reefs.js', 'gulf-places.js', 'gulf-buoys.js', 'logic.js', 'fishpics.js', 'fishpics.webp', 'app.js', 'asr.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
+const V = 'offshore-22', FILES = ['./', 'index.html', 'fonts.css', 'app.css', 'geo.js', 'logic.js', 'fishpics.js', 'fishpics.webp', 'regionpics.js', 'regionpic.webp', 'app.js', 'asr.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
+/* The marks and shoreline of each region (regions/) are not in this list: the app fetches the ones its owner chose and keeps them in the map store, which outlives updates. */
 /* An update only downloads the files that changed. For each file the copy from the last version is offered back to the server by its tag (ETag); "not changed" (304) costs a few bytes and the old copy is carried over, anything else is downloaded fresh. The server is asked about every file every time, so a changed file is never missed. With no earlier copy the file is checked against what the page itself just loaded, so a first visit does not download everything twice. If any file fails, the whole update fails and the phone keeps the version it has. */
 const take = async (c, old, f) => {
   let was; for (const k of old) if ((was = await (await caches.open(k)).match(f))) break;
@@ -7,7 +8,8 @@ const take = async (c, old, f) => {
   if (tag) { try { r = await fetch(f, {cache: 'no-store', headers: {'If-None-Match': tag}}); } catch (_) { r = null; } if (r && r.status === 304) r = was; else if (r && !r.ok) r = null; }
   if (!r) r = await fetch(f, {cache: 'no-cache'});
   if (!r.ok) throw new Error('could not get ' + f);
-  return c.put(f, r);
+  /* Some hosts (Cloudflare Pages) answer "index.html" by sending the browser on to "/". A kept copy of such an answer cannot open a page, so it is kept as a plain answer instead. */
+  return c.put(f, r.redirected ? new Response(r.body, {status: r.status, statusText: r.statusText, headers: r.headers}) : r);
 };
 self.addEventListener('install', e => e.waitUntil(Promise.all([caches.open(V), caches.keys()]).then(([c, k]) => { const old = k.filter(x => x.startsWith('offshore-') && x !== V); return Promise.all(FILES.map(f => take(c, old, f))); }).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('offshore-') && x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())));

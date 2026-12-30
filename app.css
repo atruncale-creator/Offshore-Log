@@ -1,5 +1,5 @@
 /* Colours follow a paper nautical chart: buff land, blue shallows, white deep water, magenta marks. */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1a20);--ink:light-dark(#10191d,#eef4f5);--soft:light-dark(#4a5a61,#a9bac0);--rule:light-dark(#b9cbd2,#2f454e);--panel:light-dark(#eaf4f7,#142831);--shallow:light-dark(#cfe6ee,#1b3843);--shelf:light-dark(#e9f4f7,#122a34);--deep:light-dark(#fff,#0b1a21);--land:light-dark(#ecdcae,#4a432c);--coast:light-dark(#7d6c3b,#a4935d);--line:light-dark(#8fb6c4,#335764);--mag:light-dark(#0e3a5c,#fff);--onmag:light-dark(#fff,#0d1a20);--warn:light-dark(#8a4b12,#e0a860);--onwarn:light-dark(#fff,#1c1206);--lane:light-dark(#2b6a94,#7fb6d6);--work:light-dark(#8a5a1e,#c9a05a);--h1:light-dark(#c9a05a,#6b4f22);--h2:light-dark(#a5722c,#a87d3c);--h3:light-dark(#7a4a14,#dcb26e);--h4:light-dark(#3f2407,#fff0cf);--t1:#bfe6f5;--t2:#3fb56b;--t3:#f2e03a;--t4:#e0322b;--t4b:#99152f;--t5:#7a1fa2}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1a20);--ink:light-dark(#10191d,#eef4f5);--soft:light-dark(#4a5a61,#a9bac0);--rule:light-dark(#b9cbd2,#2f454e);--panel:light-dark(#eaf4f7,#142831);--shallow:light-dark(#cfe6ee,#1b3843);--shelf:light-dark(#e9f4f7,#122a34);--deep:light-dark(#fff,#0b1a21);--land:light-dark(#ecdcae,#4a432c);--coast:light-dark(#7d6c3b,#a4935d);--line:light-dark(#8fb6c4,#335764);--mag:light-dark(#0e3a5c,#fff);--onmag:light-dark(#fff,#0d1a20);--warn:light-dark(#8a4b12,#e0a860);--onwarn:light-dark(#fff,#1c1206);--lane:light-dark(#2b6a94,#7fb6d6);--work:light-dark(#8a5a1e,#c9a05a);--h1:light-dark(#c9a05a,#6b4f22);--h2:light-dark(#a5722c,#a87d3c);--h3:light-dark(#7a4a14,#dcb26e);--h4:light-dark(#3f2407,#fff0cf);--t1:#bfe6f5;--t2:#3fb56b;--t3:#f2e03a;--t4:#e0322b;--t4b:#99152f;--t5:#4a1f9c}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html,body{height:100%;overscroll-behavior-y:contain}/* Android: pulling down at the top must not reload the app in the middle of a trip */
@@ -81,6 +81,11 @@ dialog{background:var(--card)}.acts{background:var(--card)}
 @media(max-width:360px){#monthRow{grid-template-columns:repeat(6,1fr)}}
 label.btn button{color:var(--ink)}
 /* layers under one trip: same look as the Fish switch, one row lower. Water temp runs pale to dark, one hue */
+#layMenu .lw{grid-column:1/-1;display:flex;gap:3px}#layMenu .lw>button:first-child{flex:1;min-width:0}#layMenu .lw small{font-size:13px;opacity:.85;white-space:nowrap}#layMenu .car{flex:none;width:46px;padding:0;justify-content:center}#layMenu .car[aria-expanded=true]{background:var(--tint)}#layMenu .car[aria-expanded=true] svg{transform:rotate(180deg)}
+#layMenu .sub{grid-column:1/-1;display:flex;gap:4px;padding:3px;border-radius:12px;background:var(--panel)}#layMenu .sub button{flex:1;min-width:0;justify-content:center;text-align:center;padding:0 4px;min-height:44px;font-weight:700} /* the choice of picture for chlorophyll and water temp, opened from the arrow beside the layer, a long hold or a right-click */
+#key .kpick{display:inline-flex;align-items:center;gap:2px;min-height:34px;padding:2px 4px 2px 10px;margin:2px 2px 2px 0;border-radius:8px;background:var(--card);color:var(--ink);font:inherit;font-weight:700;box-shadow:0 0 0 1px var(--rule);vertical-align:middle}#key .kpick svg{width:18px;height:18px}
+#layBtn small{display:block;font-size:11px;font-weight:600;line-height:1.15;opacity:.85}@media(min-width:420px){#layBtn small{display:inline;font-size:12px;margin-left:6px}}
+#key i.nrk{display:inline-block;width:28px;height:15px;margin:0 6px 0 0;border-radius:3px;vertical-align:-2px;background-size:30px 30px;box-shadow:0 0 0 1px var(--rule)}#key i.nrk.f{background-color:var(--t2)} /* the no-reading pattern and its fainter filled-in version, as drawn on the chlorophyll picture */
 #key i.t{background:linear-gradient(90deg,var(--t1),var(--t2),var(--t3),var(--t4),var(--t4b) 87.5%,var(--t5))} /* red runs to purple by way of a dark red, never through pink */
 /* forecast time slider along the bottom of the chart; the key moves up to make room */
 #fcBar{position:absolute;left:10px;right:10px;bottom:10px;display:flex;align-items:center;gap:10px;background:var(--bg);border-radius:10px;padding:2px 12px}#fcBar[hidden]{display:none}#fcBar input{flex:1;min-width:0;padding:0;border:0;background:none;accent-color:var(--mag)}#fcL{min-width:5.5em;font-weight:700;color:var(--ink)}#chart.fc #key{bottom:66px}
@@ -97,7 +102,7 @@ input[type=radio]{width:24px;min-height:24px;flex:none;padding:0;accent-color:va
 #layMenu button{display:flex;align-items:center;gap:8px;padding:8px;min-height:46px;font-size:14px;text-align:left;line-height:1.15;border-radius:10px;background:var(--card)}
 #layMenu button[aria-checked=true]{background:var(--mag);color:var(--onmag)}
 #layMenu .wide{width:100%;margin-top:8px}
-#zoom #fullBtn,#zoom #meBtn,#zoom #msBtn{display:grid;place-items:center}
+#zoom #fullBtn,#zoom #meBtn,#zoom #msBtn{display:grid;place-items:center}#zoom #meBtn.wait{background:var(--mag);color:var(--onmag);animation:mewait 1s ease-in-out infinite alternate}@keyframes mewait{to{opacity:.55}}@media(prefers-reduced-motion:reduce){#zoom #meBtn.wait{animation:none}}
 #pin{display:none;position:absolute;left:10px;top:60px;max-width:calc(100% - 80px);background:var(--bg);padding:6px 10px;border-radius:8px;font-size:13px;white-space:pre-line;pointer-events:none}
 #chart.full #pin:not(:empty){display:block}
 html.mapfull,html.mapfull body{overflow:hidden}
@@ -121,7 +126,8 @@ html.mapfull,html.mapfull body{overflow:hidden}
 #chart.full #dayBar{top:calc(60px + env(safe-area-inset-top,0px))}
 #chart.full.photo #pin{top:calc(110px + env(safe-area-inset-top,0px))}
 #dayBar #dayC{width:auto;padding:0 10px}
-#layMenu .foot{margin-top:8px}
+#layMenu .foot{margin-top:0}/* the two choices above are pick-one lists (the picked one is filled). These two open something: a ruled line and their own label set them apart, and they are drawn as outlined buttons, never filled */
+#layMenu .footh{margin-top:12px;padding-top:10px;border-top:1.5px solid var(--rule)}#layMenu .foot button{background:none;box-shadow:inset 0 0 0 1.5px var(--rule);font-weight:700}#layMenu .foot button::after{content:"›";margin-left:auto;font-size:18px;line-height:1;color:var(--soft)}
 /* every press answers at once: no grey flash, no wait for a double tap, and the thing pressed dips */
 button,a,summary,select,label,input{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 button{transition:transform .08s,filter .08s}
@@ -149,9 +155,6 @@ svg.fp.sil{background:none;fill:var(--soft);stroke:none}.lead .fp{margin-bottom:
 .mkey{display:grid;gap:8px;margin:8px 0 12px}.mkey span{display:flex;align-items:center;gap:10px;font-size:15px}.mkey svg{flex:none;width:34px;height:34px;border-radius:8px;background:light-dark(#8fb6c4,#335764)}.mkey .f{fill:#fff;stroke:#0b2a40;stroke-width:1.3;stroke-linejoin:round}.mkey .s{fill:none;stroke:#0b2a40;stroke-width:3.4;stroke-linecap:round}.mkey .s2{fill:none;stroke:#fff;stroke-width:1.4;stroke-linecap:round}
 .fields .spf{grid-column:1/-1}
 
-/* chlorophyll: Live, 3-day or Clear, in the place the time slider takes for forecasts */
-#chlBar{position:absolute;left:10px;right:10px;bottom:10px;display:flex;gap:4px;background:var(--bg);border-radius:10px;padding:3px;box-shadow:0 1px 4px #0004}#chlBar[hidden]{display:none}#chlBar button{flex:1;min-height:44px;padding:0 6px;font-size:15px;border-radius:8px;background:var(--card);color:var(--ink);font-weight:700}#chlBar button[aria-pressed=true]{background:var(--mag);color:var(--onmag)}#chart.full #chlBar{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
-
 /* ================= layout: three tabs, the map as the home screen, panels over it ================= */
 /* Brand green is for the name and the "all good" marks only. Navy stays the colour of things you press. */
 :root{--brand:light-dark(#1d5c3f,#7ed3a2);--tabh:calc(61px + env(safe-area-inset-bottom,0px));--samph:0px;--top:max(10px,env(safe-area-inset-top,0px))}
@@ -171,7 +174,13 @@ nav#tabs{grid-template-columns:repeat(3,1fr);height:var(--tabh)}
 nav a{font-size:15px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;border-top:3px solid transparent}nav a[aria-current]{border-top-color:var(--mag)}#badge{left:calc(50% + 10px);font-size:13px;letter-spacing:0}
 main{padding-bottom:calc(var(--tabh) + var(--samph) + 36px)}
 #sampleBar{position:fixed;left:0;right:0;bottom:var(--tabh);height:38px;z-index:5;flex-wrap:nowrap;gap:10px;padding:0 12px;font-size:15px}#sampleBar span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#sampleBar button{flex:none;min-height:38px;font-size:15px;font-weight:700}
-#toast{z-index:50;bottom:calc(var(--tabh) + var(--samph) + 12px)}html.maphome #toast{bottom:calc(var(--tabh) + var(--samph) + 100px)}
+/* Messages: one slim bar docked on the tab bar, the same on every page. It is never a floating card: whatever sits at the bottom of the page moves up by the bar's height (--msgh) while it shows. In a dialog it is a line at the top of that dialog. */
+:root{--msg:light-dark(#0e3a5c,#24505f);--onmsg:#fff;--msgh:0px}
+#toast{z-index:50;left:0;right:0;bottom:calc(var(--tabh) + var(--samph));max-width:none;margin:0;min-height:44px;padding:9px max(16px,env(safe-area-inset-right,0px)) 9px max(16px,env(safe-area-inset-left,0px));border-radius:0;border-top:3px solid #c9a05a;background:var(--msg);color:var(--onmsg);font-size:16px;line-height:1.3}
+#toast button{flex:none;min-height:40px;padding:0 14px;border:1.5px solid currentColor;border-radius:8px;font-weight:700;text-decoration:none}
+html.msgo #toast{bottom:0;padding-bottom:calc(9px + env(safe-area-inset-bottom,0px))}
+dialog>#toast{position:sticky;top:0;bottom:auto;z-index:3}
+html.msg main{padding-bottom:calc(var(--tabh) + var(--samph) + 36px + var(--msgh))}html.msg #low{padding-bottom:calc(10px + var(--msgh))}html.msg #onb{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px) + var(--msgh))}html.msg .sheet .shb{padding-bottom:var(--msgh)}
 /* Review and Settings are pages one step in, with a way back at the top */
 .subbar{margin:-4px 0 10px}.subbar button{display:inline-flex;align-items:center;gap:4px;padding:0 16px 0 8px;background:var(--card);font-weight:700}
 .revgo{display:flex;align-items:center;gap:10px;min-height:58px;padding:0 16px;margin:0 0 12px;border-radius:14px;background:var(--card);color:var(--ink);text-decoration:none;font-weight:700}.revgo span{flex:1}.revgo b{min-width:30px;padding:0 8px;border-radius:15px;background:var(--mag);color:var(--onmag);font-size:15px;line-height:30px;text-align:center}
@@ -183,6 +192,7 @@ html.maphome header{position:fixed;top:0;left:0;right:0;z-index:6;background:non
 html.maphome.statside header{right:380px}
 html.maphome header strong{display:none}html.maphome header #status,html.maphome #gear{pointer-events:auto}
 html.maphome #status{margin-left:auto;flex-direction:column-reverse;align-items:flex-end}html.maphome .pill{max-width:100%;box-shadow:0 1px 4px #0004;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex}html.maphome .pill::before{flex:none}html.maphome #gear{box-shadow:0 1px 4px #0004}
+@media(max-width:359px){html.maphome .pill{font-size:13px;padding:4px 10px;gap:6px;white-space:normal;line-height:1.15;text-align:left}} /* the narrowest screens: "Location blocked" was cut short by the Settings button. Smaller type fits it on one line; a longer message wraps to two instead of losing its end */
 html.maphome #layBtn{top:var(--top);max-width:100px}#layBtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(min-width:420px){html.maphome #layBtn{max-width:190px}html.maphome header{padding-left:calc(max(10px,env(safe-area-inset-left,0px)) + 196px)}}
 html.maphome #zoom{top:calc(var(--top) + 52px)}#zoom #fullBtn{display:none}
@@ -192,22 +202,21 @@ html.maphome #layMenu{max-height:calc(100% - 64px - var(--top));z-index:7}html.m
 #low{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:flex-start;padding:0 10px 10px;pointer-events:none}#low>*{pointer-events:auto;max-width:100%;flex:none}
 @media(min-width:700px){#low{right:auto;width:460px}}
 #low #busy{position:static;transform:none;order:0;align-self:center;margin-top:8px;max-width:100%}
-#saym{order:1}#first{order:2}#mapNote{order:3}#hitsBox{order:4}#chipRow{order:5}#low #key{order:6}#low #fcBar{order:7}#low #chlBar{order:8}#dock{order:9}
-#low #key,#low #fcBar,#low #chlBar{position:static;margin-top:8px;box-shadow:0 1px 4px #0004}#low #key:empty{display:none}#low #fcBar,#low #chlBar,#first,#mapNote,#hitsBox,#saym,#dock{align-self:stretch}
+#saym{order:1}#first{order:2}#mapNote{order:3}#hitsBox{order:4}#chipRow{order:5}#low #key{order:6}#low #fcBar{order:7}#dock{order:9}
+#low #key,#low #fcBar{position:static;margin-top:8px;box-shadow:0 1px 4px #0004}#low #key:empty{display:none}#low #fcBar,#first,#mapNote,#hitsBox,#saym,#dock{align-self:stretch}
 #first:empty,#mapNote:empty{display:none}#mapNote:not(:empty){margin-bottom:0;max-height:34vh;overflow:auto;overscroll-behavior:contain}#mapNote .note,#mapNote .card,#first .card{margin:8px 0 0;box-shadow:0 2px 10px #0005}
 #first .card{position:relative}#first h2{margin:0 48px 6px 0}#first .go.big{display:block;width:100%;min-height:64px;margin:0 0 10px;font-size:23px;border-radius:14px}#first .shx{position:absolute;top:8px;right:8px}#first .hint{margin:0}
 @media(max-height:700px){#first .card>p:not(.hint){display:none}}
 #chipRow{display:flex;flex-wrap:wrap;gap:0 8px;align-items:center}#tripChip,#fchip{margin-top:8px;box-shadow:0 1px 4px #0004}
 #tripChip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:22px;background:var(--card);color:var(--ink);font-size:15px;font-weight:700;text-decoration:none}
 #fchip{display:inline-flex;align-items:center;max-width:100%;border-radius:22px;background:var(--mag);color:var(--onmag)}#fchip button{background:none;color:inherit;min-height:44px;font-size:15px;font-weight:700}#fchipT{padding:0 4px 0 16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:22px 0 0 22px}#fchipX{flex:none;display:grid;place-items:center;padding:0 12px 0 8px;border-radius:0 22px 22px 0}
-#hitsBox{position:relative}#hits{max-height:30vh;overflow:auto;overscroll-behavior:contain;margin-top:8px;padding:10px 12px;border-radius:14px;background:var(--panel);box-shadow:0 2px 10px #0005}#hits:empty,#hits:empty+#hitsX{display:none}#hits>h2:first-child{margin:2px 48px 6px 0}
+#hitsBox{position:relative}#hits{max-height:30vh;overflow:auto;overscroll-behavior:contain;margin-top:8px;padding:10px 12px;border-radius:14px;background:var(--panel);box-shadow:0 2px 10px #0005}#hits:empty,#hits:empty+#hitsX{display:none}#hits>h2:first-child{margin:2px 48px 6px 0}#hits>p:first-child{margin:2px 48px 8px 0}
+#chart.pick #first,#chart.pick #mapNote .note,#first:not(:empty)+#mapNote .note{display:none}/* one card at a time over the map: the tapped point, else the welcome card, else the note */
 #hitsX{position:absolute;top:14px;right:6px}#hits button{color:var(--ink)}.item{grid-template-columns:78px 1fr}
 #saym{display:flex;flex-wrap:wrap;gap:6px 8px;margin-top:8px;padding:10px 12px;border-radius:14px;background:var(--card);box-shadow:0 2px 10px #0005}#saym b{flex-basis:100%}#saym span{padding:3px 9px;border-radius:8px;background:var(--tint);font-size:16px;font-weight:700}
-#chart.rec #first,#chart.rec #mapNote,#chart.rec #hitsBox,#chart.rec #chipRow,#chart.rec #dock>[data-p]{display:none}
+#chart.rec #first,#chart.rec #mapNote,#chart.rec #hitsBox,#chart.rec #chipRow>:not(#recChip),#chart.rec #dock>[data-p]{display:none}
 #dock{display:flex;align-items:flex-end;gap:8px;margin-top:8px}
 #dock>[data-p]{display:grid;justify-items:center;align-content:center;gap:1px;width:64px;min-height:60px;padding:0;border-radius:12px;background:var(--card);color:var(--ink);font-size:15px;font-weight:700;box-shadow:0 1px 4px #0004}#dock>[aria-expanded=true]{background:var(--mag);color:var(--onmag)}
-#mapTalk{margin-left:auto;display:grid;place-content:center;justify-items:center;width:76px;height:76px;min-height:0;padding:0;border-radius:50%;background:var(--mag);color:var(--onmag);box-shadow:0 0 0 5px var(--line),0 2px 8px #0006;touch-action:manipulation}#mapTalk svg{width:30px}#mapTalk b{max-width:64px;font-size:15px;line-height:1.15;text-align:center}
-#mapTalk.on{background:var(--ink);color:var(--bg);box-shadow:0 0 0 5px var(--work),0 2px 8px #0006}#mapTalk.on svg{display:none}#mapTalk.on b{font-size:17px}
 /* one kind of panel for Filters, Stats and My Spots: slides up from the bottom, closes by its X, the dimmed map, a pull down, Escape or Back */
 #scrim{position:fixed;inset:0;z-index:40;background:#0007;opacity:0;transition:opacity .2s}#scrim.in{opacity:1}
 .sheet,#side.sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;display:flex;flex-direction:column;max-width:640px;max-height:86dvh;margin:0 auto;padding:0;border-radius:16px 16px 0 0;background:var(--panel);box-shadow:0 -4px 24px #0006;transform:translateY(100%);transition:transform .2s ease-out}.sheet.in,#side.sheet.in{transform:none}
@@ -218,3 +227,72 @@ html.statside #statP{left:auto;top:0;bottom:calc(var(--tabh) + var(--samph));wid
 @media(prefers-reduced-motion:reduce){.sheet,#side.sheet,#scrim{transition:none}}
 /* month buttons: twelve in a row left each one under 30 points wide on a phone. Two rows of six give every month a full-size target. One row again where there is room. */
 @media(max-width:699px){#monthRow{grid-template-columns:repeat(6,1fr);gap:4px}#monthRow button,#monthRow button:first-child,#monthRow button:last-child{min-height:44px;border-radius:8px}}
+/* Regions: the chooser on the Welcome card, the "Get <region>" chip on the map, and the headings in the sector list */
+#first .regs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}#first .regs button{min-height:56px;padding:6px 10px;font-size:16px;font-weight:700;line-height:1.2;border-radius:12px;background:var(--brand);color:var(--onmag)}
+#regChip{display:inline-flex;align-items:center;max-width:100%;margin-top:8px;border-radius:22px;background:var(--brand);color:var(--onmag);box-shadow:0 1px 4px #0004}#regChip[hidden]{display:none}
+#regChip button{background:none;color:inherit;min-height:44px;font-size:15px;font-weight:700}#regChipT{padding:0 4px 0 16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:22px 0 0 22px}#regChipX{flex:none;display:grid;place-items:center;padding:0 12px 0 8px;border-radius:0 22px 22px 0}
+.regh{margin:16px 0 0}
+/* No Talk button on the map: talking is on the Log page. While a recording runs, the map shows a chip that says so and stops it: a status, like the Tracking chip. */
+#recChip{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-top:8px;padding:0 16px;border-radius:22px;background:var(--ink);color:var(--bg);font-size:15px;font-weight:700;box-shadow:0 1px 4px #0004}#recChip::before{content:"";flex:none;width:10px;height:10px;border-radius:50%;background:var(--work)}
+/* First-run setup: one step a screen, over everything except messages and dialogs */
+#onb{position:fixed;inset:0;z-index:45;display:flex;flex-direction:column;background:var(--panel);overflow:auto;overscroll-behavior:contain;padding:calc(14px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+#onb>div{width:100%;max-width:520px;margin:auto}
+.obtop{display:flex;align-items:center;gap:10px;min-height:44px;margin-bottom:6px}.obtop b{flex:1;font-size:15px;color:var(--soft)}
+.obbar{display:flex;gap:4px;margin-bottom:18px}.obbar i{flex:1;height:5px;border-radius:3px;background:var(--rule)}.obbar i.on{background:var(--brand)}
+#onb h1{font-size:26px;margin:0 0 10px}#onb p{font-size:17px}#onb .hint{font-size:15px}
+#onb .go.big,#onb .obn{display:block;width:100%;min-height:60px;margin:10px 0 0;font-size:20px;border-radius:14px}#onb .obn{min-height:52px;font-size:17px;background:none;color:var(--ink);text-decoration:underline}
+#onb .regs{display:grid;gap:8px;margin:12px 0}#onb .regs button{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:56px;padding:8px 14px;text-align:left;font-size:17px;font-weight:700;line-height:1.2;border-radius:12px;background:var(--card);color:var(--ink)}#onb .regs small{flex:none;font-weight:400;font-size:15px;color:var(--soft)}#onb .regs button.on{background:var(--brand);color:var(--onmag)}#onb .regs button.on small{color:inherit}
+#onb .obres{margin:10px 0;padding:12px 14px;border-radius:12px;background:var(--card);color:var(--ink);font-size:17px}#onb .obres.bad{box-shadow:inset 0 0 0 2px var(--warn)}#onb ol{padding-left:22px;margin:8px 0;font-size:16px}#onb li{margin-bottom:6px}
+#onb .fields{margin:10px 0}#onb .row.wrap button{min-height:52px;font-size:17px}
+.fin{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}.fin div{flex:1 1 180px}.fin h2,.fin p{margin:0}.fin .quiet{background:none;text-decoration:underline}
+#v-more .sp b{display:block}
+.perm{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 12px;padding:8px 0;border-top:1px solid var(--rule)}.perm b{flex:1 1 150px}.perm span{color:var(--soft)}.perm ol,.perm p{flex-basis:100%;margin:0;font-size:15px}
+/* Settings: a heading, one line, the controls and a status line. The long explanation of each part sits closed under "More about this". */
+.st{color:var(--ink);font-weight:700;font-size:15px;margin:0 0 10px}label.row>input[type=checkbox]{flex:none}#v-more label.row{align-items:flex-start;gap:10px;padding:6px 0;color:var(--ink)}.mo{margin-top:8px}.mo summary{min-height:44px;font-size:15px;font-weight:400;color:var(--soft);text-decoration:underline}.mo p{font-size:15px}
+/* Weather panel, and a dock of four that still fits a 320 px screen */
+#wxBody h3{margin:18px 0 6px;font-size:17px}#wxBody .fct th[scope=row]{white-space:nowrap;text-align:left;padding-left:0}#wxBody .sp{margin-top:6px}#wxBody .sp dl{margin-top:0}#wxBody .st{margin:8px 0}.wxl button{display:inline-flex;align-items:center;gap:6px}.wxl button[aria-pressed=true]{background:var(--mag);color:var(--onmag)}.wxf{margin-top:18px}
+#dock{gap:6px}@media(max-width:339px){#dock>[data-p]{width:60px;font-size:14px}}
+/* Filters opens at the side on every screen (html.fside) and the map narrows beside it, so the water being filtered stays in view and follows each change. On a phone held upright it takes at most 58% of the width and its controls stack in one column. */
+:root{--fw:clamp(176px,58vw,340px)}@media(min-width:1000px){:root{--fw:380px}}
+html.fside #monthRow{grid-template-columns:repeat(6,1fr);gap:4px}html.fside #monthRow button{min-height:44px;border-radius:8px}html.fside #side.sheet{left:auto;right:0;top:0;bottom:calc(var(--tabh) + var(--samph));width:var(--fw);max-width:none;max-height:none;margin:0;border-radius:0;box-shadow:-2px 0 12px #0004;transform:translateX(100%)}html.fside #side.sheet.in{transform:none}
+html.fside #side .shh{touch-action:pan-y;padding:calc(var(--top) + 2px) 6px 4px 12px}html.fside #side .shh i{display:none}html.fside #side,html.fside #side .shb{touch-action:pan-y}
+html.maphome.fside #chart,html.maphome.fside header{right:var(--fw)}
+@media(max-width:699px){
+html.fside #side .shb{padding:2px 10px calc(16px + env(safe-area-inset-bottom,0px))}html.fside #side .shb #mapTitle{font-size:17px}
+html.fside #monthRow{grid-template-columns:repeat(4,1fr)}html.fside #side .fields{grid-template-columns:minmax(0,1fr)}
+html.fside #status,html.fside #dock>[data-p]:not([data-p=side]),html.fside #first,html.fside #mapNote{display:none}
+html.fside #gear{display:none}html.maphome.fside #layBtn{max-width:104px}
+}
+/* ---------- Web view: a wide window worked with a mouse (html.desk, set in app.js from the width and the kind of pointer). A touch screen of any size keeps the touch layout above. Same parts and same words; what changes is where the tabs sit, how panels open, and the size of controls. ---------- */
+html.desk{--rail:92px;--tabh:0px}html.desk body{font-size:16px}html.desk h2{font-size:18px}
+/* tabs become a rail down the left, with the name on top and Settings at the foot */
+html.desk nav#tabs{inset:0 auto 0 0;width:var(--rail);height:auto;display:flex;flex-direction:column;padding:64px 0 0;border-top:0;border-right:1px solid var(--rule)}
+html.desk nav a{flex:none;min-height:66px;border-top:0;border-left:3px solid transparent;font-size:12px;letter-spacing:.05em}html.desk nav a[aria-current]{border-top-color:transparent;border-left-color:var(--mag)}html.desk nav a:hover{background:var(--tint)}
+html.desk header strong,html.desk.maphome header strong{display:block;position:fixed;z-index:6;left:0;top:22px;width:var(--rail);margin:0;text-align:center;font-size:13px;letter-spacing:0;pointer-events:none}
+html.desk #gear,html.desk.maphome #gear{position:fixed;z-index:6;left:calc((var(--rail) - 40px)/2);bottom:14px;min-width:40px;min-height:40px;padding:0;box-shadow:none;background:var(--tint)}html.desk #gear span{display:none}html.desk #gear:hover{background:var(--shallow)}
+html.desk main{padding:20px 40px 56px calc(var(--rail) + 40px)}html.desk header{padding-left:calc(var(--rail) + 40px);min-height:0}
+html.desk.maphome main{padding:0}html.desk.maphome #chart{left:var(--rail)}html.desk.maphome header{left:var(--rail);padding-left:206px}
+html.desk #sampleBar,html.desk #toast{left:var(--rail)}
+/* pages read as a column; Settings takes two */
+html.desk #v-log,html.desk #v-trips,html.desk #v-review{max-width:820px;margin:0 auto}
+html.desk #v-more{max-width:1120px;margin:0 auto;columns:2;column-gap:48px}html.desk #v-more>section{break-inside:avoid}html.desk #v-more>.subbar,html.desk #v-more>h1,html.desk #v-more>.fin{column-span:all}
+/* compact controls with a pointer: about 36 px, hover and focus shown */
+html.desk button,html.desk select,html.desk input:not([type=checkbox]):not([type=radio]):not([type=range]),html.desk textarea{min-height:36px}html.desk button{padding:5px 12px;font-size:15px}html.desk summary{min-height:36px}
+html.desk button:hover:not(:disabled),html.desk summary:hover{filter:brightness(.93)}html.desk :focus-visible{outline:2px solid var(--mag);outline-offset:2px}
+html.desk #zoom{gap:4px}html.desk #zoom button{width:36px;min-height:36px;padding:0;border-radius:8px}
+html.desk #dock>[data-p]{display:flex;flex-direction:row;align-items:center;gap:6px;width:auto;min-height:36px;padding:0 12px 0 9px;border-radius:8px}
+html.desk .shx{width:32px;height:32px;min-height:32px}html.desk #tripChip,html.desk #recChip,html.desk #fchip button,html.desk #regChip button{min-height:32px}
+html.desk #layBtn{padding:5px 12px 5px 9px;border-radius:8px}html.desk #layMenu{width:300px}html.desk #layMenu button{min-height:32px}
+html.desk header button.pill{min-height:32px}html.desk #low{width:440px}
+/* Filters, Stats and My Spots open beside the map, not over it */
+html.desk.statside #side.sheet,html.desk.statside #spotP,html.desk.statside #wxP,html.desk.statside #statP{left:auto;top:0;bottom:var(--samph);width:380px;max-width:none;max-height:none;margin:0;border-radius:0;box-shadow:-2px 0 12px #0004;transform:translateX(100%)}
+html.desk.statside #side.sheet.in,html.desk.statside #spotP.in,html.desk.statside #wxP.in,html.desk.statside #statP.in{transform:none}html.desk .sheet .shh{touch-action:auto;padding-top:14px}html.desk .sheet .shh i{display:none}
+/* dialogs and the setup steps are windows in the middle */
+html.desk dialog{width:min(600px,92vw);max-height:88dvh;margin:auto;border-radius:14px;box-shadow:0 16px 48px #0008}
+html.desk #onb{background:rgb(6 22 32/.74);padding:32px}html.desk #onb>div{max-width:560px;padding:28px 32px 30px;border-radius:16px;background:var(--panel);box-shadow:0 16px 48px #0008}
+html.desk #onb .go.big,html.desk #onb .obn{min-height:48px;font-size:17px}html.desk #onb .obn{min-height:40px;font-size:15px}html.desk #onb .row.wrap button{min-height:44px;font-size:16px}
+/* a name on hover for buttons that are only a picture */
+html.desk #zoom button[aria-label],html.desk #fchipX,html.desk #regChipX{position:relative}
+html.desk :is(#zoom button[aria-label],#gear,.shx,#hitsX,#fchipX,#regChipX):is(:hover,:focus-visible)::after{content:attr(aria-label);position:absolute;z-index:60;top:calc(100% + 6px);right:0;padding:3px 8px;border-radius:6px;background:var(--ink);color:var(--bg);font:400 13px/1.4 B612,Verdana,sans-serif;letter-spacing:0;text-transform:none;white-space:nowrap;pointer-events:none}
+html.desk #zoom button[aria-label]:is(:hover,:focus-visible)::after{top:50%;right:calc(100% + 8px);transform:translateY(-50%)}
+html.desk #gear:is(:hover,:focus-visible)::after{top:50%;right:auto;left:calc(100% + 10px);transform:translateY(-50%)}

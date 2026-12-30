@@ -1,0 +1,7 @@
+# Read by Cloudflare for the site's static files (wrangler.jsonc), and by Netlify, which uses the same format. These apply to the site's own files only;
+# the pass-through paths (/erddap, /cwerd, /ndbc, /wx) set their own headers in functions/_relay.js.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: SAMEORIGIN
+  Permissions-Policy: geolocation=(self), microphone=(self), camera=(), payment=(), usb=()

@@ -1,0 +1,70 @@
+{
+ "id": "nynj",
+ "note": "Written by the region gaps agent. Covers only what that agent added or dropped; the rest of the file predates meta files.",
+ "updated": "2026-12-29",
+ "v": 3,
+ "counts": {
+  "wrecks": 1420,
+  "reefSites": 36,
+  "reefPieces": 4161,
+  "places": 62,
+  "grounds": 193,
+  "named": 167,
+  "buoys": 25,
+  "lanes": 33
+ },
+ "bytes": {
+  "nynj.json": {
+   "raw": 272525,
+   "gzip": 80355
+  }
+ },
+ "added": {
+  "places": {
+   "n": 62,
+   "fromUSGS": 52,
+   "fromNOAAChartNames": 10
+  },
+  "reefs": {
+   "sites": 16,
+   "pieces": 321,
+   "state": "New York",
+   "note": "Each site has the state outline (ring) and every deployment. Type from the state material class (1 Rock, 2 Concrete or Reef ball, 3 Steel, 4 Ship, 5 Military vehicle, 6 Other material). Year only when the state gives one four-digit year; a range of years is kept in the material text. A quoted vessel name becomes the piece name; a leading length in feet becomes the vessel length. Depth range and location go in src."
+  }
+ },
+ "dropped": {
+  "grounds": [
+   [
+    39.945,
+    -74.6,
+    "Pep's Lump"
+   ]
+  ],
+  "why": "The NJDEP survey's listed position (LATDEG/LATMIN) falls on land in inland New Jersey. Its two drawn outlines lie off Cape May near 38.94 to 38.95 N, but the listed point moved one degree south is inside neither, so no single position is proven and it stays out.",
+  "restored": "30 Dec 2026, checked against the survey's own outlines (mapsdep.nj.gov, Environmental_admin/MapServer/0). Sea Isle Ridge: listed 39 59.2 N is a one-degree slip; 38.9867, -74.4333 is inside its largest outline; restored here. Middle Hole: listed 39 39.28 N likewise; 38.6547, -74.6907 is inside its outline; that is south of 38.8 N, so it went to midatl.json. The Bomb: listed 74 11.63 W is a one-degree slip; 39.7795, -73.1938 is inside its outline; moved from -74.1938.",
+  "notChanged": "South Hole (39.8033, -73.7783): the survey's outline of that name sits 10 nm south, around 39.634, -73.779. Which is right is not clear, so it is left at the listed position."
+ },
+ "rules": {
+  "places": "A name is kept when it ends in inlet, entrance, cut, pass, passage, gut, breachway, canal, race, gate, hole, narrows, thorofare or thoroughfare. Canals only from a fixed list (Cape Cod, Shinnecock, Point Pleasant, Cape May, Blynman, Quogue, Quantuck). Thorofares south of 41.0 N and west of 71.8 W (New Jersey and New York marsh channels) left out. Hole only when USGS classes it Channel. Maine names ending in inlet that USGS classes Bay left out. Rivers above the salt line left out (Hudson above 40.95 N, Delaware above 39.6 N, Connecticut River above 41.42 N, Lake Champlain). A USGS point is kept only when a NOAA charted depth area lies within 300 m. NOAA chart names fill in what USGS lacks. \"The X\" and \"X\" within 6 nautical miles are one."
+ },
+ "sources": [
+  {
+   "what": "inlets, passes, guts, breachways, narrows and named canals",
+   "who": "USGS Geographic Names Information System (GNIS), Other Hydrographic Features (classes Channel, Gut, Bay, Bar)",
+   "url": "https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/7",
+   "fetched": "2026-12-29"
+  },
+  {
+   "what": "pass names USGS does not list (middle of the charted outline); salt-water test for every pass",
+   "who": "NOAA Office of Coast Survey, ENC Direct to GIS (harbour, approach, coastal and general bands)",
+   "url": "https://encdirect.noaa.gov/arcgis/rest/services/encdirect",
+   "fetched": "2026-12-29"
+  },
+  {
+   "what": "New York artificial reef outlines and deployments",
+   "who": "New York State DEC, Division of Marine Resources (Reefs feature service, last edited 2026-02-06)",
+   "url": "https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/Reefs/FeatureServer",
+   "fetched": "2026-12-29"
+  }
+ ]
+}

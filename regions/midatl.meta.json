@@ -1,0 +1,411 @@
+{
+ "id": "midatl",
+ "name": "Mid-Atlantic",
+ "say": "Delaware Bay to the North Carolina line: the Delaware coast, Ocean City, the Virginia barrier islands, Virginia Beach and all of Chesapeake Bay, out to the canyons.",
+ "box": [
+  36.55,
+  -77.6,
+  39.75,
+  -71.9
+ ],
+ "built": "2026-12-29",
+ "counts": {
+  "wrecks": 1083,
+  "wrecksListedByApp": 519,
+  "wrecksByClass": {
+   "1": 188,
+   "2": 162,
+   "3": 169,
+   "4": 498,
+   "5": 66
+  },
+  "rocks": 1085,
+  "rocksByKind": {
+   "obstruction": 824,
+   "rock": 232,
+   "foul ground": 29
+  },
+  "rockNames": 4,
+  "reefSites": 72,
+  "reefSitesByState": {
+   "MD": 37,
+   "DE": 12,
+   "VA": 23
+  },
+  "reefPieces": 396,
+  "reefPiecesByState": {
+   "MD": 4,
+   "DE": 235,
+   "VA": 157
+  },
+  "places": 48,
+  "grounds": 101,
+  "groundsFromNoaaCharts": 79,
+  "groundsFromNjSurvey": 22,
+  "named": 10,
+  "buoys": 43,
+  "buoysWithHistory": 34,
+  "buoysWithWaves": 6,
+  "lanes": 75,
+  "lanesByKind": {
+   "Shipping lane": 11,
+   "Separation zone between shipping lanes": 3,
+   "Precautionary area, ships cross here": 2,
+   "Safety fairway": 21,
+   "Anchorage": 2,
+   "Dumping ground": 21,
+   "Military firing danger area": 15
+  }
+ },
+ "bytes": {
+  "midatl.json": {
+   "raw": 160791,
+   "gzip": 50105
+  },
+  "midatl-coast.json": {
+   "raw": 4119460,
+   "gzip": 1564493
+  },
+  "_handover-nynj-from-midatl.json": {
+   "raw": 1774,
+   "gzip": 723
+  }
+ },
+ "coast": {
+  "counties": 61,
+  "note": "All 3 Delaware counties, 17 Maryland (every tidewater county and Baltimore city), the District of Columbia and 40 Virginia counties and cities on the ocean, the bay and the tidal Potomac, Rappahannock, York and James. Delaware is also in the old Northeast coastline file. The North Carolina shore of Back Bay and Currituck Sound is not included.",
+  "levels": [
+   {
+    "t": 0.125,
+    "squares": 423
+   },
+   {
+    "t": 0.5,
+    "squares": 36
+   },
+   {
+    "t": 2,
+    "squares": 4
+   }
+  ],
+  "origin": [
+   -80,
+   36
+  ]
+ },
+ "sources": [
+  {
+   "what": "wrecks; rocks, obstructions, foul ground; place names; lanes",
+   "who": "NOAA Office of Coast Survey, ENC Direct to GIS (harbour, approach, coastal, general bands)",
+   "url": "https://encdirect.noaa.gov/arcgis/rest/services/encdirect",
+   "fetched": "2026-12-29"
+  },
+  {
+   "what": "Delaware artificial reefs: 15 site outlines, 154 reef guide deployments (material, vessel names, tons, depth, date), 84 rock deployment outlines, 70 high points, 9 drag drops",
+   "who": "Delaware Division of Fish and Wildlife (DNREC), DE_Artifical_Reef on Delaware FirstMap",
+   "url": "https://enterprise.firstmap.delaware.gov/arcgis/rest/services/Environmental/DE_Artifical_Reef/FeatureServer",
+   "fetched": "2026-12-29"
+  },
+  {
+   "what": "Maryland artificial reefs: 38 site outlines, bay and ocean, and 41 centre points",
+   "who": "Maryland Department of Natural Resources, Fisheries Service: Maryland Artificial Reef Initiative (MARI) sites",
+   "url": "https://dnr.geodata.md.gov/dnrdata/rest/services/Biota/MARISites/MapServer",
+   "fetched": "2026-12-29"
+  },
+  {
+   "what": "Virginia artificial reefs: 23 reef outlines, centres and 164 mapped deployments",
+   "who": "Virginia Marine Resources Commission, artificial reef map (reef_1.kml to reef_23.kml, \"Data current as of December 21, 2026\") and reef list page",
+   "url": "https://webapps.mrc.virginia.gov/public/maps/artificial_reefs.php",
+   "fetched": "2026-12-29"
+  },
+  {
+   "what": "New Jersey fishing-grounds survey names south of 38.8 N (21 grounds, 7 search names)",
+   "who": "NJDEP Ocean Prime Fishing Areas, taken unchanged from regions/_handover-midatl.json",
+   "url": "https://mapsdep.nj.gov/arcgis/rest/services/Features/Environmental_admin/MapServer/0",
+   "fetched": "2026-12-25"
+  },
+  {
+   "what": "buoys and shore stations, with monthly history 2018 to 2025",
+   "who": "NOAA National Data Buoy Center: station list (activestations.xml, snapshot of 2026-12-25) and each station's yearly standard meteorological files",
+   "url": "https://www.ndbc.noaa.gov/data/historical/stdmet/",
+   "fetched": "2026-12-29"
+  },
+  {
+   "what": "coastline",
+   "who": "US Census Bureau TIGER/Line 2023: county outlines minus AREAWATER",
+   "url": "https://www2.census.gov/geo/tiger/TIGER2023/AREAWATER/",
+   "fetched": "2026-12-29"
+  }
+ ],
+ "sectors": [
+  {
+   "id": "debay",
+   "name": "Delaware Bay and coast",
+   "say": "The Delaware side of the bay, Lewes, Indian River Inlet and the state reef sites out to Del-Jersey-Land.",
+   "box": [
+    38.4,
+    -75.65,
+    39.5,
+    -74.4
+   ]
+  },
+  {
+   "id": "ocmd",
+   "name": "Ocean City to Chincoteague",
+   "say": "Ocean City, Assateague and Chincoteague, the shoals and reef sites, out to Baltimore and Wilmington Canyons.",
+   "box": [
+    37.6,
+    -75.75,
+    38.55,
+    -73.3
+   ]
+  },
+  {
+   "id": "upbay",
+   "name": "Upper Chesapeake Bay",
+   "say": "Susquehanna Flats and Baltimore to the Bay Bridge, Kent Island, Eastern Bay and the Choptank.",
+   "box": [
+    38.5,
+    -76.75,
+    39.65,
+    -75.75
+   ]
+  },
+  {
+   "id": "midbay",
+   "name": "Middle Bay and the Potomac",
+   "say": "Chesapeake Beach and the Patuxent to Point Lookout and Tangier Sound, and the Potomac up to Washington.",
+   "box": [
+    37.85,
+    -77.35,
+    38.6,
+    -75.75
+   ]
+  },
+  {
+   "id": "lowbay",
+   "name": "Lower Bay and Virginia Beach",
+   "say": "The Rappahannock, York and James, Hampton Roads, the Bridge-Tunnel, the Eastern Shore inlets and Virginia Beach, out to Norfolk Canyon.",
+   "box": [
+    36.55,
+    -77.45,
+    37.9,
+    -74.4
+   ]
+  }
+ ],
+ "missingSpecies": {
+  "note": "Commonly caught in this region and not in L.SPECIES (124 entries checked). A list only; logic.js was not edited.",
+  "tidalRiversAndUpperBay": [
+   "Blue catfish",
+   "Channel catfish",
+   "Flathead catfish",
+   "White catfish",
+   "Northern snakehead",
+   "Yellow perch",
+   "Largemouth bass",
+   "Chain pickerel",
+   "Crappie",
+   "Carp",
+   "Hickory shad",
+   "Gizzard shad"
+  ],
+  "bayAndOcean": [
+   "Spadefish",
+   "Ribbonfish (Atlantic cutlassfish)",
+   "Pigfish",
+   "Pinfish",
+   "Silver perch",
+   "Sandbar shark",
+   "Dusky shark",
+   "Blueline tilefish",
+   "Snowy grouper",
+   "Houndfish",
+   "Cownose ray",
+   "Horseshoe crab",
+   "Razor clam"
+  ]
+ },
+ "checks": {
+  "regionRule": "All 3,488 points built (wrecks, rocks, reef pieces and corners, grounds, places, names) fall in midatl by the rule in FORMAT.md and inside the box.",
+  "land": "Tested against Census land (inside a county outline and in none of its water areas): 53 of 3,488 points fall on Census land, 10 of them more than 50 m from a Census water edge. Six of the ten are middles of narrow passes and cuts; two are a rock and foul ground in the Potomac at Washington, which Census files under the District; one is a wreck NOAA charts as showing, 213 m up a creek in Talbot County; one a wreck 60 m inside Newport News.",
+  "wrecksOnChart": "12 listed wrecks drawn over NOAA's chart picture: 11 sit on a wreck symbol whose charted depth matches; 1 (38.48805, -74.54841, survey, 78 ft) had no symbol at that picture scale.",
+  "rocksOnChart": "12 rocks, obstructions and foul ground drawn over NOAA's chart picture: all 12 sit on a matching symbol, depths matching where given.",
+  "againstOldFiles": "Where the old Northeast files overlapped this region: 95 of 96 wrecks, 47 of 49 rocks, all 5 buoys and 13 of 14 lanes came out identical; the rest differ by which of two near-duplicate chart records was kept.",
+  "reefs": "Delaware: all 154 reef guide points are within 30 m of the degrees and minutes typed in the guide. Maryland: 36 of 38 typed centres within 400 m of the middle of the outline. Virginia: 22 of 23 reef centres on the state's list page fall inside the built outline; the 23rd was not matched by the check.",
+  "buoys": "All 37 within 300 m of NDBC's live station table.",
+  "places": "26 passes and grounds looked up in USGS Geographic Names: 12 have an entry of the same name within 3 km, 3 more within 3.4 to 3.8 km, 4 have entries without positions, 7 are not in the classes searched.",
+  "lanes": "Not checked on the chart picture; 13 of 14 identical to the earlier build."
+ },
+ "notes": [
+  "30 Dec 2026: Middle Hole added from the NJDEP survey at 38.6547, -74.6907. The survey lists it at 39 39.28 N, a one-degree slip (inland New Jersey); one degree south is inside the survey's own outline. File v raised to 2.",
+  "Reef sites carry both an outline (ring) and src/l, because the app words a site without src as 'a New Jersey artificial reef'. The app's text for src sites says 'Florida FWC' and 'FWC lists it in N ft'; that wording needs to follow src for these states.",
+  "Maryland publishes reef site outlines and centres only, no single deployments: 33 Maryland sites have an outline and no pieces.",
+  "Delaware reef sites 1, 2 and 12 fall on the nynj side of the region rule's line down Delaware Bay. They are in regions/_handover-nynj-from-midatl.json, not in midatl.json.",
+  "Virginia's map dates 32 deployments 'January 01, 2000', its stand-in where the record has none: stored as year unknown. Lighthouses and wind farm marks on Virginia's reef map are left out. 3 Virginia deployments have no position and are left out.",
+  "Delaware depths are stored where the reef guide gives a single figure; Virginia gives depth only in each reef's description, so none is stored.",
+  "No fish haven charted by NOAA outside the state lists passed the confidence rule (140 raw: 75 with nothing on record, 63 reported).",
+  "Chesapeake Bay Interpretive Buoy System buoys (44042, 44058, 44062, 44063, 44064, 44072, 44080) and the Wallops wave buoy 44089 are left out: the NDBC station list marked them as not reporting weather on 2026-12-25, the same rule the other regions use.",
+  "Grounds are the middle of the largest charted outline of that name; passes and inlets the middle of the smallest (most detailed) one.",
+  "Lane outlines over 80 points are thinned to about 90 m; one Potomac danger area that follows the shore is thinned to about 330 m.",
+  "30 Dec 2026 combined check: added Chesapeake Bay buoys 44042, 44058, 44062, 44063, 44072 (wind, waves, air and water temp reporting on NDBC realtime2) and 44080 (waves and water temp), positions from NDBC station_table.txt, with no history (0, 0). 44064 and 44089 returned 404 on realtime2 and stay out."
+ ],
+ "sectorsMeasured": [
+  {
+   "id": "debay",
+   "squares": 504,
+   "byStep": {
+    "7": 1,
+    "8": 2,
+    "9": 6,
+    "10": 16,
+    "11": 36,
+    "12": 100,
+    "13": 343
+   },
+   "bytes": 9210410,
+   "mb": 9,
+   "missing": 0,
+   "seconds": 72,
+   "readBack": [
+    {
+     "lat": 38.9642,
+     "lon": -75.15,
+     "offlineFeet": 37,
+     "noaaChart": "harbour chart band 30 to 60 ft"
+    },
+    {
+     "lat": 38.6143,
+     "lon": -74.95,
+     "offlineFeet": 58,
+     "noaaChart": "approach chart band 30 to 60 ft"
+    }
+   ]
+  },
+  {
+   "id": "ocmd",
+   "squares": 619,
+   "byStep": {
+    "7": 1,
+    "8": 2,
+    "9": 6,
+    "10": 18,
+    "11": 65,
+    "12": 164,
+    "13": 363
+   },
+   "bytes": 9920135,
+   "mb": 10,
+   "missing": 0,
+   "seconds": 84,
+   "readBack": [
+    {
+     "lat": 38.3144,
+     "lon": -75,
+     "offlineFeet": 61,
+     "noaaChart": "coastal chart band 0 to 60 ft"
+    },
+    {
+     "lat": 37.9644,
+     "lon": -74.8,
+     "offlineFeet": 105,
+     "noaaChart": "coastal chart band 60 to 120 ft"
+    }
+   ]
+  },
+  {
+   "id": "upbay",
+   "squares": 391,
+   "byStep": {
+    "7": 2,
+    "8": 4,
+    "9": 6,
+    "10": 11,
+    "11": 28,
+    "12": 84,
+    "13": 256
+   },
+   "bytes": 10886400,
+   "mb": 11,
+   "missing": 0,
+   "seconds": 54,
+   "readBack": [
+    {
+     "lat": 39.0142,
+     "lon": -76.35,
+     "offlineFeet": 51,
+     "noaaChart": "harbour chart band 36 to 60 ft"
+    },
+    {
+     "lat": 38.7643,
+     "lon": -76.45,
+     "offlineFeet": 48,
+     "noaaChart": "harbour chart band 36 to 60 ft"
+    }
+   ]
+  },
+  {
+   "id": "midbay",
+   "squares": 477,
+   "byStep": {
+    "7": 2,
+    "8": 2,
+    "9": 6,
+    "10": 12,
+    "11": 32,
+    "12": 104,
+    "13": 319
+   },
+   "bytes": 12263247,
+   "mb": 12,
+   "missing": 0,
+   "seconds": 60,
+   "readBack": [
+    {
+     "lat": 38.3144,
+     "lon": -76.35,
+     "offlineFeet": 44,
+     "noaaChart": "harbour chart band 36 to 60 ft"
+    },
+    {
+     "lat": 38.0144,
+     "lon": -76.1,
+     "offlineFeet": 24,
+     "noaaChart": "coastal chart band 18 to 30 ft"
+    }
+   ]
+  },
+  {
+   "id": "lowbay",
+   "squares": 1285,
+   "byStep": {
+    "7": 4,
+    "8": 4,
+    "9": 11,
+    "10": 33,
+    "11": 90,
+    "12": 289,
+    "13": 854
+   },
+   "bytes": 23746932,
+   "mb": 24,
+   "missing": 0,
+   "seconds": 155,
+   "readBack": [
+    {
+     "lat": 37.2146,
+     "lon": -76.1,
+     "offlineFeet": 41,
+     "noaaChart": "harbour chart band 36 to 60 ft"
+    },
+    {
+     "lat": 36.9146,
+     "lon": -75.8,
+     "offlineFeet": 49,
+     "noaaChart": "coastal chart band 36 to 60 ft"
+    }
+   ]
+  }
+ ],
+ "sectorsNote": "Measured 2026-12-29 by downloading each sector once through the app in a test browser: squares kept, bytes held on the device, and two depths read back with the network off. The suggested boxes went into SECTORS in app.js unchanged, as rectangles."
+}

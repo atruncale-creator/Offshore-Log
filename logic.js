@@ -169,6 +169,11 @@ L.parse = function (text) {
     let b = /\b(?:on|using|ate|with) (?:a |an |the )?(.+)$/.exec(g);
     if (b && lureRe.test(b[1]) && !(pm && b[1].trim() === pm[0])) { e.bait = b[1].replace(posRe, '').replace(/ (?:in|at|down) \d+.*$/, '').replace(/^(?:on|with|the|a) /, '').replace(/ (?:on|with|the)$/, '').trim(); break; }
   }
+  if (!e.bait) for (const g of segs) { /* "on a live spot", "on bluefish chunks": a fish that is often bait, named straight after bait wording, is the bait even though it is not in the lure list. "with" needs "live", "dead" and the like, so "a sea bass with a bluefish" stays two fish */
+    const b = /\b(on|using|ate|took|with) (?:a |an |the |some )?((?:(?:live|dead|fresh|cut|chunked|rigged|whole|frozen|salted) )*)(.+)$/.exec(g); if (!b || (b[1] === 'with' && !b[2])) continue;
+    let hit = null; for (const [n, r] of L.SPECIES) { if (!BAIT1.has(n) && !BAIT2.has(n)) continue; const x = r.exec(b[3]); if (x && x.index === 0 && (!hit || x[0].length > hit.length)) hit = x[0]; }
+    if (!hit && b[2]) { const x = /^spots?\b/.exec(b[3]); if (x) hit = x[0]; } /* "spot" alone is usually a place, so it is not a fish name by itself: after "live", "dead" or "cut" it is the bait fish */
+    if (hit &&!(pm && b[3].trim() === pm[0])) { const tail = /^ (?:strips?|chunks?|bell(?:y|ies)|heads?|fillets?|pieces?)\b/.exec(b[3].slice(hit.length)); e.bait = (b[2] + hit + (tail ? tail[0] : '')).trim(); break; } }
   if (!e.bait) { const q = new RegExp('((?:(?:green|pink|blue|black|purple|white|zucchini|gold|silver|pearl|rainbow|diamond|live|dead|rigged|chunk|butterfly|slow pitch) )*(?:' + LURE + ')(?: tipped with \\w+)?)\\b').exec(pm ? s.replace(pm[0], ' | ') : s); if (q) e.bait = q[1]; }
   if (e.bait && e.species && (sp && sp.m.split(' ').includes(e.bait) || L.species(e.bait) && L.species(e.bait).m === e.bait && L.species(e.bait).n === e.species)) delete e.bait; /* the fish itself was taken for the bait: "caught an eel" */
   return clean(e);
@@ -369,6 +374,43 @@ L.tideText = d => !d ? '' : d.h ? Math.abs(d.h) + ' h ' + (d.h < 0 ? 'before ' :
 L.TIDES = {high: 'Around high', falling: 'Falling', low: 'Around low', rising: 'Rising'};
 L.tideStage = d => !d ? '' : Math.abs(d.h) <= 1 ? d.k : (d.k === 'high') === (d.h > 0) ? 'falling' : 'rising';
 
+/* ---------- past conditions from NOAA's own stations and records ---------- */
+/* Entries up to WXEDGE days old get the weather service's models. Older ones, and any the service could not answer, are filled from NOAA: tide from the nearest tide station, measured wind, waves, air and water from a buoy or shore station within METNM miles, and where no station is near, NOAA's blended sea winds and wave model for open water. Each value says where it came from (cond.src). Nothing is estimated across land, and a value no source has stays empty. */
+L.WXEDGE = 85; L.TIDENM = 30; L.METNM = 20;
+/* Inside a bay, sound or river (L.sheltered) a station must be closer, so an ocean buoy outside the bay does not speak for it: wind, air and pressure from within BAYNM miles, waves and water temp from within BAYSEANM. No open-water model is used there. */
+L.BAYNM = 10; L.BAYSEANM = 5;
+/* stations of a list within max miles, nearest first. i is where the latitude sits in each row (longitude follows it). */
+L.nearSt = (list, la, lo, max, i) => (list || []).map(s => ({s, nm: L.nm(la, lo, s[i], s[i + 1])})).filter(x => x.nm <= max).sort((a, b) => a.nm - b.nm);
+/* Is this point inside a bay, sound or river? Tide stations stand on the shore, so water with stations all the way round it (no half of the compass empty within 15 miles) is enclosed. Open water off a beach has them on one side only. Used to keep open-ocean wave figures out of sheltered water. */
+L.sheltered = function (la, lo, tide) {
+  const b = (tide || []).filter(s => Math.abs(s[2] - la) < .3 && L.nm(la, lo, s[2], s[3]) <= 15).map(s => (Math.atan2((s[3] - lo) * Math.cos(la * Math.PI / 180), s[2] - la) * 180 / Math.PI + 360) % 360).sort((x, y) => x - y);
+  if (b.length < 3) return false; let gap = b[0] + 360 - b[b.length - 1]; for (let i = 1; i < b.length; i++) gap = Math.max(gap, b[i] - b[i - 1]);
+  return gap < 180;
+};
+/* NOAA's high and low water predictions (times in GMT) to [{k, at}] */
+L.hilo = j => ((j && j.predictions) || []).map(p => ({k: p.type === 'H' ? 'high' : p.type === 'L' ? 'low' : '', at: Date.parse(String(p.t).replace(' ', 'T') + ':00Z')})).filter(p => p.k && p.at === p.at).sort((a, b) => a.at - b.at);
+/* the same record L.tide gives, from a list of highs and lows: the nearest one within 7 hours */
+L.tideHL = function (t, turns) { let b = null; for (const x of turns || []) { const gap = (t - x.at) / 36e5; if (Math.abs(gap) < 7 && (!b || Math.abs(gap) < Math.abs(b.gap))) b = {k: x.k, gap, at: x.at}; } return b ? {k: b.k, h: Math.round(b.gap * 10) / 10 || 0, at: b.at} : null; };
+/* One station's readings around a time (an ERDDAP table of NOAA's buoy and shore station records) to the app's units. For each reading the row nearest the time is used, if it is within 45 minutes; a sensor that gave nothing gives nothing here. */
+L.metAt = function (j, t) {
+  const T = j && j.table; if (!T || !T.rows) return {}; const ix = n => T.columnNames.indexOf(n), ti = ix('time');
+  const pick = n => { const c = ix(n); if (c < 0) return null; let b = null, bd = 27e5; for (const r of T.rows) { const d = Math.abs(Date.parse(r[ti]) - t); if (d <= bd && r[c] != null && r[c] === r[c]) { bd = d; b = r[c]; } } return b; };
+  const r = (v, n) => v == null ? null : +v.toFixed(n || 0), kn = v => v == null ? null : v * 1.943844, o = {}, ws = pick('WSPD'), wv = pick('WVHT'), at = pick('ATMP'), pr = pick('BAR'), wt = pick('WTMP');
+  if (ws != null) o.wind = {wind: r(kn(ws)), gust: r(kn(pick('GST'))), windDir: r(pick('WD'))};
+  if (wv != null) o.wave = {wave: r(wv * 3.28084, 1), period: r(pick('DPD')), waveDir: r(pick('MWD'))};
+  if (at != null) o.air = {air: r(at * 1.8 + 32)}; if (pr != null) o.press = {press: r(pr)}; if (wt != null) o.sst = {sst: r(wt * 1.8 + 32, 1)};
+  return o;
+};
+/* wind as east and north parts in metres a second (NOAA blended sea winds) to knots and the direction it blows from */
+L.uvWind = (u, v) => u == null || v == null || u !== u || v !== v ? null : {wind: Math.round(Math.sqrt(u * u + v * v) * 1.943844), gust: null, windDir: Math.round((Math.atan2(-u, -v) * 180 / Math.PI + 360) % 360) % 360};
+/* the one row of a single-point ERDDAP grid answer, as {column: value}; null when the square has no value (land) */
+L.cell = function (j) { const T = j && j.table; if (!T || !T.rows || !T.rows[0]) return null; const o = {}; T.columnNames.forEach((n, i) => { o[n] = T.rows[0][i]; }); return o; };
+/* where a value came from, in plain words. s is one entry of cond.src. */
+L.srcText = function (s) {
+  if (!s) return ''; const far = s.nm == null ? '' : ', ' + (s.nm < 1 ? 'under 1 nm' : Math.round(s.nm) + ' nm') + ' away';
+  return s.k === 'st' ? 'measured at ' + (s.b ? 'buoy ' : 'station ') + s.id + far : s.k === 'co' ? 'NOAA tide station ' + (s.n || s.id) + far : s.k === 'om' ? 'model estimate (Open-Meteo)' : s.k === 'bsw' ? 'model estimate for open water (NOAA blended sea winds)' : s.k === 'ww3' ? 'model estimate for open water (NOAA wave model)' : '';
+};
+
 /* ---------- weather replies to one plain record ---------- */
 L.cond = function (t, wx, sea) {
   const pick = (j, k) => { if (!j || !j.hourly || !j.hourly[k]) return null; let b = null, bd = 54e5; j.hourly.time.forEach((x, i) => { const d = Math.abs(x * 1000 - t); if (d < bd && j.hourly[k][i] != null) { bd = d; b = j.hourly[k][i]; } }); return b; };
@@ -380,56 +422,90 @@ L.cond = function (t, wx, sea) {
 /* ---------- made-up sample season ---------- */
 L.sample = function () {
   let sd = 11; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647, P = a => a[Math.floor(R() * a.length)], G = (m, s) => m + (R() + R() + R() - 1.5) * s;
-  const spots = {tug: ['The Tug', 39.93, -73.86, 85], barge: ['North Barge', 39.72, -73.72, 120], rocks: ['Rockpile', 40.18, -73.88, 60], coal: ['Coal Wreck', 39.52, -73.63, 135]};
-  const lure = {t: ['green spreader bar', 'naked ballyhoo', 'pink daisy chain', 'cedar plug', 'black and purple skirt'], b: ['diamond jig tipped with squid', 'clam on a two hook rig', 'white bucktail with gulp', 'green crab'], c: ['butterfish chunk', 'live squid'], j: ['slow pitch jig', 'sand eel jig']};
+  /* A made-up New Jersey year out of Manasquan. Every place is a public one: a state reef site or a ground named in the state's own fishing-grounds list, at the position the state gives. Summer is fluke, mahi and yellowfin; fall is striped bass, tautog and bluefin; triggerfish, bluefish and a shark or two turn up now and then. */
+  const spots = {klon: ['Klondike', 40.1463, -73.9132, 70], ridge: ['Manasquan Ridge', 40.029, -73.9333, 60], axel: ['Axel Carlson Reef', 39.997, -74.011, 75], girt: ['Sea Girt Reef', 40.102, -73.96, 68], shark: ['Shark River Reef', 40.103, -73.697, 125], rocks: ['Shrewsbury Rocks', 40.3412, -73.9262, 35]};
+  /* what each fish is caught on, by the way the boat was fishing ('' is any other way) */
+  const bait = {
+    'Summer flounder': ['white bucktail with gulp', 'bucktail tipped with a squid strip', 'killie and squid strip'],
+    'Black sea bass': ['clam on a two hook rig', 'diamond jig tipped with squid', 'squid strip'],
+    Tautog: ['green crab', 'white legger crab', 'green crab on a tog jig'],
+    Triggerfish: ['small piece of clam', 'squid strip on a small hook'],
+    Bluefish: {bottom: ['white bucktail with gulp', 'squid strip'], troll: ['bunker spoon', 'umbrella rig with shads'], cast: ['pencil plug', 'metal with a green tail'], '': ['diamond jig', 'bunker chunk', 'metal with a green tail']},
+    'Striped bass': {troll: ['bunker spoon', 'mojo rig', 'umbrella rig with shads'], '': ['live eel', 'live bunker', 'soft plastic shad', 'pencil plug']},
+    Mahi: {troll: ['naked ballyhoo', 'small feather', 'cedar plug'], '': ['small bucktail', 'squid chunk', 'live peanut bunker']},
+    'Yellowfin tuna': {troll: ['green spreader bar', 'naked ballyhoo', 'cedar plug', 'black and purple skirt'], chunk: ['butterfish chunk', 'sardine chunk'], '': ['slow pitch jig', 'sand eel jig']},
+    'Bluefin tuna': {troll: ['ballyhoo behind a blue and white skirt', 'green spreader bar', 'black and purple skirt'], '': ['sand eel jig', 'soft plastic sand eel', 'popper']},
+    Mako: ['bluefish fillet under a balloon', 'whole mackerel'], Thresher: ['whole mackerel', 'bunker on the deep line']
+  };
+  const baits = (n, m) => { const b = bait[n]; return Array.isArray(b) ? b : b[m] || b['']; };
+  /* a fish outside these lengths goes back */
+  const win = {'Striped bass': [28, 31], 'Summer flounder': [18, 99], Tautog: [15, 99], 'Black sea bass': [13, 99], 'Yellowfin tuna': [27, 99], 'Bluefin tuna': [27, 73]};
   const pos = ['port long rigger', 'starboard long rigger', 'port wide tracker', 'starboard flat line', 'shotgun'];
-  /* months, mode, place, species: [name, size, hook rate, share lost] */
+  /* months (0 is January), mode, place, species: [name, size, hook rate, share lost, share let go], trip name, {j: how far the place wanders north and east, d: water depth, hold, along: a run up and down the beach, rad: how far a troll strays in miles, spread, rods} */
   const plan = [
-    [[4, 5], 'troll', [39.45, -73.25], [['Bluefin tuna', 48, .55, .35]], 'Mid-range ridges'],
-    [[6, 7, 8], 'troll', [39.52, -72.38], [['Yellowfin tuna', 36, 1.0, .25], ['Mahi', 26, .7, .15], ['White marlin', 64, .3, .5]], 'Canyon edge'],
-    [[7, 8], 'chunk', [39.42, -72.48], [['Yellowfin tuna', 38, 1.1, .2], ['Bigeye tuna', 58, .2, .5]], 'Canyon at night'],
-    [[8, 9], 'jig', [39.05, -72.95], [['Yellowfin tuna', 33, 1.2, .3], ['Longfin tuna', 32, .5, .2]], 'South canyon'],
-    [[5, 6, 9, 10], 'bottom', 'tug', [['Black sea bass', 14, 5, .1], ['Scup', 11, 2, .05]]],
-    [[9, 10, 11], 'bottom', 'barge', [['Black sea bass', 17, 7, .1]]],
-    [[10, 11], 'bottom', 'coal', [['Black sea bass', 18, 6, .1], ['Cod', 25, .3, .1]]],
-    [[10, 11, 3], 'bottom', 'rocks', [['Tautog', 16, 3, .3]]],
-    [[6, 7, 8], 'bottom', [39.98, -73.96], [['Summer flounder', 17, 2.4, .2]], 'Inshore lumps'],
-    [[4, 10, 11], 'cast', [40.05, -73.99], [['Striped bass', 34, 1.6, .25]], 'Beach bait schools']
+    [[5, 6, 7], 'bottom', 'klon', [['Summer flounder', 18, 2.4, .2]], 0, {hold: 'drifting'}],
+    [[5, 6, 7, 8], 'bottom', 'ridge', [['Summer flounder', 19, 2.2, .2], ['Bluefish', 22, .5, .2, .5]], 0, {hold: 'drifting'}],
+    [[6, 7, 8], 'bottom', 'axel', [['Summer flounder', 18, 2.1, .2], ['Triggerfish', 14, .7, .15, .2], ['Black sea bass', 13, 2, .1]], 0, {hold: 'drifting'}],
+    [[6, 7, 8], 'bottom', 'girt', [['Triggerfish', 14, .9, .15, .2], ['Black sea bass', 14, 2.2, .1]]],
+    [[6, 7, 8], 'troll', [39.4275, -72.1915], [['Yellowfin tuna', 36, 1.0, .25], ['Mahi', 24, .8, .15, .1]], 'Hudson Canyon', {j: [.06, .08], d: 600}],
+    [[7, 8], 'chunk', [39.4275, -72.1915], [['Yellowfin tuna', 38, 1.1, .2], ['Mahi', 22, .4, .1, .1]], 'Hudson Canyon overnight', {j: [.05, .06], d: 600}],
+    [[6, 7, 8], 'jig', [39.775, -72.9583], [['Mahi', 22, 1.2, .15, .1], ['Yellowfin tuna', 33, .7, .3]], 'Chicken Canyon', {j: [.04, .05], d: 260}],
+    [[5, 6, 8], 'chunk', [40.1189, -73.5996], [['Mako', 68, .4, .25, 1], ['Thresher', 84, .3, .25, .7], ['Bluefish', 28, .7, .2, .5]], 'Mud Hole', {j: [.02, .03], d: 180}],
+    [[4, 5], 'jig', [39.7, -73.7917], [['Bluefish', 26, 1.1, .2, .5]], 'Barnegat Ridge', {j: [.02, .02], d: 75}],
+    [[9, 10, 11], 'bottom', 'rocks', [['Tautog', 16, 3, .3]]],
+    [[10, 11], 'bottom', 'girt', [['Tautog', 17, 3, .3]]],
+    [[9, 10], 'bottom', 'shark', [['Black sea bass', 16, 2.4, .1], ['Bluefish', 24, .4, .2, .5]]],
+    [[9, 10, 11], 'cast', [40.12, -73.99], [['Striped bass', 33, 1.6, .25, .4], ['Bluefish', 27, .4, .2, .5]], 'Sea Girt beach', {j: [.03, .004], d: 30}],
+    [[10, 11], 'troll', [40.23, -73.955], [['Striped bass', 36, 1.3, .2, .4]], 'Off Elberon', {j: [.01, .003], d: 45, along: .05, spread: 'bunker spoons on the wire rods, mojos on the outside', rods: 4}],
+    [[9, 10, 11], 'troll', [40.0283, -73.71], [['Bluefin tuna', 50, .8, .35, .5]], 'Little Italy', {j: [.03, .04], d: 150, rad: 4}],
+    [[10, 11], 'jig', [40.1317, -73.575], [['Bluefin tuna', 46, .9, .3, .5]], 'Monster Ledge', {j: [.02, .03], d: 170}]
   ];
   const sst = [42, 40, 42, 47, 55, 65, 73, 76, 73, 65, 56, 48], items = [], blobs = [];
   for (const k in spots) items.push({id: 's-spot-' + k, kind: 'spot', name: spots[k][0], lat: spots[k][1], lon: spots[k][2], depth: spots[k][3], sample: 1, u: 1});
   let n = 0;
   const tide = t => { const p = t / 36e5 % 12.42, k = p < 3.105 || p >= 9.315 ? 'high' : 'low'; return {k, h: +(k === 'low' ? p - 6.21 : p < 6 ? p : p - 12.42).toFixed(1) || 0}; };
   const mk = (trip, t, lat, lon, o) => { const m = new Date(t).getMonth(), off = lon > -72.9 ? 2 : 0; const w = trip.wx; const e = Object.assign({id: 's-e-' + (n++), kind: 'entry', tripId: trip.id, t, lat, lon, acc: 6, status: 'approved', sample: 1, u: 1, cond: {air: Math.round(sst[m] + G(2, 6)), wind: Math.max(2, Math.round(w.wind + G(0, 3))), windDir: w.dir, wave: +Math.max(.5, w.wave + G(0, .6)).toFixed(1), period: w.per, press: w.press, sst: +(sst[m] + off + w.dt).toFixed(1), cur: +(R() * 1.2).toFixed(1), curDir: 200, tide: tide(t)}}, o); items.push(e); return e; };
-  for (const y of [2024, 2025, 2026]) plan.forEach((p, pi) => { for (const mo of p[0]) for (let r = 0; r < 1 + (R() > .5); r++) {
+  for (const y of [2024, 2025, 2026]) plan.forEach((p, pi) => { for (const mo of p[0]) for (let r = 0; r < 1 + (R() > .7); r++) {
     const day = new Date(y, mo, 2 + Math.floor(R() * 26), 5, 10 + Math.floor(R() * 40)).getTime();
     if (day > new Date(2026, 11, 15).getTime()) continue;
-    const trip = {id: 's-t-' + y + pi + mo + r, kind: 'trip', start: day, end: day + 9 * 36e5, name: typeof p[2] === 'string' ? spots[p[2]][0] : p[4], port: 'Manasquan', sample: 1, u: 1, track: []};
+    const o = p[5] || {}, s = typeof p[2] === 'string' ? spots[p[2]] : null, j = o.j || [.12, .12], la = s ? s[1] : p[2][0] + G(0, j[0]), lo = s ? s[2] : p[2][1] + G(0, j[1]);
+    const trip = {id: 's-t-' + y + pi + mo + r, kind: 'trip', start: day, end: day + 9 * 36e5, name: s ? s[0] : p[4], port: 'Manasquan', sample: 1, u: 1, track: []};
     trip.wx = {wind: G(10, 8), dir: Math.round(R() * 360), wave: Math.max(.8, G(2.8, 2)), per: 5 + Math.floor(R() * 5), press: Math.round(G(1016, 10)), dt: G(0, 3)};
-    const s = typeof p[2] === 'string' ? spots[p[2]] : null, la = s ? s[1] : p[2][0] + G(0, .12), lo = s ? s[2] : p[2][1] + G(0, .12);
     const run = Math.max(.6, L.nm(40.1, -74.03, la, lo) / 26) * 36e5, t0 = day + run, hrs = 3 + R() * 2.5; trip.end = t0 + hrs * 36e5 + run;
     for (let i = 0; i <= 8; i++) trip.track.push([Math.round(day + run * i / 8), 40.1 + (la - 40.1) * i / 8, -74.03 + (lo + 74.03) * i / 8]);
     let hd = R() * 6.28, cla = la, clo = lo;
     const steps = Math.round(hrs * 6);
-    for (let i = 1; i <= steps; i++) { if (p[1] === 'troll') { hd += G(0, 1.3) + (L.nm(cla, clo, la, lo) > 7 ? 1.6 : 0); cla += Math.sin(hd) * .017; clo += Math.cos(hd) * .022; } else { cla = la + G(0, .0016); clo = lo + G(0, .0016); } trip.track.push([Math.round(t0 + i * 6e5), cla, clo]); }
+    for (let i = 1; i <= steps; i++) { if (o.along) { cla = la + Math.sin(i / steps * 9.4) * o.along; clo = lo + G(0, .002); } else if (p[1] === 'troll') { hd += G(0, 1.3) + (L.nm(cla, clo, la, lo) > (o.rad || 7) ? 1.6 : 0); cla += Math.sin(hd) * .017; clo += Math.cos(hd) * .022; } else { cla = la + G(0, .0016); clo = lo + G(0, .0016); } trip.track.push([Math.round(t0 + i * 6e5), cla, clo]); }
     trip.track.push([Math.round(trip.end), 40.1, -74.03]);
-    mk(trip, t0, la, lo, {type: 'start', mode: p[1], spot: s ? s[0] : undefined, waterDepth: s ? s[3] : p[1] === 'bottom' ? 65 : p[1] === 'cast' ? 35 : lo > -72.9 ? 600 : 130, hold: p[1] === 'bottom' ? (s ? 'anchored' : 'drifting') : undefined, spread: p[1] === 'troll' ? 'bars on the long riggers, ballyhoo on the flats, tracker wide port' : undefined, rods: p[1] === 'troll' ? 5 : undefined, text: ''});
-    for (const [name, size, rate, lost] of p[3]) {
-      const bulk = p[1] === 'bottom' && rate >= 2, k = Math.round(rate * hrs * (R() * 1.3));
-      const lst = p[1] === 'troll' ? lure.t : p[1] === 'chunk' ? lure.c : p[1] === 'jig' ? lure.j : p[1] === 'cast' ? ['bunker spoon', 'soft plastic shad', 'pencil plug'] : lure.b;
-      if (bulk && k) { const lx = Math.round(k * lost * R() * 2), a = Math.max(8, size + G(-3, 2)), b = size + Math.abs(G(4, 3)); mk(trip, Math.round(t0 + hrs * 34e5), la, lo, {type: 'fish', species: name, count: k, kept: Math.round(k * (.25 + R() * .35)), lost: lx, sizeMin: Math.round(a * 2) / 2, sizeMax: Math.round(b * 2) / 2, bait: name === 'Tautog' ? 'green crab' : P(lst.slice(0, 3)), whole: 1}); }
-      else for (let i = 0; i < Math.min(k, 7); i++) { const t = Math.round(t0 + R() * hrs * 34e5), at = L.at(trip.track, t), isL = R() < lost, rel = name === 'White marlin' || R() < .3; mk(trip, t, at[0], at[1], {type: 'fish', species: name, count: isL ? 0 : 1, kept: isL ? undefined : rel ? 0 : 1, lost: isL ? 1 : 0, sizeMax: isL ? undefined : Math.round(size + G(0, size * .3)), sizeMin: undefined, bait: P(lst), position: p[1] === 'troll' ? P(pos) : undefined, gear: p[1] === 'troll' ? '50 wide, 130 lb leader' : undefined, notes: isL ? P(['pulled the hook at the boat', 'chafed through', 'came off on the first run', '']) : ''}); }
+    mk(trip, t0, la, lo, {type: 'start', mode: p[1], spot: s ? s[0] : undefined, waterDepth: s ? s[3] : o.d, hold: p[1] === 'bottom' ? o.hold || 'anchored' : undefined, spread: p[1] === 'troll' ? o.spread || 'bars on the long riggers, ballyhoo on the flats, tracker wide port' : undefined, rods: p[1] === 'troll' ? o.rods || 5 : undefined, text: ''});
+    for (const [name, size, rate, lost, go] of p[3]) {
+      const bulk = p[1] === 'bottom' && rate >= 2, k = Math.round(rate * hrs * (R() * 1.3)), lst = baits(name, p[1]), w = win[name] || [0, 999], tuna = / tuna$/.test(name);
+      if (bulk && k) { const lx = Math.round(k * lost * R() * 2), a = Math.max(8, size + G(-3, 2)), b = size + Math.abs(G(4, 3)); mk(trip, Math.round(t0 + hrs * 34e5), la, lo, {type: 'fish', species: name, count: k, kept: Math.round(k * (.25 + R() * .35)), lost: lx, sizeMin: Math.round(a * 2) / 2, sizeMax: Math.round(b * 2) / 2, bait: P(lst), whole: 1}); }
+      else for (let i = 0; i < Math.min(k, 7); i++) { const t = Math.round(t0 + R() * hrs * 34e5), at = L.at(trip.track, t), isL = R() < lost, len = Math.round(size + G(0, size * .2)), rel = len < w[0] || len > w[1] || R() < (go == null ? .3 : go); mk(trip, t, at[0], at[1], {type: 'fish', species: name, count: isL ? 0 : 1, kept: isL ? undefined : rel ? 0 : 1, lost: isL ? 1 : 0, sizeMax: isL ? undefined : len, sizeMin: undefined, bait: P(lst), position: p[1] === 'troll' && tuna ? P(pos) : undefined, gear: p[1] === 'troll' && tuna ? '50 wide, 130 lb leader' : undefined, notes: isL ? P(['pulled the hook at the boat', 'chafed through', 'came off on the first run', '']) : ''}); }
     }
     delete trip.wx; items.push(trip);
   } });
   /* one trip still waiting for review, using the way you would really talk */
-  const d = new Date(2026, 11, 19, 6, 5).getTime(), T = {id: 's-t-new', kind: 'trip', start: d, end: d + 8.6 * 36e5, name: 'Sea bass, then a troll', port: 'Manasquan', sample: 1, u: 1, track: [], wx: {wind: 9, dir: 300, wave: 2.4, per: 6, press: 1021, dt: 1}};
+  const d = new Date(2026, 11, 19, 6, 5).getTime(), T = {id: 's-t-new', kind: 'trip', start: d, end: d + 8.6 * 36e5, name: 'Tautog, then a troll', port: 'Manasquan', sample: 1, u: 1, track: [], wx: {wind: 9, dir: 300, wave: 2.4, per: 6, press: 1021, dt: 1}};
   const leg = (m0, m1, a, b, k) => { for (let i = 0; i <= k; i++) T.track.push([d + (m0 + (m1 - m0) * i / k) * 6e4, a[0] + (b[0] - a[0]) * i / k + (k > 6 ? Math.sin(i) * .004 : 0), a[1] + (b[1] - a[1]) * i / k]); };
-  leg(0, 70, [40.1, -74.03], [39.72, -73.72], 6); leg(72, 200, [39.72, -73.72], [39.7203, -73.7198], 8); leg(215, 235, [39.7, -73.68], [39.62, -73.58], 3); leg(240, 420, [39.62, -73.58], [39.79, -73.36], 18); leg(425, 515, [39.79, -73.36], [40.1, -74.03], 5);
-  [[74, 'Anchored up, starting fishing on the north barge in 120 feet'], [118, 'water temp is 51, water is green, current ripping to the south'], [196, '5 sea bass on diamond jig tipped with squid, biggest 19 inches, smallest 12.5'], [241, 'Starting trolling northeast with a 5 rod spread'], [287, 'birds working to the east, looks like whales too'], [322, 'Fish on the port wide tracker'], [334, 'landed, 48 inches, released him'], [371, 'heard on the radio they had two bluefin ten miles south of here'], [402, 'bluefin on the green spreader bar, starboard long rigger, pulled the hook']].forEach(([m, x]) => { const t = d + m * 6e4, a = L.at(T.track, t); mk(T, t, a[0], a[1], {text: x, status: 'raw'}); });
+  leg(0, 70, [40.1, -74.03], [40.103, -73.697], 6); leg(72, 200, [40.103, -73.697], [40.1033, -73.6968], 8); leg(215, 235, [40.1, -73.69], [40.06, -73.7], 3); leg(240, 420, [40.06, -73.7], [40.13, -73.575], 18); leg(425, 515, [40.13, -73.575], [40.1, -74.03], 5);
+  [[74, 'Anchored up, starting fishing on the Shark River reef in 125 feet'], [118, 'water temp is 51, water is green, current ripping to the south'], [196, '6 tog on green crabs, biggest 19 inches, smallest 15'], [241, 'Starting trolling northeast with a 5 rod spread'], [287, 'birds working to the east, looks like whales too'], [322, 'Fish on the port wide tracker'], [334, 'landed, 48 inches, released him'], [371, 'heard on the radio they had two bluefin ten miles south of here'], [402, 'bluefin on the green spreader bar, starboard long rigger, pulled the hook']].forEach(([m, x]) => { const t = d + m * 6e4, a = L.at(T.track, t); mk(T, t, a[0], a[1], {text: x, status: 'raw'}); });
   delete T.wx; items.push(T);
   return items;
 };
+
+/* Which region of the coast a point belongs to. Every mark is in exactly one region's file, decided by this. The two curved lines run down the middle of Delaware Bay and of Long Island Sound. regions/FORMAT.md holds the same rule for the scripts that build the files. */
+{ const lin = (pts, x) => { for (let i = 1; i < pts.length; i++) if (x <= pts[i][0] || i === pts.length - 1) { const [a, b] = pts[i - 1], [c, d] = pts[i]; return b + (d - b) * (x - a) / (c - a); } },
+    bay = la => lin([[38.8, -75.03], [39.1, -75.25], [39.3, -75.42], [39.5, -75.55]], la), sound = lo => lin([[-73.7, 40.95], [-72.3, 41.17], [-71.85, 41.22]], lo);
+  L.regionOf = function (la, lo) {
+    if (la < 32.03) return lo < -81.9 || (la < 27 && lo < -80.9) || (la < 25.35 && lo < -80.2) ? 'flgulf' : 'gafl';
+    if (la < 36.55) return 'carolinas';
+    if (la < 38.8) return 'midatl';
+    if ((la < 39.5 && lo < bay(la)) || (la < 39.75 && lo < -75.6)) return 'midatl';
+    if (lo < -73.7) return 'nynj';
+    if (lo < -71.85) return la < sound(lo) ? 'nynj' : 'newengland';
+    return 'newengland';
+  }; }
 
 root.L = L; if (typeof module !== 'undefined') module.exports = L;
 })(typeof window !== 'undefined' ? window : globalThis);

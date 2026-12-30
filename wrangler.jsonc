@@ -7,9 +7,9 @@
   "name": "greenhorn-app",
   "main": "worker/index.js",
   "compatibility_date": "2026-12-29",
-  // The address ending in workers.dev stays on until the domain is attached and checked. The log is stored per address,
-  // so once greenhornangler.app works this becomes false and the app has one address only.
-  "workers_dev": true,
+  // The app has one address, greenhornangler.app (attached in the dashboard under Domains & Routes). The log is stored
+  // per address, so the spare address ending in workers.dev is off.
+  "workers_dev": false,
   "preview_urls": false,
   // Cloudflare turns request logs on for new Workers. They record each address asked for, and the map's requests
   // carry positions in their addresses, so they stay off. Turn on only to chase a fault, then off again.

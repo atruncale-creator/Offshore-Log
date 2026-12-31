@@ -121,3 +121,23 @@
 .ga-coordinate { font: 500 19px/26px var(--ga-font-data); } /* Positions. */
 .ga-label { font: 600 16px/22px var(--ga-font-data); } /* Labels, map names, map tools, dates and captions. */
 .ga-tab { font: 700 15px/18px var(--ga-font-data); } /* Tab bar only. The smallest size allowed. */
+
+/* ---- The app's own theme, offshore-27 (the owner's decision after seeing mockups; this departs from BRAND.md) ----
+   One look for the interface in light and dark mode: bone surfaces, working green words, icons, outlines and rules, and a green fill with bone words for the main action and for anything selected. No navy in the interface. Chart blue, night water, chart gold and olive gold belong to the map picture alone: the --ga-map-* roles above are untouched and still follow the device's light or dark setting, so only the map changes between the two. */
+:root:root:root {
+  color-scheme: light;
+  --ga-page: var(--ga-bone);
+  --ga-card: var(--ga-bone);
+  --ga-band: var(--ga-bone);
+  --ga-selected: var(--ga-working-green);
+  --ga-headline: var(--ga-working-green);
+  --ga-ink: var(--ga-working-green);
+  --ga-ink-muted: #1b4a35cc;
+  --ga-action: var(--ga-working-green);
+  --ga-on-action: var(--ga-bone);
+  --ga-line: var(--ga-working-green);
+  --ga-line-soft: #1b4a3540;
+  --ga-bar: var(--ga-bone);
+  --ga-on-bar: var(--ga-working-green);
+  --ga-bar-active: var(--ga-working-green);
+}

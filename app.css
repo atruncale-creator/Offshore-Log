@@ -1,5 +1,5 @@
 /* Colours follow a paper nautical chart: buff land, blue shallows, white deep water, magenta marks. */
-:root{color-scheme:light dark;--bg:var(--ga-page);--ink:var(--ga-ink);--soft:var(--ga-ink-muted);--rule:var(--ga-line-soft);--panel:var(--ga-page);--shallow:var(--ga-map-water);--shelf:var(--ga-map-mid);--deep:var(--ga-map-deep);--land:var(--ga-map-land);--coast:var(--ga-map-line);--line:var(--ga-line);--mag:var(--ga-action);--onmag:var(--ga-on-action);--warn:light-dark(#8a4b12,#e0a860);--onwarn:light-dark(#fff,#1c1206);--lane:light-dark(#2b6a94,#7fb6d6);--work:light-dark(#8a5a1e,#c9a05a);--h1:light-dark(#c9a05a,#6b4f22);--h2:light-dark(#a5722c,#a87d3c);--h3:light-dark(#7a4a14,#dcb26e);--h4:light-dark(#3f2407,#fff0cf);--t1:#bfe6f5;--t2:#3fb56b;--t3:#f2e03a;--t4:#e0322b;--t4b:#8f1420;--t4c:#43154f;--t5:#4a1f9c}
+:root{color-scheme:light dark;--bg:var(--ga-page);--ink:var(--ga-ink);--soft:var(--ga-ink-muted);--rule:var(--ga-line-soft);--panel:var(--ga-page);--shallow:var(--ga-map-water);--shelf:var(--ga-map-mid);--deep:var(--ga-map-deep);--land:var(--ga-map-land);--coast:var(--ga-map-line);--line:var(--ga-line);--mag:var(--ga-action);--onmag:var(--ga-on-action);--warn:light-dark(#8a4b12,#e0a860);--onwarn:light-dark(#fff,#1c1206);--lane:light-dark(#2b6a94,#7fb6d6);--work:light-dark(#8a5a1e,#c9a05a);--h1:light-dark(#c9a05a,#6b4f22);--h2:light-dark(#a5722c,#a87d3c);--h3:light-dark(#7a4a14,#dcb26e);--h4:light-dark(#3f2407,#fff0cf);--t1:#bfe6f5;--t2:#3fb56b;--t3:#f2e03a;--t4:#e0322b;--t4b:#8f1420;--t4c:#43154f;--t5:#4a1f9c;--danger:light-dark(#b3261e,#d32f22);--ondanger:#fff}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html,body{height:100%;overscroll-behavior-y:contain}/* Android: pulling down at the top must not reload the app in the middle of a trip */
@@ -7,9 +7,9 @@ button,nav a,summary,.pill{-webkit-user-select:none;user-select:none;-webkit-tou
 @media (max-height:780px){.rec #say{padding:10px 14px}.rec #say h2,.rec #say li span,.rec #say p{display:none}.rec #say ul{gap:8px 14px}.rec #say li{font-size:18px}.rec #talk{width:min(50vw,190px);margin:26px auto 30px}}/* short screens, or a phone set to large display size: the list shrinks to its headings so the button that stops the recording stays in view *//* a long press on a control must not select its words or open a copy menu */
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font);overflow-x:clip;-webkit-text-size-adjust:100%}
 h1{font-size:24px;line-height:1.2;margin:0 0 6px}h2{font-size:18px;margin:28px 0 6px}p{margin:0 0 12px;color:var(--soft)}
-header{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--shallow);padding:max(10px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px))}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--card);padding:max(10px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px))}
 #status{font-size:13px;text-align:right}
-#sampleBar{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;justify-content:space-between;padding:4px 16px;font-size:14px;background:var(--land)}
+#sampleBar{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;justify-content:space-between;padding:4px 16px;font-size:14px;background:var(--card);border-top:1px solid var(--ga-line)}
 #sampleBar button{border:0;background:none;text-decoration:underline;color:inherit;padding:0}
 main{padding:16px 16px calc(96px + env(safe-area-inset-bottom,0px))}
 #v-log,#v-review,#v-more,#v-trips{max-width:760px;margin:auto}#v-map{max-width:1240px;margin:auto}
@@ -58,14 +58,14 @@ body{background:var(--panel)}:root{--tint:var(--ga-line-soft);--card:var(--ga-ca
 header{padding-bottom:12px}header strong{font-size:17px}#status{display:flex;gap:6px;align-items:center}
 .pill{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:4px 12px;border:0;border-radius:var(--r);background:var(--card);font-size:13px}.pill::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--soft)}.pill.ok::before{background:var(--brand)}.pill.mid::before{background:var(--h2)}.pill.bad{background:var(--warn);color:var(--onwarn)}.pill.bad::before{background:currentColor}
 #sampleBar{padding:2px 16px;font-size:13px}
-button{border:0;background:var(--shallow);border-radius:var(--r);font-size:15px}button.go{border:0}button.quiet{background:var(--shallow)}
+button{border:0;background:var(--card);border-radius:var(--r);font-size:15px}button.go{border:0}button.quiet{background:var(--card)}
 input,select,textarea{border-radius:var(--r);background:var(--card)}
 .ic{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:square;stroke-linejoin:miter}
 nav#tabs{border-top:1px solid var(--rule);background:var(--card)}nav a{flex-direction:column;gap:2px;min-height:60px;font-size:13px;color:var(--soft)}nav a[aria-current]{background:none;color:var(--mag)}#badge{position:absolute;top:4px;left:calc(50% + 8px);margin:0;line-height:20px;min-width:20px}
 .card,.trip,.rev,#side{background:var(--card);border:0;border-radius:var(--r);padding:16px;margin:0 0 12px}.card h2,.card ol{margin:0 0 8px}.card ol{padding-left:20px}.card p{margin-bottom:10px}.card li{margin-bottom:6px}.warn{box-shadow:inset 0 0 0 2px var(--warn)}
 #tripHead{display:block;background:var(--card);border-radius:var(--r);padding:16px;margin-bottom:12px}.hd{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);margin:14px 0 0;gap:8px}.stats dt{font-size:13px;color:var(--soft)}.stats dd{margin:0;font-size:24px;font-weight:700;line-height:1.2}
-#talk{width:min(62vw,250px);aspect-ratio:1;min-height:0;border-radius:50%;margin:34px auto 38px;box-shadow:0 0 0 12px var(--line),0 0 0 26px var(--tint)}#talk svg{width:58px}#talk span{max-width:170px;font-size:14px;line-height:1.35}#talk.on{box-shadow:0 0 0 12px var(--work),0 0 0 26px var(--land)}
+#talk{width:min(62vw,250px);aspect-ratio:1;min-height:0;border-radius:50%;margin:34px auto 38px;box-shadow:0 0 0 12px var(--line),0 0 0 26px var(--tint)}#talk svg{width:58px}#talk span{max-width:170px;font-size:14px;line-height:1.35}#talk.on{box-shadow:0 0 0 12px var(--work),0 0 0 26px var(--ga-line-soft)}
 #feed{background:var(--card);border-radius:var(--r);padding:0 16px}#feed .item:last-child{border:0}
 .item{grid-template-columns:64px 1fr;font-size:15px;line-height:1.4;min-height:56px}.item b{font-size:16px}.lead{display:grid;justify-items:start;align-content:start;gap:3px;color:var(--mag)}.item time{font-size:13px;padding:0}.item q{margin-top:3px}
 .rev{padding:6px 16px 14px}.rev .item{border:0}.rev.done{box-shadow:inset 0 0 0 1.5px var(--rule)}.revact{display:flex;gap:8px;margin-top:12px}.revact button{flex:1}
@@ -74,7 +74,7 @@ nav#tabs{border-top:1px solid var(--rule);background:var(--card)}nav a{flex-dire
 #chart{border-radius:0;margin-top:-16px}#mapNote:not(:empty){margin-bottom:26px}.note{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--card);border-radius:var(--r);padding:8px 8px 8px 14px;margin-bottom:8px;font-size:14px}.note button{flex:none}
 #zoom button{background:var(--card);box-shadow:0 1px 4px #0004}#monthRow [aria-pressed=true]{background:var(--mag);color:var(--onmag)}
 #monthRow{grid-template-columns:repeat(12,1fr);gap:2px}#monthRow button{border-radius:var(--r0);padding:0}#monthRow button:first-child{border-radius:var(--r) var(--r0) var(--r0) var(--r)}#monthRow button:last-child{border-radius:var(--r0) var(--r) var(--r) var(--r0)}
-#side{margin:0}#cond h2{margin-top:14px}#cond dl{font-size:15px}#hits .item{background:var(--card);padding:12px 14px;border:0;border-radius:var(--r);margin-bottom:6px}#cal td:empty{background:var(--shallow)}
+#side{margin:0}#cond h2{margin-top:14px}#cond dl{font-size:15px}#hits .item{background:var(--card);padding:12px 14px;border:0;border-radius:var(--r);margin-bottom:6px}#cal td:empty{background:var(--tint)}
 .trip .big{font-size:17px}.trip details .item{border-top:1px solid var(--rule);border-bottom:0}.grp{border-top:1px solid var(--rule)}.grp:last-of-type{border-bottom:1px solid var(--rule)}
 dialog{background:var(--card)}.acts{background:var(--card)}
 @media(min-width:900px){#chart{margin:0;border-radius:var(--r);border:0}#mapNote:not(:empty){margin-bottom:4px}}
@@ -83,9 +83,8 @@ label.btn button{color:var(--ink)}
 /* layers under one trip: same look as the Fish switch, one row lower. Water temp runs pale to dark, one hue */
 #layMenu .lw{grid-column:1/-1;display:flex;gap:3px}#layMenu .lw>button:first-child{flex:1;min-width:0}#layMenu .lw small{font-size:13px;opacity:.85;white-space:nowrap}#layMenu .car{flex:none;width:46px;padding:0;justify-content:center}#layMenu .car[aria-expanded=true]{background:var(--tint)}#layMenu .car[aria-expanded=true] svg{transform:rotate(180deg)}
 #layMenu .sub{grid-column:1/-1;display:flex;gap:4px;padding:3px;border-radius:var(--r);background:var(--panel)}#layMenu .sub button{flex:1;min-width:0;justify-content:center;text-align:center;padding:0 4px;min-height:44px;font-weight:700} /* the choice of picture for chlorophyll and water temp, opened from the arrow beside the layer, a long hold or a right-click */
-#key .kpick{display:inline-flex;align-items:center;gap:2px;min-height:44px;padding:2px 4px 2px 10px;margin:2px 2px 2px 0;border-radius:var(--r);background:var(--card);color:var(--ink);font:inherit;font-weight:700;box-shadow:0 0 0 1px var(--rule);vertical-align:middle}#key .kpick svg{width:18px;height:18px}
 #layBtn small{display:block;font-size:11px;font-weight:600;line-height:1.15;opacity:.85}@media(min-width:420px){#layBtn small{display:inline;font-size:12px;margin-left:6px}}
-#key i.nrk{display:inline-block;width:28px;height:15px;margin:0 6px 0 0;border-radius:var(--r0);vertical-align:-2px;background-size:30px 30px;box-shadow:0 0 0 1px var(--rule)}#key i.nrk.f{background-color:var(--t2)} /* the no-reading pattern and its fainter filled-in version, as drawn on the chlorophyll picture */
+#key i.nrk,#dlgF i.nrk{display:inline-block;width:28px;height:15px;margin:0 6px 0 0;border-radius:var(--r0);vertical-align:-2px;background-size:30px 30px;box-shadow:0 0 0 1px var(--rule)}#key i.nrk.f,#dlgF i.nrk.f{background-color:var(--t2)} /* the no-reading pattern and its fainter filled-in version, as drawn on the chlorophyll picture */
 #key i.t{background:linear-gradient(90deg,var(--t1),var(--t2),var(--t3),var(--t4),var(--t4b) 87.5%,var(--t4c) 93.75%,var(--t5))} /* red runs to indigo by way of a dark red and a dark plum, never through pink or magenta */
 /* forecast time slider along the bottom of the chart; the key moves up to make room */
 #fcBar{position:absolute;left:10px;right:10px;bottom:10px;display:flex;align-items:center;gap:10px;background:var(--bg);border-radius:var(--r);padding:2px 12px}#fcBar[hidden]{display:none}#fcBar input{flex:1;min-width:0;padding:0;border:0;background:none;accent-color:var(--mag)}#fcL{min-width:5.5em;font-weight:700;color:var(--ink)}#chart.fc #key{bottom:66px}
@@ -114,10 +113,10 @@ input[type=radio]{width:24px;min-height:24px;flex:none;padding:0;accent-color:va
 #chart.full.fc #key{bottom:calc(70px + env(safe-area-inset-bottom,0px))}
 #toast{z-index:30}
 #zoom #fullBtn[aria-pressed=true],#zoom #msBtn[aria-pressed=true]{background:var(--mag);color:var(--onmag)}
-/* Clear map: the first button in the column on the right. Pressed, everything laid over the map that is information goes (the key, the readout, the card for a tapped point, the welcome card, notes, chips, the "getting" line, and the status at the top unless it is a warning) and every button stays, so the water is easy to see. The mode keeps the old full-screen mode's class, "full"; the rules above for that mode placed things for a map that covered the header, which it no longer does, so the few that still bite are set back here. */
+/* Clear map: the first button in the column on the right. Pressed, everything laid over the map that is information goes (the key and its time slider, the day of a satellite photo, the readout, the sheet or card for a tapped point, the welcome card, notes, chips, the "getting" line, and the status at the top unless it is a warning) and every button stays, so the water is easy to see. The mode keeps the old full-screen mode's class, "full"; the rules above for that mode placed things for a map that covered the header, which it no longer does, so the few that still bite are set back here. */
 #chart #zoom #fullBtn{display:grid}#zoom #fullBtn .ic{stroke-width:2;stroke-linecap:square;stroke-linejoin:miter}
 html.maphome #chart.full{z-index:auto}html.maphome #chart.full #zoom,html.maphome #chart.full #layMenu,html.maphome #chart.full #dayBar{top:calc(var(--top) + 52px)}html.maphome #chart.full #layBtn{top:var(--top)}html.maphome #chart.full #layMenu{max-height:calc(100% - 64px - var(--top))}
-#chart.full #low #key,#chart.full #pin:not(:empty),#chart.full #low #busy,#chart.full #hitsBox,#chart.full #first,#chart.full #saym,#chart.full #mapNote .note,#chart.full #tripChip,#chart.full #fchip,#chart.full #regChip{display:none}
+#chart.full #low #key,#chart.full #fcBar,#chart.full #dayBar,#chart.full #pin:not(:empty),#chart.full #low #busy,#chart.full #hitsBox,#chart.full #first,#chart.full #saym,#chart.full #mapNote .note,#chart.full #tripChip,#chart.full #regChip{display:none}
 html.maphome.mapclear #status .pill:not(.bad):not(.mid){display:none}/* a warning (location blocked or lost, not saving) still shows */
 html.maphome.mapclear:not(:has(#status .pill:is(.bad,.mid))) #layBtn{max-width:calc(100% - 96px)}/* with the status gone the layers button has the room to show its whole name */
 @media(max-height:480px){#zoom{grid-template-columns:repeat(2,auto)}html.maphome #pin{max-width:calc(100% - 134px)}}/* a phone on its side: six buttons in one column would run under the bottom row, so they sit two abreast */
@@ -142,7 +141,6 @@ nav a:active,.item:active,summary:active{opacity:.55}
 .item:active{transform:none;filter:none}
 @media(hover:hover){button:hover:not(:disabled):not(.item){filter:brightness(.95)}}
 #cv{cursor:crosshair}
-#hits a{color:var(--mag);font-weight:700}
 .fct th[scope=row]{white-space:normal;max-width:96px;text-align:left}
 #tripHead .go.big{display:block;width:100%;min-height:68px;margin:12px 0 10px;font-size:23px;border-radius:var(--r)}#tripHead>p{font-size:15px;line-height:1.35}
 .trk{display:flex;align-items:center;gap:7px}.dot{flex:none;width:11px;height:11px;border-radius:50%;background:var(--soft)}.dot.ok{background:var(--brand)}.dot.mid{background:var(--h2)}.dot.bad{background:var(--warn)}
@@ -158,7 +156,7 @@ svg.fp.sil{background:none;fill:var(--soft);stroke:none}.lead .fp{margin-bottom:
 .spf{font-size:14px;color:var(--soft)}#spBtn{display:flex;align-items:center;gap:8px;width:100%;margin-top:3px;padding:6px 10px;text-align:left;font-size:16px;color:var(--ink);background:var(--card);border:1.5px solid var(--rule);border-radius:var(--r)}#spBtn span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#spBtn::after{content:"";flex:none;border:5px solid transparent;border-top-color:var(--soft);margin-top:5px}
 .spg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:14px 0}.spk{display:grid;justify-items:start;align-content:start;gap:4px;min-height:64px;padding:10px 12px;text-align:left;background:var(--card);border:1.5px solid var(--rule);border-radius:var(--r);color:var(--ink)}.spk b{font-size:16px}.spk span{font-size:13px;color:var(--soft)}.spk.on{border-color:var(--mag);box-shadow:inset 0 0 0 1.5px var(--mag)}
 /* key to the map marks in Map layers: white marks with a navy edge on a chip of water blue, as on the map */
-.mkey{display:grid;gap:8px;margin:8px 0 12px}.mkey span{display:flex;align-items:center;gap:10px;font-size:15px}.mkey svg{flex:none;width:34px;height:34px;border-radius:var(--r);background:var(--ga-map-water)}.mkey .f{fill:#fff;stroke:#0b2a40;stroke-width:1.3;stroke-linejoin:round}.mkey .s{fill:none;stroke:#0b2a40;stroke-width:3.4;stroke-linecap:square}.mkey .s2{fill:none;stroke:#fff;stroke-width:1.4;stroke-linecap:square}
+.mkey{display:grid;gap:8px;margin:8px 0 12px}.mkey span{display:flex;align-items:center;gap:10px;font-size:15px}.mkey svg{flex:none;width:34px;height:34px;border-radius:var(--r);background:var(--card);border:1px solid var(--ga-line-soft)}.mkey .f{fill:#fff;stroke:#0b2a40;stroke-width:1.3;stroke-linejoin:round}.mkey .s{fill:none;stroke:#0b2a40;stroke-width:3.4;stroke-linecap:square}.mkey .s2{fill:none;stroke:#fff;stroke-width:1.4;stroke-linecap:square}
 .fields .spf{grid-column:1/-1}
 
 /* ================= layout: three tabs, the map as the home screen, panels over it ================= */
@@ -213,25 +211,23 @@ html.maphome #layMenu{max-height:calc(100% - 64px - var(--top));z-index:7}html.m
 #first:empty,#mapNote:empty{display:none}#mapNote:not(:empty){margin-bottom:0;max-height:34vh;overflow:auto;overscroll-behavior:contain}#mapNote .note,#mapNote .card,#first .card{margin:8px 0 0;box-shadow:0 2px 10px #0005}
 #first .card{position:relative}#first h2{margin:0 48px 6px 0}#first .go.big{display:block;width:100%;min-height:64px;margin:0 0 10px;font-size:23px;border-radius:var(--r)}#first .shx{position:absolute;top:8px;right:8px}#first .hint{margin:0}
 @media(max-height:700px){#first .card>p:not(.hint){display:none}}
-#chipRow{display:flex;flex-wrap:wrap;gap:0 8px;align-items:center}#tripChip,#fchip{margin-top:8px;box-shadow:0 1px 4px #0004}
-#tripChip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:var(--r);background:var(--card);color:var(--ink);font-size:15px;font-weight:700;text-decoration:none}
-#fchip{display:inline-flex;align-items:center;max-width:100%;border-radius:var(--r);background:var(--mag);color:var(--onmag)}#fchip button{background:none;color:inherit;min-height:44px;font-size:15px;font-weight:700}#fchipT{padding:0 4px 0 16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:var(--r) 0 0 var(--r)}#fchipX{flex:none;display:grid;place-items:center;padding:0 12px 0 8px;border-radius:0 var(--r) var(--r) 0}
-#chart.pick #low{max-height:calc(100% - 108px)}#low>#hitsBox{flex:0 1 auto;display:flex;flex-direction:column}#chart.pick #low>#hitsBox{min-height:96px}#hits{flex:0 1 auto;min-height:0} /* the card for a tapped point takes the room it needs, up to what is left under the buttons at the top once the key and the bottom row have theirs; only then does it scroll inside itself. With a fixed 30% of the screen, a tall key left its last button half hidden */
-#hitsBox{position:relative}#hits{max-height:56vh;overflow:auto;overscroll-behavior:contain;margin-top:8px;padding:10px 12px;border-radius:var(--r);background:var(--panel);box-shadow:0 2px 10px #0005}#hits:empty,#hits:empty+#hitsX{display:none}#hits>h2:first-child{margin:2px 48px 6px 0}#hits>p:first-child{margin:2px 48px 8px 0}
+#chipRow{display:flex;flex-wrap:wrap;gap:0 8px;align-items:center}#tripChip{margin-top:8px;box-shadow:0 1px 4px #0004}
+#tripChip{display:inline-flex;align-items:center;gap:8px;min-height:32px;padding:0 12px;border-radius:var(--r);background:var(--card);color:var(--ink);font-size:15px;font-weight:700;text-decoration:none}
+html.desk #chart.pick #low{max-height:calc(100% - 108px)}html.desk #low>#hitsBox{flex:0 1 auto;display:flex;flex-direction:column}html.desk #chart.pick #low>#hitsBox{min-height:96px}html.desk #chart.full #low>#hitsBox{display:none}html.desk #hits{flex:0 1 auto;min-height:0} /* the card for a tapped point takes the room it needs, up to what is left under the buttons at the top once the key and the bottom row have theirs; only then does it scroll inside itself. With a fixed 30% of the screen, a tall key left its last button half hidden */
+#hitsBox{position:relative}html.desk #hits{max-height:56vh;overflow:auto;overscroll-behavior:contain;margin-top:8px;border-radius:var(--r);background:var(--panel);box-shadow:0 2px 10px #0005}#hits:empty,#hits:empty+#hitsX{display:none}.hin{padding:10px 12px}.hin>p{margin:0 0 8px}.hin>.dk{margin-right:48px;color:var(--ink)}#hitsW:empty{display:none}.hin .row.wrap{margin:0}
 #chart.pick #first,#chart.pick #mapNote .note,#first:not(:empty)+#mapNote .note{display:none}/* one card at a time over the map: the tapped point, else the welcome card, else the note */
 #hitsX{position:absolute;top:14px;right:6px}#hits button{color:var(--ink)}.item{grid-template-columns:78px 1fr}
 #saym{display:flex;flex-wrap:wrap;gap:6px 8px;margin-top:8px;padding:10px 12px;border-radius:var(--r);background:var(--card);box-shadow:0 2px 10px #0005}#saym b{flex-basis:100%}#saym span{padding:3px 9px;border-radius:var(--r);background:var(--tint);font-size:16px;font-weight:700}
 #chart.rec #first,#chart.rec #mapNote,#chart.rec #hitsBox,#chart.rec #chipRow>:not(#recChip),#chart.rec #dock>[data-p]{display:none}
 #dock{display:flex;align-items:flex-end;gap:8px;margin-top:8px}
 #dock>[data-p]{display:grid;justify-items:center;align-content:center;gap:1px;width:64px;min-height:60px;padding:0;border-radius:var(--r);background:var(--card);color:var(--ink);font-size:15px;font-weight:700;box-shadow:0 1px 4px #0004}#dock>[aria-expanded=true]{background:var(--mag);color:var(--onmag)}
-/* one kind of panel for Filters, Stats and My Spots: slides up from the bottom, closes by its X, the dimmed map, a pull down, Escape or Back */
-#scrim{position:fixed;inset:0;z-index:40;background:#0007;opacity:0;transition:opacity .2s}#scrim.in{opacity:1}
-.sheet,#side.sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;display:flex;flex-direction:column;max-width:640px;max-height:86dvh;margin:0 auto;padding:0;border-radius:var(--r) var(--r) 0 0;background:var(--panel);box-shadow:0 -4px 24px #0006;transform:translateY(100%);transition:transform .2s ease-out}.sheet.in,#side.sheet.in{transform:none}
+/* the panels in the web view: at the side. On a touch screen they are bottom sheets (the last part of this file) */
+html.desk .sheet,html.desk #side.sheet{position:fixed;right:0;z-index:41;display:flex;flex-direction:column;padding:0;background:var(--panel);transition:transform .2s ease-out}
 .shh{position:relative;flex:none;display:flex;align-items:center;gap:10px;padding:16px 10px 6px 16px;touch-action:none}.shh i{position:absolute;top:7px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:var(--r0);background:var(--rule)}.shh h2{flex:1;margin:0}
 .shx{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:var(--r);background:var(--tint)}
-.shb{overflow:auto;overscroll-behavior:contain;padding:4px 16px calc(20px + env(safe-area-inset-bottom,0px))}.shb #spotsFc{margin-top:0}.shb #spotsFc>h2:first-child{display:none}.shb #mapTitle{font-size:20px}#statT{font-weight:700;color:var(--ink)}#cond>:first-child{margin-top:0}
+.shb{overflow:auto;overscroll-behavior:contain;}.shi{padding:4px 16px 20px}.shb #spotsFc{margin-top:0}.shb #spotsFc>h2:first-child{display:none}.shb #mapTitle{font-size:20px}#statT{font-weight:700;color:var(--ink)}#cond>:first-child{margin-top:0}
 html.statside #statP{left:auto;top:0;bottom:calc(var(--tabh) + var(--samph));width:380px;max-width:none;max-height:none;margin:0;border-radius:0;box-shadow:-2px 0 12px #0004;transform:translateX(100%)}html.statside #statP.in{transform:none}html.statside #statP .shh{touch-action:auto;padding-top:calc(var(--top) + 2px)}html.statside #statP .shh i{display:none}
-@media(prefers-reduced-motion:reduce){.sheet,#side.sheet,#scrim{transition:none}}
+@media(prefers-reduced-motion:reduce){html.desk .sheet,html.desk #side.sheet{transition:none}}
 /* month buttons: twelve in a row left each one under 30 points wide on a phone. Two rows of six give every month a full-size target. One row again where there is room. */
 @media(max-width:699px){#monthRow{grid-template-columns:repeat(6,1fr);gap:4px}#monthRow button,#monthRow button:first-child,#monthRow button:last-child{min-height:44px;border-radius:var(--r)}}
 /* Regions: the chooser on the Welcome card, the "Get <region>" chip on the map, and the headings in the sector list */
@@ -256,27 +252,20 @@ html.statside #statP{left:auto;top:0;bottom:calc(var(--tabh) + var(--samph));wid
 /* Settings: a heading, one line, the controls and a status line. The long explanation of each part sits closed under "More about this". */
 .st{color:var(--ink);font-weight:700;font-size:15px;margin:0 0 10px}label.row>input[type=checkbox]{flex:none}#v-more label.row{align-items:flex-start;gap:10px;padding:6px 0;color:var(--ink)}.mo{margin-top:8px}.mo summary{min-height:44px;font-size:15px;font-weight:400;color:var(--soft);text-decoration:underline}.mo p{font-size:15px}
 /* Weather panel, and a dock of four that still fits a 320 px screen */
-#wxBody h3{margin:18px 0 6px;font-size:17px}#wxBody .fct th[scope=row]{white-space:nowrap;text-align:left;padding-left:0}#wxBody .sp{margin-top:6px}#wxBody .sp dl{margin-top:0}#wxBody .st{margin:8px 0}.wxl button{display:inline-flex;align-items:center;gap:6px}.wxl button[aria-pressed=true]{background:var(--mag);color:var(--onmag)}.wxf{margin-top:18px}
+#wxBody h3{margin:18px 0 6px;font-size:17px}#wxBody .fct th[scope=row]{white-space:nowrap;text-align:left;padding-left:0}#wxBody .sp{margin-top:6px}#wxBody .sp dl{margin-top:0}#wxBody .st{margin:8px 0}.wxf{margin-top:18px}
 #dock{gap:6px}@media(max-width:339px){#dock>[data-p]{width:60px;font-size:14px}}
-/* Filters opens at the side on every screen (html.fside) and the map narrows beside it, so the water being filtered stays in view and follows each change. On a phone held upright it takes at most 58% of the width and its controls stack in one column. */
-:root{--fw:clamp(176px,58vw,340px)}@media(min-width:1000px){:root{--fw:380px}}
+/* In the web view Filters opens at the side (html.fside) and the map narrows beside it, so the water being filtered stays in view and follows each change. */
+:root{--fw:380px}
 html.fside #monthRow{grid-template-columns:repeat(6,1fr);gap:4px}html.fside #monthRow button{min-height:44px;border-radius:var(--r)}html.fside #side.sheet{left:auto;right:0;top:0;bottom:calc(var(--tabh) + var(--samph));width:var(--fw);max-width:none;max-height:none;margin:0;border-radius:0;box-shadow:-2px 0 12px #0004;transform:translateX(100%)}html.fside #side.sheet.in{transform:none}
-html.fside #side .shh{touch-action:pan-y;padding:calc(var(--top) + 2px) 6px 4px 12px}html.fside #side .shh i{display:none}html.fside #side,html.fside #side .shb{touch-action:pan-y}
+html.fside #side .shh{padding:calc(var(--top) + 2px) 6px 4px 12px}
 html.maphome.fside #chart,html.maphome.fside header{right:var(--fw)}
-@media(max-width:699px){
-html.fside #side .shb{padding:2px 10px calc(16px + env(safe-area-inset-bottom,0px))}html.fside #side .shb #mapTitle{font-size:17px}
-html.fside #monthRow{grid-template-columns:repeat(4,1fr)}html.fside #side .fields{grid-template-columns:minmax(0,1fr)}
-@media(max-width:360px){html.fside #monthRow{grid-template-columns:repeat(3,1fr)}} /* at 320 the side panel is 186 px wide: four months abreast were 38 px each, under the 44 a finger needs */
-html.fside #status,html.fside #dock>[data-p]:not([data-p=side]),html.fside #first,html.fside #mapNote{display:none}
-html.fside #gear{display:none}html.maphome.fside #layBtn{max-width:104px}
-}
 /* ---------- Web view: a wide window worked with a mouse (html.desk, set in app.js from the width and the kind of pointer). A touch screen of any size keeps the touch layout above. Same parts and same words; what changes is where the tabs sit, how panels open, and the size of controls. ---------- */
 html.desk{--rail:92px;--tabh:0px}html.desk body{font-size:16px}html.desk h2{font-size:18px}
 /* tabs become a rail down the left, with the name on top and Settings at the foot */
 html.desk nav#tabs{inset:0 auto 0 0;width:var(--rail);height:auto;display:flex;flex-direction:column;padding:64px 0 0;border-top:0;border-right:1px solid var(--rule)}
 html.desk nav a{flex:none;min-height:66px;border-top:0;border-left:3px solid transparent;font-size:12px;letter-spacing:.05em}html.desk nav a[aria-current]{border-top-color:transparent;border-left-color:var(--mag)}html.desk nav a:hover{background:var(--tint)}
 html.desk header strong,html.desk.maphome header strong{display:block;position:fixed;z-index:6;left:0;top:22px;width:var(--rail);margin:0;text-align:center;font-size:13px;letter-spacing:0;pointer-events:none}
-html.desk #gear,html.desk.maphome #gear{position:fixed;z-index:6;left:calc((var(--rail) - 40px)/2);bottom:14px;min-width:40px;min-height:40px;padding:0;box-shadow:none;background:var(--tint)}html.desk #gear span{display:none}html.desk #gear:hover{background:var(--shallow)}
+html.desk #gear,html.desk.maphome #gear{position:fixed;z-index:6;left:calc((var(--rail) - 40px)/2);bottom:14px;min-width:40px;min-height:40px;padding:0;box-shadow:none;background:var(--tint)}html.desk #gear span{display:none}html.desk #gear:hover{background:var(--tint)}
 html.desk main{padding:20px 40px 56px calc(var(--rail) + 40px)}html.desk header{padding-left:calc(var(--rail) + 40px);min-height:0}
 html.desk.maphome main{padding:0}html.desk.maphome #chart{left:var(--rail)}html.desk.maphome header{left:var(--rail);padding-left:206px}
 html.desk #sampleBar,html.desk #toast{left:var(--rail)}
@@ -288,7 +277,7 @@ html.desk button,html.desk select,html.desk input:not([type=checkbox]):not([type
 html.desk button:hover:not(:disabled),html.desk summary:hover{filter:brightness(.93)}html.desk :focus-visible{outline:2px solid var(--mag);outline-offset:2px}
 html.desk #zoom{gap:4px}html.desk #zoom button{width:36px;min-height:36px;padding:0;border-radius:var(--r)}
 html.desk #dock>[data-p]{display:flex;flex-direction:row;align-items:center;gap:6px;width:auto;min-height:36px;padding:0 12px 0 9px;border-radius:var(--r)}
-html.desk .shx{width:32px;height:32px;min-height:32px}html.desk #tripChip,html.desk #recChip,html.desk #fchip button,html.desk #regChip button{min-height:32px}
+html.desk .shx{width:32px;height:32px;min-height:32px}html.desk #tripChip,html.desk #recChip,html.desk #regChip button{min-height:32px}
 html.desk #layBtn{padding:5px 12px 5px 9px;border-radius:var(--r)}html.desk #layMenu{width:300px}html.desk #layMenu button{min-height:32px}
 html.desk header button.pill{min-height:32px}html.desk #low{width:440px}
 /* Filters, Stats and My Spots open beside the map, not over it */
@@ -299,8 +288,8 @@ html.desk dialog{width:min(600px,92vw);max-height:88dvh;margin:auto;border-radiu
 html.desk #onb{background:rgb(6 22 32/.74);padding:32px}html.desk #onb>div{max-width:560px;padding:28px 32px 30px;border-radius:var(--r);background:var(--panel);box-shadow:0 16px 48px #0008}
 html.desk #onb .go.big,html.desk #onb .obn{min-height:48px;font-size:17px}html.desk #onb .obn{min-height:40px;font-size:15px}html.desk #onb .row.wrap button{min-height:44px;font-size:16px}
 /* a name on hover for buttons that are only a picture */
-html.desk #zoom button[aria-label],html.desk #fchipX,html.desk #regChipX{position:relative}
-html.desk :is(#zoom button[aria-label],#gear,.shx,#hitsX,#fchipX,#regChipX):is(:hover,:focus-visible)::after{content:attr(aria-label);position:absolute;z-index:60;top:calc(100% + 6px);right:0;padding:3px 8px;border-radius:var(--r0);background:var(--ink);color:var(--bg);font:400 13px/1.4 B612,Verdana,sans-serif;letter-spacing:0;text-transform:none;white-space:nowrap;pointer-events:none}
+html.desk #zoom button[aria-label],html.desk #regChipX{position:relative}
+html.desk :is(#zoom button[aria-label],#gear,.shx,#hitsX,#regChipX):is(:hover,:focus-visible)::after{content:attr(aria-label);position:absolute;z-index:60;top:calc(100% + 6px);right:0;padding:3px 8px;border-radius:var(--r0);background:var(--ink);color:var(--bg);font:400 13px/1.4 B612,Verdana,sans-serif;letter-spacing:0;text-transform:none;white-space:nowrap;pointer-events:none}
 html.desk #zoom button[aria-label]:is(:hover,:focus-visible)::after{top:50%;right:calc(100% + 8px);transform:translateY(-50%)}
 html.desk #gear:is(:hover,:focus-visible)::after{top:50%;right:auto;left:calc(100% + 10px);transform:translateY(-50%)}
 /* ---------- Settings, picture grids and setup (redesign) ---------- */
@@ -323,6 +312,7 @@ html.desk #gear:is(:hover,:focus-visible)::after{top:50%;right:auto;left:calc(10
 .gps{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
 .gp{display:flex;flex-direction:column;align-items:stretch;gap:1px;min-height:44px;padding:5px 5px 7px;border:1.5px dashed var(--line);border-radius:var(--r);background:var(--card);color:var(--ink);font-size:14px;line-height:1.2;text-align:left}
 .gp.have{border-style:solid;border-color:var(--soft)}.gp>b{margin-top:5px;font-size:14px;overflow-wrap:anywhere}.gp>small{font-size:13px;color:var(--soft)}.gp:disabled{opacity:1}.gp:disabled:not(.busy):not(.have)>*{opacity:.5}
+.gph{margin:14px 0 6px;font-size:15px;color:var(--ink)}.gph:first-child{margin-top:4px}
 .gpp{position:relative;display:block;container-type:inline-size}.gps .gp .rpic{--rp:84px;margin:0;border-radius:var(--r0)}@supports (width:1cqw){.gps .gp .rpic{--rp:100cqw}}.gp:not(.have) .rpic{filter:saturate(.35)}
 .gpk{position:absolute;top:4px;right:4px;width:22px;height:22px;border:1.5px solid var(--soft);border-radius:var(--r0);background:var(--card)}
 .gp[aria-pressed=true]{border-style:solid;border-color:var(--mag);outline:2px solid var(--mag);outline-offset:-1px}.gp[aria-pressed=true] .gpk{border-color:var(--mag);background:var(--mag)}
@@ -330,7 +320,7 @@ html.desk #gear:is(:hover,:focus-visible)::after{top:50%;right:auto;left:calc(10
 .gpb{position:absolute;left:0;right:0;bottom:0;height:7px;background:var(--card);border-top:1px solid var(--soft);overflow:hidden}.gpb::after{content:"";display:block;height:100%;width:calc(var(--p,0)*100%);background:var(--brand)}
 .gpb.any::after{width:40%;animation:gpb 1.1s linear infinite}@keyframes gpb{from{transform:translateX(-100%)}to{transform:translateX(250%)}}@media (prefers-reduced-motion:reduce){.gpb.any::after{width:100%;animation:none;opacity:.6}}
 .gbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.gbar button{flex:1 1 120px;min-height:48px}.gbar .go,.gbar .del{flex:2 1 160px}
-button.del{background:var(--warn);color:var(--onwarn);font-weight:700}.danger{margin-top:32px;padding-top:14px;border-top:1px solid var(--rule)}.danger .del{background:none;color:var(--warn);box-shadow:inset 0 0 0 1.5px var(--warn)}
+button.del{background:var(--warn);color:var(--onwarn);font-weight:700}.danger{margin-top:32px;padding-top:14px;border-top:1px solid var(--rule)}button.wipe{background:var(--danger);color:var(--ondanger);font-weight:700} /* deletes something of the user's own: the one red in the app. Taking a download off the device is .del */
 .go.wide{display:block;width:100%;min-height:52px;font-size:17px}.setb .st{margin:0 0 10px}
 .who{display:grid;gap:2px;margin-bottom:10px;padding:14px 16px;border-radius:var(--r);background:var(--card)}.who b{font-size:18px;overflow-wrap:anywhere}.who small{font-size:13px;color:var(--soft);overflow-wrap:anywhere}
 #acctBox .fields{margin:0 0 10px}#acctBox .row.wrap button{flex:1 1 130px}#acctBox .row.wrap .go{flex:1 1 100%;min-height:52px;font-size:17px}
@@ -345,17 +335,19 @@ button.del{background:var(--warn);color:var(--onwarn);font-weight:700}.danger{ma
 html.desk #v-more{max-width:1040px;columns:auto}html.desk .set{display:grid;grid-template-columns:300px minmax(0,1fr);gap:36px;align-items:start}html.desk .set.open>.setm{display:block}html.desk .setb>.subbar{display:none}html.desk .setb{max-width:620px}
 html.desk .srow{min-height:44px}html.desk .gps{grid-template-columns:repeat(auto-fill,minmax(128px,1fr))}html.desk .go.wide{width:auto;min-width:240px;min-height:44px}html.desk #acctBox .row.wrap .go{flex:0 1 auto;min-height:44px}html.desk #acctBox .row.wrap button{flex:0 1 auto}
 html.desk #onb>div{flex:none;min-height:min(732px,calc(100dvh - 64px));margin:auto}html.desk #onb .obf{position:static;min-height:106px}html.desk #onb .obf .obn{min-height:40px}
-/* ---------- The short map key (water temp and chlorophyll) ---------- */
-#key .krow{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}#key .krow .kpick{margin:2px 0;flex:none}#key .kmo{padding:2px 12px}#key .kmo[aria-expanded=true]{background:var(--mag);color:var(--onmag);box-shadow:none;text-decoration:underline}
-#key .kwhen{flex:1 1 8em;min-width:0;font-size:13px;line-height:1.35;color:var(--soft)}#key .kwhen i.nrk{margin:0 5px 0 0}
-#key .kx{display:none;margin:6px 0 2px;font-size:13px;line-height:1.4;color:var(--soft)}#key.open .kx{display:block}
-
+/* ---------- The color key: a bar with its numbers, one line under it, and one small button that hides the line (.shut) ---------- */
+#low #key:has(.kt){padding:0 10px 4px}#low #key.shut{padding:0 8px}
+#key .kt{display:flex;align-items:center;gap:6px;width:100%;min-height:44px;padding:0;border:0;border-radius:0;background:none;color:var(--ink);font:inherit;text-align:left}html.desk #key .kt{min-height:36px;padding:0}#key .kt .sk{flex:0 1 230px;width:230px;margin:6px 8px 0}#key .kt b{font-size:13px;white-space:nowrap}
+#key .kt .ic{flex:none;width:20px;height:20px;margin-left:auto}#key.shut .kt .ic{transform:rotate(180deg)}#key .kt.w b{font-size:15px}#key:not(.shut) .kt:not(.w) b{display:none}
+#key .kwhen{display:block;font-size:13px;line-height:1.35;color:var(--soft)}#key .kwhen b{color:var(--ink)}#key .kwhen i.nrk{margin:0 5px 0 0}
+#key.shut .kwhen{display:none}#key.shut .kt{gap:4px}#key.shut .kt .sk{flex-basis:88px;width:88px;margin:6px 6px 0}#key.shut .sk em:not(:first-of-type):not(:last-of-type){display:none}
+#chart.kshut #fcBar{display:none} /* the time slider belongs to the key */
 .gbar button:disabled{opacity:1;background:none;color:var(--soft);border:1.5px dashed var(--rule);box-shadow:none} /* nothing chosen yet: an outline with no fill, so it does not read as a live button in either mode (in dark mode the filled one at half strength looked pressable) */
 /* ---------- The layers button's name ---------- */
 #layBtn .ln{font-style:normal}#layBtn .ln.s{display:none}
 @media(min-width:360px) and (max-width:419px){html.maphome #layBtn{max-width:156px}html.maphome header{padding-left:calc(max(10px,env(safe-area-inset-left,0px)) + 162px)}} /* a 360 to 419 px screen has the room for the whole name beside the status */
 @media(max-width:359px){html.maphome #layBtn{max-width:124px}html.maphome header{padding-left:calc(max(10px,env(safe-area-inset-left,0px)) + 130px)}html.maphome #layBtn .ln:not(.s){display:none}html.maphome #layBtn .ln.s{display:inline}}
-html.maphome.fside:not(.desk) #layBtn .ln:not(.s){display:none}html.maphome.fside:not(.desk) #layBtn .ln.s{display:inline}
+
 
 /* ---------- Polish after the merge check ---------- */
 select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:30px;background-image:linear-gradient(45deg,transparent 50%,var(--soft) 50%),linear-gradient(135deg,var(--soft) 50%,transparent 50%);background-position:calc(100% - 15px) calc(50% + 2px),calc(100% - 10px) calc(50% + 2px);background-size:5px 5px;background-repeat:no-repeat} /* every pick-one box carries the same small arrow as the Species button, not the browser's own */
@@ -393,7 +385,7 @@ input,select,textarea{border-color:var(--ga-line)}
 #gear,#tripChip{border:2px solid var(--ga-line)}.pill{border:1px solid var(--ga-line)}
 #talk{box-shadow:0 0 0 12px var(--ga-band),0 0 0 14px var(--ga-line-soft)}
 /* selected: the brand's own fill, with bold words */
-[aria-pressed=true],#layMenu button[aria-checked=true],#layBtn[aria-expanded=true],#dock>[aria-expanded=true],#monthRow [aria-pressed=true],#zoom #fullBtn[aria-pressed=true],#zoom #msBtn[aria-pressed=true],#zoom #meBtn.wait,.wxl button[aria-pressed=true],#key .kmo[aria-expanded=true],#layMenu .car[aria-expanded=true],#gear[aria-current],#fchip,.srow[aria-current],.spk.on{background:var(--ga-selected);color:var(--ga-ink);font-weight:700}
+[aria-pressed=true],#layMenu button[aria-checked=true],#layBtn[aria-expanded=true],#dock>[aria-expanded=true],#monthRow [aria-pressed=true],#zoom #fullBtn[aria-pressed=true],#zoom #msBtn[aria-pressed=true],#zoom #meBtn.wait,.wxl button[aria-pressed=true],#key .kmo[aria-expanded=true],#layMenu .car[aria-expanded=true],#gear[aria-current],#fchip,.srow[aria-current],.spk.on{background:var(--ga-selected);color:var(--ga-on-action);font-weight:700}
 #fchip{border:2px solid var(--ga-line)}
 html.desk #gear,html.desk.maphome #gear{background:none;color:var(--ga-on-bar);border:1px solid var(--ga-on-bar)}html.desk #gear:hover{background:none}html.desk #gear[aria-current],html.desk.maphome #gear[aria-current]{background:var(--ga-bar-active);color:var(--ga-bar);border-color:var(--ga-bar-active)}
 /* edges. Page and card are the same white in light mode and almost equally dark in dark mode, so every card, panel and box laid over the map carries a 1px line */
@@ -403,8 +395,80 @@ html.desk #gear,html.desk.maphome #gear{background:none;color:var(--ga-on-bar);b
 @media(max-width:359px){html:not(.maphome) header .pill{font-size:13px;padding:4px 10px;gap:6px;white-space:nowrap}} /* "Location off" beside the name at 320: one line */
 html.maphome.mapclear #sampleBar{display:none}html.maphome.mapclear.samp{--samph:0px} /* the example's note is information, so clear map hides it too */
 html:not(.desk) #chart.lmenu #dock{visibility:hidden} /* the Layers menu reaches down over the bottom row: the row steps aside so no slivers of its buttons show under the menu */
-@media(max-height:500px) and (orientation:landscape){.sheet{max-width:min(640px,calc(100% - 236px))}} /* a phone on its side: a sheet stops short of the map buttons, two abreast at the right */
+
 /* the "Where do you fish?" card on the map: a picture and a name on the same card and dashed outline as the picture grids in Settings and setup, kept as short rows so the card covers little of the map. One press still adds that region at once */
 #first .regs{grid-template-columns:repeat(2,minmax(0,1fr))}html #first .regs button{display:flex;flex-direction:row;align-items:center;gap:8px;min-height:56px;padding:5px 8px 5px 5px;border:1.5px dashed var(--line);background:var(--card);color:var(--ink);font-size:14px;line-height:1.2;text-align:left}
 #first .regs .rpic{--rp:44px;flex:none;margin:0;border-radius:var(--r0)}#first .regs button span:last-child{min-width:0;overflow-wrap:anywhere}
 @media(max-height:600px){#first .hint:has(+.regs){display:none}}@media(max-width:359px){html #first .regs button{font-size:13px;gap:6px}#first .regs .rpic{--rp:36px}}
+
+/* ---------- Touch screens: the bottom sheet (.bs; sheetMake and sheetShow in app.js) ----------
+   One block for a tapped point, Filters, Stats, Spots and Weather. A strip 64 px tall above the bottom buttons (.grab) with a grab bar, a name and one fact; under it .shb, which scrolls, holding one .shi. The strip is one button: press or drag it for the rest. While a sheet is open nothing else sits over the map but the buttons and the small color key; pulled up, the key goes too. */
+html.desk .grab{display:none}
+html:not(.desk) .hin>.dk,html:not(.desk) :is(#hitsX,.shh,#mapTitle,#statT),html:not(.desk) #chart:not(.pick) #hitsBox{display:none}
+html:not(.desk) .bs{position:relative;order:8;align-self:stretch;margin-top:8px;border-radius:var(--r);background:var(--panel);box-shadow:0 1px 8px #0006;overflow:hidden;animation:hsin .18s ease-out}@keyframes hsin{from{transform:translateY(24px)}}
+.grab{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 24px;align-content:center;align-items:center;gap:0 8px;width:100%;height:64px;min-height:64px;padding:12px 10px 4px 14px;border:0;border-radius:var(--r);background:none;color:var(--ink);text-align:left;line-height:1.25;touch-action:none;cursor:grab}
+.grab::before{content:"";position:absolute;top:6px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:var(--r0);background:var(--soft)}.grab:focus-visible{outline:3px solid var(--mag);outline-offset:-3px}
+.grab b,.grab span{grid-column:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.grab b{font-size:16px}.grab span{font-size:15px;font-weight:400}.grab .ic{grid-column:2;grid-row:1/3}.grab[aria-expanded=true] .ic{transform:rotate(180deg)}
+html:not(.desk) .bs .shb{height:0;padding:0;overflow:hidden;overscroll-behavior:contain;transition:height .2s ease-out}html:not(.desk) #side{padding:0;background:var(--panel)}html:not(.desk) #chart.hup .bs .shb{overflow:auto}html:not(.desk) .bs.drag .shb{transition:none}.shi{overflow-wrap:break-word}html:not(.desk) .shi{padding:4px 14px 12px}
+html:not(.desk) #chart.sht :is(#pin,#busy,#first,#mapNote .note,#regChip,#tripChip,#fcBar,#key.note),html:not(.desk) #chart.hup #low #key,html:not(.desk) #chart.hzoom #zoom{display:none}
+html:not(.desk) #chart.lmenu .bs{visibility:hidden} /* the Layers menu comes over the sheet: it steps aside with the bottom buttons until the menu shuts */
+@media(prefers-reduced-motion:reduce){html:not(.desk) .bs .shb{transition:none}html:not(.desk) .bs{animation:none}}
+/* a phone on its side: a shorter strip, clear of the map buttons at the right and, where there is room, beside the bottom buttons instead of above them */
+@media(max-height:480px){html:not(.desk) .grab{height:52px;min-height:52px;padding-top:10px}html:not(.desk) .bs{margin-right:108px}}
+@media(max-height:480px) and (min-width:700px){html:not(.desk) #low{right:0;width:auto}html:not(.desk) #low>:not(.bs){max-width:440px}html:not(.desk) .bs{position:absolute;left:292px;right:118px;bottom:10px;margin:0}html.msg:not(.desk) .bs{bottom:calc(10px + var(--msgh))}}
+/* how many filters are on, on the Filters button itself */
+#dock>[data-p=side]{position:relative}#fN{position:absolute;top:3px;right:5px;min-width:20px;padding:0 5px;border-radius:var(--r0);background:var(--brand);color:var(--onmag);font-size:13px;line-height:20px;text-align:center}html.desk #fN{position:static;order:3}
+@media(max-height:600px){html:not(.desk) #chart.sht #dock>[data-p]{min-height:44px}html:not(.desk) #chart.sht #dock .ic{display:none}html:not(.desk) #chart.sht #zoom{gap:2px}html:not(.desk) #chart.sht #zoom button{width:44px;min-height:44px;height:44px}} /* a short screen: while a sheet is open the bottom buttons drop their pictures and the map buttons close up, so more water shows and the last of them clears the strip */
+@media(max-height:600px) and (max-width:359px){html:not(.desk) #chart.sht #zoom{gap:0}} /* the smallest screen: without this the strip covers the bottom of the last map button */
+html:not(.desk) #monthRow{grid-template-columns:repeat(6,1fr);gap:4px}html:not(.desk) #monthRow button{min-height:44px;border-radius:var(--r)}
+@media(max-width:359px){html:not(.desk) #monthRow{grid-template-columns:repeat(4,1fr)}} /* six months abreast would be 37 px each here, under the 44 a finger needs */
+/* ---------- Weather: the selected time, its boxes and the timeline (redesign) ---------- */
+#wxBody .wxh{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:2px 0 8px}#wxBody .wxh select{flex:0 1 auto;min-width:0;max-width:100%;min-height:44px;margin:0;width:auto}#wxWhen{flex:1 1 auto;font-size:19px;line-height:1.2;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.wxb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.wb{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:baseline;gap:0 4px;min-width:0;min-height:74px;align-content:start;padding:6px 8px 7px;background:var(--card);border-left:3px solid var(--mag);border-radius:var(--r0)}
+.wb .wl{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--soft)}.wb .wd{justify-self:end;display:inline-flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap;overflow:hidden;max-width:100%}
+.wb .wv{grid-column:1/-1;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}.wb .wv small{font-size:13px;font-weight:400;color:var(--soft)}
+.wb .ws{grid-column:1/-1;font-size:12px;line-height:1.3;color:var(--soft);overflow-wrap:anywhere}.wb .wst{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wb.no{border-left-color:var(--rule)}.wb.no .wv{font-size:15px;font-weight:400;color:var(--soft);white-space:normal;padding-top:4px}
+.wa{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:square;stroke-linejoin:miter}
+.wxd{display:flex;gap:6px;overflow-x:auto;margin:10px -16px 0;padding:0 16px 2px;scrollbar-width:none}.wxd::-webkit-scrollbar{display:none}
+html .wxd button{flex:none;min-height:44px;min-width:44px;margin:0;padding:0 12px;font-size:14px;white-space:nowrap;background:var(--card);color:var(--ink);border:1px solid var(--rule);border-radius:var(--r0)}html .wxd button[aria-pressed=true]{background:var(--mag);color:var(--onmag);border-color:var(--mag)}
+.wxtl{position:relative;margin:8px -16px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);background:var(--bg)}
+.wxsc{position:relative;z-index:1;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;overscroll-behavior-x:contain;scrollbar-width:none;cursor:grab}.wxsc::-webkit-scrollbar{display:none}.wxsc:focus-visible{outline:2px solid var(--mag);outline-offset:-2px}
+.wxin{display:block;width:max-content;padding:0 calc(50% - 40px);box-sizing:content-box}.wxin canvas{display:block}
+.wxm{position:absolute;top:0;bottom:0;left:50%;width:2px;margin-left:-1px;background:var(--mag);pointer-events:none}.wxm::before{content:"";position:absolute;top:0;left:-4px;border:5px solid transparent;border-top:7px solid var(--mag);border-bottom:0}
+.wxn{position:absolute;left:0;padding:1px 6px 1px 8px;font-size:11px;line-height:1.3;color:var(--soft);background:var(--bg);pointer-events:none;z-index:2}
+html:not(.desk) #wxBody :is(.wxd,.wxtl){margin-left:-14px;margin-right:-14px}html:not(.desk) #wxBody .wxd{padding-left:14px;padding-right:14px} /* the sheet's own edge is 14 px, not the side panel's 16 */
+#wxBody .wxs{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0;font-size:13px;line-height:1.4;color:var(--soft)}html #wxBody .wxs button{flex:none;min-height:44px;margin:0;padding:0 14px;font-size:14px}
+.wxtb{border-top:1px solid var(--rule)}.wxtb summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700}.wxtb caption{text-align:left;font-weight:700;padding:0 0 4px}.wxtb .fct{font-size:13px}.wxtb .fct td,.wxtb .fct th{white-space:nowrap}
+html #wxBody .wxrow{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;margin:0;padding:0;background:none;color:var(--ink);border:0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);border-radius:0;font-weight:700;text-align:left}.wxrow .ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:square}
+#wxBody .wxf{margin-top:10px}
+/* a short panel (a sheet at half height, a phone on its side): the boxes keep their numbers and drop their second lines, so the time, the boxes and the top of the timeline show without scrolling */
+#wxBody.wxc .wxh{margin-bottom:6px}#wxBody.wxc #wxWhen{font-size:17px}#wxBody.wxc .wb{min-height:0;padding:4px 8px 5px}#wxBody.wxc .wb .ws{display:none}#wxBody.wxc .wb .wv{font-size:22px}#wxBody.wxc .wxd{margin-top:6px}#wxBody.wxc .wxtl{margin-top:6px}
+@media(max-width:359px){.wxb{grid-template-columns:repeat(2,minmax(0,1fr))}#wxWhen{font-size:17px}}
+#wxBody{container-type:inline-size}@container (min-width:720px){.wxb{grid-template-columns:repeat(6,minmax(0,1fr))}} /* a wide panel: the six boxes in one row */
+@media(prefers-reduced-motion:no-preference){.wxsc{scroll-behavior:auto}}
+/* ---------- The brand over the bottom sheet and Weather (offshore-27) ----------
+   The two blocks above were written before the brand. This brings them to its rules: Saira Condensed Bold for the strip's name, Chakra Petch (500 or heavier) for readings, labels, times and dates, nothing under 15 px, a 1px line round every card and box, and the brand's own fill for a pressed choice. No colour is named here except through a role. */
+html:not(.desk) .bs{border:1px solid var(--ga-line)}@media(min-height:481px){html:not(.desk) .grab{height:62px;min-height:62px}} /* the edge adds 2 px: the strip gives them back, so it stands 64 px as before */
+.grab b{font:700 20px/24px var(--font-display);color:var(--ga-headline)}.grab span{font:500 15px/19px var(--font-data)}
+@media(max-height:480px){html:not(.desk) .grab b{font-size:18px;line-height:20px}html:not(.desk) .grab span{line-height:18px}}
+#fN{min-width:22px;font:600 15px/22px var(--font-data);background:var(--ga-action);color:var(--ga-on-action)}
+#wxWhen{font-family:var(--font-data);font-weight:600}
+.wb{display:flex;flex-wrap:wrap;align-items:center;align-content:flex-start;gap:0 4px;border:1px solid var(--ga-line);border-left:3px solid var(--ga-action)}.wb.no{border-left-color:var(--ga-line)}
+.wb .wl{font:600 15px/20px var(--font-data);letter-spacing:0;text-transform:none}.wb .wd{margin-left:auto;font:500 15px/20px var(--font-data)}
+.wb .wv{flex:0 0 100%;font-family:var(--font-data);font-weight:600;color:var(--ga-headline)}.wb .wv small{font-size:15px;font-weight:500}
+.wb .ws{flex:0 0 100%;min-width:0;font:500 15px/19px var(--font-data)}.wb.no .wv{font-family:var(--font);font-weight:400}
+html .wxd button{font:600 15px/18px var(--font-data);border:1px solid var(--ga-line)}html .wxd button[aria-pressed=true]{background:var(--ga-selected);color:var(--ga-on-action);border-color:var(--ga-line);font-weight:700}
+.wxn{font:600 15px/19px var(--font-data)}
+#wxBody .wxs{font-size:15px}html #wxBody .wxs button{font-size:16px}.wxtb .fct{font-size:15px}.wxtb summary,html #wxBody .wxrow{font-family:var(--font)}
+/* the boxes, two abreast on a phone: at the brand's sizes a label and its direction ("Tide, falling", "Air, 30.20 inHg") need about 150 px to share a line. Three abreast from 480 px, six in a row from 720 */
+.wxb{grid-template-columns:repeat(2,minmax(0,1fr))}@container (min-width:480px){.wxb{grid-template-columns:repeat(3,minmax(0,1fr))}}@container (min-width:720px){.wxb{grid-template-columns:repeat(6,minmax(0,1fr))}}
+/* the short panel: the place and the time share one line (the place is also on the strip above), so the top of the timeline still shows under the boxes */
+#wxBody.wxc #wxWhen{font-size:16px}@container (min-width:330px){#wxBody.wxc .wxh{flex-wrap:nowrap}#wxBody.wxc .wxh select{flex:1 1 0;min-width:88px;text-overflow:ellipsis}#wxBody.wxc #wxWhen{flex:0 0 auto}}#wxBody.wxc .wb .wv{line-height:22px}#wxBody.wxc .wb :is(.wl,.wd){line-height:18px}#wxBody.wxc .wxb{gap:4px}
+/* ---------- One look in light and dark (offshore-27) ----------
+   The interface is the same in both modes (theme.css): its colour scheme is always light, so every light-dark() colour used by the interface (warning, red, status dots, form controls) takes its light value on bone. Only the map follows the device. What the map draws is read through an element of class mapc (css(name, true) in app.js), whose scheme does follow the device, and these are the map's own words and lines: green names with a bone edge on the light chart, bone names with a night-water edge on the dark one, depth lines in the brand's navy or bone. The fish key's bar is a piece of the map's shading, so it follows the map too. */
+:root{--mink:light-dark(#1b4a35,#f1ebda);--mbg:light-dark(#f1ebda,#1f4a58);--msoft:light-dark(#1b4a35cc,#f1ebdacc);--mline:light-dark(#0e3a5c99,#f1ebda8c);--mmag:light-dark(#1b4a35,#f1ebda)}
+.mapc,#key i{color-scheme:light dark}:root[data-theme=light] :is(.mapc,#key i){color-scheme:light}:root[data-theme=dark] :is(.mapc,#key i){color-scheme:dark}
+[aria-pressed=true] small,[aria-checked=true] small,.srow[aria-current] :is(small,span),.spk.on :is(small,span),#fchip :is(small,span,b){color:inherit} /* small print inside a selected (green) choice takes its bone words, not the muted green */
+#wxBody.wxc .wb.no .wv{font-size:15px;line-height:20px}

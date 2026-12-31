@@ -14,6 +14,12 @@
   // Cloudflare turns request logs on for new Workers. They record each address asked for, and the map's requests
   // carry positions in their addresses, so they stay off. Turn on only to chase a fault, then off again.
   "observability": {"enabled": false},
+  // The site's own store of NOAA's chlorophyll pictures (functions/_chl.js). No id is given on purpose: Cloudflare creates the
+  // store by itself on the first deploy and finds it again on later ones. If a build ever fails on this, create a KV namespace
+  // by hand in the dashboard (Storage & Databases > KV) and put its id here as "id".
+  "kv_namespaces": [{"binding": "CHL"}],
+  // Every five minutes Cloudflare runs the job that looks for new chlorophyll pictures at NOAA. Most runs find nothing to do and end at once.
+  "triggers": {"crons": ["*/5 * * * *"]},
   "assets": {
     // The repository folder itself. .assetsignore lists everything in it that is not part of the site.
     "directory": "./",

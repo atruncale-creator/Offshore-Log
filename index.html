@@ -5,7 +5,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Greenhorn"><meta name="theme-color" content="#cfe6ee" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#1b3843" media="(prefers-color-scheme:dark)">
 <link rel="preconnect" href="https://gis.charttools.noaa.gov" crossorigin><link rel="preconnect" href="https://gis.ngdc.noaa.gov" crossorigin><link rel="preconnect" href="https://api.open-meteo.com" crossorigin><link rel="preconnect" href="https://marine-api.open-meteo.com" crossorigin>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="app.css"></head>
+<link rel="stylesheet" href="app.css"><link rel="stylesheet" href="fonts.css" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="fonts.css"></noscript><!-- the two fonts (34 KB) no longer hold up the first screen: it shows in the device's own font and changes when they arrive --></head>
 <body>
 <header><strong>Greenhorn</strong><div id="status" role="status"></div><a id="gear" href="#more" aria-label="Settings"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm0-4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm0-3v3m0 14v3M2 12h3m14 0h3M4.9 4.9l2.2 2.2m9.8 9.8 2.2 2.2m-14.2 0 2.2-2.2m9.8-9.8 2.2-2.2"/></svg><span>Settings</span></a></header>
 <div id="sampleBar" hidden><span>Made-up New Jersey log.</span><button id="clearSample" type="button">Clear it and start mine</button></div>
@@ -13,7 +13,7 @@
 <section id="v-log" class="view" hidden>
   <div id="tripHead"></div><div id="setup"></div><div id="revGo"></div>
   <div id="say" hidden aria-live="polite"><h2>Say what you can</h2><ul><li>Fish and how many<span>3 sea bass</span></li><li>Size<span>biggest 19, smallest 14</span></li><li>Kept or released<span>kept 2</span></li><li>Lure or bait<span>on a diamond jig</span></li><li>Depth caught<span>40 feet down</span></li><li>Structure<span>on the wreck</span></li><li>Water depth<span>in 120 feet of water</span></li><li>Water temp<span>water 58 degrees</span></li></ul><p>New spot: <b>Starting fishing on the north barge</b>. Moving on: <b>Leaving the spot</b>.</p></div>
-  <button id="talk" type="button" aria-describedby="talkSub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v5a4 4 0 0 0 4 4Zm7-4a7 7 0 0 1-14 0M12 18v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><b id="talkMain">Talk</b><span id="talkSub">Time and position save the moment you press</span></button>
+  <button id="talk" type="button" aria-describedby="talkSub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v5a4 4 0 0 0 4 4Zm7-4a7 7 0 0 1-14 0M12 18v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/></svg><b id="talkMain">Talk</b><span id="talkSub">Time and position save the moment you press</span></button>
   <form id="typeForm"><label for="typed">Or type or dictate an entry</label><div class="row"><input id="typed" autocomplete="off" placeholder="5 sea bass on diamond jig, biggest 19"><button type="submit">Save</button></div></form>
   <h2 id="feedTitle"></h2><div id="feed" class="list"></div>
 </section>

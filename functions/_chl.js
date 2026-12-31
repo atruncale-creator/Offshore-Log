@@ -49,9 +49,11 @@ export function wanted(T, old) {
   return old ? [...d(3, 7), ...one(WEEK)] : [...d(0, 3), ...one(FILL)];
 }
 
-/* A bundle: the letters GHB1, the length of a heading, the heading ({at, m: [{id, t, len, enc}]} as JSON), then each answer's bytes as NOAA sent them. */
-export function pack(members, at) {
-  const head = new TextEncoder().encode(JSON.stringify({at, m: members.map(x => ({id: x.id, t: x.t, len: x.buf.byteLength, enc: x.enc}))}));
+/* A bundle: the letters GHB1, the length of a heading, the heading ({at, m: [{id, t, len, enc}]} as JSON), then each answer's bytes as NOAA sent them.
+   The heading of a "new" bundle also says whether the piece's "old" bundle was in the store when it was written (old: 1 or 0), so the app does not ask for one that is not there.
+   Bundles written before that was added have no such word, and the app then asks as it always did. */
+export function pack(members, at, old) {
+  const head = new TextEncoder().encode(JSON.stringify({at, ...(old == null ? {} : {old: old ? 1 : 0}), m: members.map(x => ({id: x.id, t: x.t, len: x.buf.byteLength, enc: x.enc}))}));
   const out = new Uint8Array(8 + head.length + members.reduce((n, x) => n + x.buf.byteLength, 0)); out.set([71, 72, 66, 49]); new DataView(out.buffer).setUint32(4, head.length); out.set(head, 8);
   let p = 8 + head.length; for (const x of members) { out.set(x.buf instanceof Uint8Array ? x.buf : new Uint8Array(x.buf), p); p += x.buf.byteLength; }
   return out.buffer;
@@ -59,7 +61,7 @@ export function pack(members, at) {
 export function unpack(buf) {
   try { const u = new Uint8Array(buf); if (u.length < 8 || u[0] !== 71 || u[1] !== 72 || u[2] !== 66 || u[3] !== 49) return null;
     const n = new DataView(u.buffer, u.byteOffset).getUint32(4), h = JSON.parse(new TextDecoder().decode(u.subarray(8, 8 + n))); let p = 8 + n;
-    const m = h.m.map(x => { const o = {id: x.id, t: x.t, enc: x.enc, buf: u.subarray(p, p + x.len)}; p += x.len; return o; }); /* the answers are not copied out: each is a window on the bundle, and pack() copies it once into the next one */ return p === u.length ? {at: h.at, m} : null; } catch (_) { return null; }
+    const m = h.m.map(x => { const o = {id: x.id, t: x.t, enc: x.enc, buf: u.subarray(p, p + x.len)}; p += x.len; return o; }); /* the answers are not copied out: each is a window on the bundle, and pack() copies it once into the next one */ return p === u.length ? {at: h.at, old: h.old, m} : null; } catch (_) { return null; }
 }
 
 /* /cwerd/kept/…: a bundle, or what the job is doing. Only GET; bundles only to this site's own pages, like every other pass-through path. */
@@ -130,8 +132,9 @@ export async function job(env, now = Date.now(), force = false) {
       else { fails++; why.push(r); short = true; const n = st.bad[key] = (st.bad[key] || 0) + 1; if (n >= 4) { st.skip[key] = 1; delete st.bad[key]; said.push('gave up on ' + key.slice(0, 70)); } } /* an answer NOAA will not give after four goes (two tries each) over several runs is left out; the app sees that the day is missing for that piece and says the picture is short */
     }
     /* write each bundle whose contents changed, even when an answer is still missing, so nothing fetched is fetched twice */
-    for (const g of [0, 1]) { if (!want[g]) continue; const m = want[g].map(([id, t]) => pool.get(id + '|' + t)).filter(Boolean), was = have[g] ? have[g].m.map(x => x.id + '|' + x.t).join() : null;
-      if (m.length && (m.map(x => x.id + '|' + x.t).join() !== was || now - have[g].at > 3 * 86400000)) { await kv.put(names[g], pack(m, now), {expirationTtl: TTL}); wrote++; } } /* also written again when unchanged for three days (NOAA has published nothing), so it does not expire */
+    const mem = [0, 1].map(g => want[g] ? want[g].map(([id, t]) => pool.get(id + '|' + t)).filter(Boolean) : []), older = mem[1].length || have[1] ? 1 : 0; /* older: the "old" bundle will be in the store after this */
+    for (const g of [1, 0]) { if (!want[g]) continue; const m = mem[g], was = have[g] ? have[g].m.map(x => x.id + '|' + x.t).join() : null; /* the "old" one first, so a "new" one never says its partner is there before it is */
+      if (m.length && (m.map(x => x.id + '|' + x.t).join() !== was || now - have[g].at > 3 * 86400000 || !g && older && have[g].old !== 1)) { await kv.put(names[g], g ? pack(m, now) : pack(m, now, older), {expirationTtl: TTL}); wrote++; } } /* also written again when unchanged for three days (NOAA has published nothing), so it does not expire; and a "new" bundle once more when its "old" partner first arrives, to say so */
     if (out) break sweep; /* out of time or asks, or NOAA is failing: this piece is taken up again next run */    if (again) st.redo.shift(); else st.pos++;
     if (short) st.redo.push(at); /* an answer is still missing: come back to this piece after the rest */
     if (++since >= 10) { since = 0; await save(); }

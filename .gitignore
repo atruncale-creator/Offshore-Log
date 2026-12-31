@@ -10,3 +10,6 @@ regions/build/raw/
 # Cloudflare local testing: a key file and a scratch folder that must never be committed
 .dev.vars
 .wrangler/
+
+# Agent worktrees and local tool settings
+.claude/

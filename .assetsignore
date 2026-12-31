@@ -51,3 +51,6 @@
 *backup*.zip
 greenhorn-log-*
 offshore-log-*
+
+# Agent worktrees and local tool settings (also git-ignored)
+/.claude/

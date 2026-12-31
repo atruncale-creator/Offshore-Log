@@ -1,11 +1,11 @@
 /* Colours follow a paper nautical chart: buff land, blue shallows, white deep water, magenta marks. */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1a20);--ink:light-dark(#10191d,#eef4f5);--soft:light-dark(#4a5a61,#a9bac0);--rule:light-dark(#b9cbd2,#2f454e);--panel:light-dark(#eaf4f7,#142831);--shallow:light-dark(#cfe6ee,#1b3843);--shelf:light-dark(#e9f4f7,#122a34);--deep:light-dark(#fff,#0b1a21);--land:light-dark(#ecdcae,#4a432c);--coast:light-dark(#7d6c3b,#a4935d);--line:light-dark(#8fb6c4,#335764);--mag:light-dark(#0e3a5c,#fff);--onmag:light-dark(#fff,#0d1a20);--warn:light-dark(#8a4b12,#e0a860);--onwarn:light-dark(#fff,#1c1206);--lane:light-dark(#2b6a94,#7fb6d6);--work:light-dark(#8a5a1e,#c9a05a);--h1:light-dark(#c9a05a,#6b4f22);--h2:light-dark(#a5722c,#a87d3c);--h3:light-dark(#7a4a14,#dcb26e);--h4:light-dark(#3f2407,#fff0cf);--t1:#bfe6f5;--t2:#3fb56b;--t3:#f2e03a;--t4:#e0322b;--t4b:#99152f;--t5:#4a1f9c}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1a20);--ink:light-dark(#10191d,#eef4f5);--soft:light-dark(#4a5a61,#a9bac0);--rule:light-dark(#b9cbd2,#2f454e);--panel:light-dark(#eaf4f7,#142831);--shallow:light-dark(#cfe6ee,#1b3843);--shelf:light-dark(#e9f4f7,#122a34);--deep:light-dark(#fff,#0b1a21);--land:light-dark(#ecdcae,#4a432c);--coast:light-dark(#7d6c3b,#a4935d);--line:light-dark(#8fb6c4,#335764);--mag:light-dark(#0e3a5c,#fff);--onmag:light-dark(#fff,#0d1a20);--warn:light-dark(#8a4b12,#e0a860);--onwarn:light-dark(#fff,#1c1206);--lane:light-dark(#2b6a94,#7fb6d6);--work:light-dark(#8a5a1e,#c9a05a);--h1:light-dark(#c9a05a,#6b4f22);--h2:light-dark(#a5722c,#a87d3c);--h3:light-dark(#7a4a14,#dcb26e);--h4:light-dark(#3f2407,#fff0cf);--t1:#bfe6f5;--t2:#3fb56b;--t3:#f2e03a;--t4:#e0322b;--t4b:#8f1420;--t4c:#43154f;--t5:#4a1f9c}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html,body{height:100%;overscroll-behavior-y:contain}/* Android: pulling down at the top must not reload the app in the middle of a trip */
 button,nav a,summary,.pill{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}header button.pill{min-height:44px}
 @media (max-height:780px){.rec #say{padding:10px 14px}.rec #say h2,.rec #say li span,.rec #say p{display:none}.rec #say ul{gap:8px 14px}.rec #say li{font-size:18px}.rec #talk{width:min(50vw,190px);margin:26px auto 30px}}/* short screens, or a phone set to large display size: the list shrinks to its headings so the button that stops the recording stays in view *//* a long press on a control must not select its words or open a copy menu */
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 B612,Verdana,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font);overflow-x:clip;-webkit-text-size-adjust:100%}
 h1{font-size:24px;line-height:1.2;margin:0 0 6px}h2{font-size:18px;margin:28px 0 6px}p{margin:0 0 12px;color:var(--soft)}
 header{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--shallow);padding:max(10px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px))}
 #status{font-size:13px;text-align:right}
@@ -13,7 +13,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;ba
 #sampleBar button{border:0;background:none;text-decoration:underline;color:inherit;padding:0}
 main{padding:16px 16px calc(96px + env(safe-area-inset-bottom,0px))}
 #v-log,#v-review,#v-more,#v-trips{max-width:760px;margin:auto}#v-map{max-width:1240px;margin:auto}
-button,input,select,textarea{font:inherit;color:inherit;min-height:44px;border-radius:6px}
+button,input,select,textarea{font:inherit;color:inherit;min-height:44px;border-radius:var(--r0)}
 button{border:1.5px solid var(--ink);background:var(--bg);padding:8px 14px;cursor:pointer}
 button.go{background:var(--mag);border-color:var(--mag);color:var(--onmag);font-weight:700}
 button.quiet{border-color:var(--rule)}button:disabled{opacity:.5}
@@ -25,87 +25,86 @@ label{display:block;font-size:14px;color:var(--soft)}label input:not([type=check
 nav#tabs{position:fixed;inset:auto 0 0;display:grid;grid-template-columns:repeat(5,1fr);background:var(--bg);border-top:1.5px solid var(--ink);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
 nav a{display:flex;justify-content:center;align-items:center;min-height:58px;color:var(--ink);text-decoration:none;font-size:14px;position:relative}
 nav a[aria-current]{background:var(--ink);color:var(--bg);font-weight:700}
-#badge{margin-left:4px;background:var(--mag);color:var(--onmag);border-radius:11px;font-size:13px;line-height:22px;min-width:22px;text-align:center;padding:0 5px}
-#talk{width:100%;min-height:min(44vh,340px);margin:14px 0;border:0;border-radius:14px;background:var(--mag);color:var(--onmag);display:grid;place-content:center;justify-items:center;gap:6px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#badge{margin-left:4px;background:var(--mag);color:var(--onmag);border-radius:var(--r);font-size:13px;line-height:22px;min-width:22px;text-align:center;padding:0 5px}
+#talk{width:100%;min-height:min(44vh,340px);margin:14px 0;border:0;border-radius:var(--r);background:var(--mag);color:var(--onmag);display:grid;place-content:center;justify-items:center;gap:6px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 #talk svg{width:72px}#talk b{font-size:34px;line-height:1.1}#talk span{font-size:15px}
 #talk.on{background:var(--ink);color:var(--bg)}
 #tripHead{display:flex;justify-content:space-between;align-items:center;gap:12px}#tripHead h1{margin:0}#tripHead p{margin:0;font-size:14px}#tripHead button{flex:none}
 .item{display:grid;grid-template-columns:74px 1fr;gap:2px 12px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--rule);border-radius:0;padding:12px 0;background:none}
 .item time{font-size:14px;color:var(--soft);padding-top:2px}.item q{display:block;color:var(--soft);font-size:14px;quotes:none}.item b{display:block}
-.fl{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.fl span{font-size:13px;border:1.5px solid var(--mag);color:var(--mag);border-radius:4px;padding:1px 7px}.fl .ok{border-color:var(--rule);color:var(--soft)}
+.fl{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.fl span{font-size:13px;border:1.5px solid var(--mag);color:var(--mag);border-radius:var(--r0);padding:1px 7px}.fl .ok{border-color:var(--rule);color:var(--soft)}
 #mapGrid{display:grid;gap:16px}#chart{position:relative;height:min(56vh,520px);margin:-16px -16px 0;background:var(--shallow);overflow:hidden}
 #cv{width:100%;height:100%;display:block;touch-action:none}
 #zoom{position:absolute;right:10px;top:10px;display:grid;gap:6px}#zoom button{width:48px;padding:0}
 [aria-pressed=true]{background:var(--ink);color:var(--bg)}
-#key{position:absolute;left:10px;bottom:10px;background:var(--bg);padding:5px 9px;font-size:13px;border-radius:4px;max-width:calc(100% - 20px)}#key i{display:inline-block;width:70px;height:9px;margin:0 6px;background:linear-gradient(90deg,var(--h1),var(--h2),var(--h3),var(--h4))}
+#key{position:absolute;left:10px;bottom:10px;background:var(--bg);padding:5px 9px;font-size:13px;border-radius:var(--r0);max-width:calc(100% - 20px)}#key i{display:inline-block;width:70px;height:9px;margin:0 6px;background:linear-gradient(90deg,var(--h1),var(--h2),var(--h3),var(--h4))}
 #monthRow{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:10px 0}#monthRow button{padding:4px 0;font-size:14px;border-color:var(--rule)}
 .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}.fields .full{grid-column:1/-1}
 summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700}summary::before{content:"+";margin-right:8px}details[open]>summary::before{content:"−"}
 #cond dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:6px 0 0}#cond dt{color:var(--soft)}#cond dd{margin:0;font-weight:700}
 @media(min-width:900px){#mapGrid{grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr)}#chart{height:640px;margin:0;border:1.5px solid var(--coast)}}
-.scroll{overflow-x:auto}#cal{border-collapse:separate;border-spacing:2px;width:100%;font-size:13px}#cal th{font-weight:400;text-align:left;color:var(--soft)}#cal thead th{text-align:center}#cal th.name{white-space:nowrap;padding-right:8px;color:var(--ink)}#cal td{padding:0;height:34px;min-width:30px}#cal td button{width:100%;min-height:34px;border:0;border-radius:3px;padding:0;font-size:13px}#cal td:empty{background:var(--panel);border-radius:3px}
+.scroll{overflow-x:auto}#cal{border-collapse:separate;border-spacing:2px;width:100%;font-size:13px}#cal th{font-weight:400;text-align:left;color:var(--soft)}#cal thead th{text-align:center}#cal th.name{white-space:nowrap;padding-right:8px;color:var(--ink)}#cal td{padding:0;height:34px;min-width:30px}#cal td button{width:100%;min-height:34px;border:0;border-radius:var(--r0);padding:0;font-size:13px}#cal td:empty{background:var(--panel);border-radius:var(--r0)}
 .trip{border-bottom:1.5px solid var(--ink);padding:14px 0}.trip h2{margin:0}.trip p{margin:2px 0 8px}
-.photos{display:flex;gap:6px;overflow-x:auto;margin:8px 0}.photos img{height:84px;border-radius:4px;display:block}.photos button{padding:0;border:0;flex:none}
-dialog{border:0;padding:0;width:min(640px,100vw);max-height:94dvh;margin:auto auto 0;border-radius:14px 14px 0 0;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#0009}@media(min-width:700px){dialog{margin:auto;border-radius:14px}}
+.photos{display:flex;gap:6px;overflow-x:auto;margin:8px 0}.photos img{height:84px;border-radius:var(--r0);display:block}.photos button{padding:0;border:0;flex:none}
+dialog{border:0;padding:0;width:min(640px,100vw);max-height:94dvh;margin:auto auto 0;border-radius:var(--r) var(--r) 0 0;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#0009}@media(min-width:700px){dialog{margin:auto;border-radius:var(--r)}}
 #dlgF{padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}#dlgF h2{margin:0}audio{width:100%}
 .acts{position:sticky;bottom:0;background:var(--bg);padding:10px 0;display:flex;gap:8px;flex-wrap:wrap}.acts .go{flex:1}
-#v-more section{padding:18px 0;border-bottom:1px solid var(--rule)}#v-more h2{margin:0 0 6px}
-#toast{position:fixed;left:16px;right:16px;bottom:calc(74px + env(safe-area-inset-bottom,0px));max-width:560px;margin:auto;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:8px;display:flex;justify-content:space-between;align-items:center;gap:10px;z-index:9}#toast button{background:none;color:inherit;border:0;text-decoration:underline}
+#v-more h2{margin:0 0 6px}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(74px + env(safe-area-inset-bottom,0px));max-width:560px;margin:auto;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:var(--r);display:flex;justify-content:space-between;align-items:center;gap:10px;z-index:9}#toast button{background:none;color:inherit;border:0;text-decoration:underline}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* second pass: softer controls, clearer hierarchy */
 body{background:var(--panel)}:root{--tint:light-dark(#dcebf2,#1d3a47);--card:light-dark(#fff,#13242c)}
 header{padding-bottom:12px}header strong{font-size:17px}#status{display:flex;gap:6px;align-items:center}
-.pill{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:4px 12px;border:0;border-radius:17px;background:var(--card);font-size:13px}.pill::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--soft)}.pill.ok::before{background:light-dark(#1d7f4a,#5fd394)}.pill.mid::before{background:var(--h2)}.pill.bad{background:var(--warn);color:var(--onwarn)}.pill.bad::before{background:currentColor}
+.pill{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:4px 12px;border:0;border-radius:var(--r);background:var(--card);font-size:13px}.pill::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--soft)}.pill.ok::before{background:light-dark(#1d7f4a,#5fd394)}.pill.mid::before{background:var(--h2)}.pill.bad{background:var(--warn);color:var(--onwarn)}.pill.bad::before{background:currentColor}
 #sampleBar{padding:2px 16px;font-size:13px}
-button{border:0;background:var(--shallow);border-radius:10px;font-size:15px}button.go{border:0}button.quiet{background:var(--shallow)}
-input,select,textarea{border-radius:10px;background:var(--card)}
-.ic{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+button{border:0;background:var(--shallow);border-radius:var(--r);font-size:15px}button.go{border:0}button.quiet{background:var(--shallow)}
+input,select,textarea{border-radius:var(--r);background:var(--card)}
+.ic{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:square;stroke-linejoin:miter}
 nav#tabs{border-top:1px solid var(--rule);background:var(--card)}nav a{flex-direction:column;gap:2px;min-height:60px;font-size:13px;color:var(--soft)}nav a[aria-current]{background:none;color:var(--mag)}#badge{position:absolute;top:4px;left:calc(50% + 8px);margin:0;line-height:20px;min-width:20px}
-.card,.trip,.rev,#side,#v-more section{background:var(--card);border:0;border-radius:14px;padding:16px;margin:0 0 12px}.card h2,.card ol{margin:0 0 8px}.card ol{padding-left:20px}.card p{margin-bottom:10px}.card li{margin-bottom:6px}.warn{box-shadow:inset 0 0 0 2px var(--warn)}
-#tripHead{display:block;background:var(--card);border-radius:14px;padding:16px;margin-bottom:12px}.hd{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.card,.trip,.rev,#side{background:var(--card);border:0;border-radius:var(--r);padding:16px;margin:0 0 12px}.card h2,.card ol{margin:0 0 8px}.card ol{padding-left:20px}.card p{margin-bottom:10px}.card li{margin-bottom:6px}.warn{box-shadow:inset 0 0 0 2px var(--warn)}
+#tripHead{display:block;background:var(--card);border-radius:var(--r);padding:16px;margin-bottom:12px}.hd{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);margin:14px 0 0;gap:8px}.stats dt{font-size:13px;color:var(--soft)}.stats dd{margin:0;font-size:24px;font-weight:700;line-height:1.2}
 #talk{width:min(62vw,250px);aspect-ratio:1;min-height:0;border-radius:50%;margin:34px auto 38px;box-shadow:0 0 0 12px var(--line),0 0 0 26px var(--tint)}#talk svg{width:58px}#talk span{max-width:170px;font-size:14px;line-height:1.35}#talk.on{box-shadow:0 0 0 12px var(--work),0 0 0 26px var(--land)}
-#feed{background:var(--card);border-radius:14px;padding:0 16px}#feed .item:last-child{border:0}
+#feed{background:var(--card);border-radius:var(--r);padding:0 16px}#feed .item:last-child{border:0}
 .item{grid-template-columns:64px 1fr;font-size:15px;line-height:1.4;min-height:56px}.item b{font-size:16px}.lead{display:grid;justify-items:start;align-content:start;gap:3px;color:var(--mag)}.item time{font-size:13px;padding:0}.item q{margin-top:3px}
 .rev{padding:6px 16px 14px}.rev .item{border:0}.rev.done{box-shadow:inset 0 0 0 1.5px var(--rule)}.revact{display:flex;gap:8px;margin-top:12px}.revact button{flex:1}
-.ask{padding:10px 0 0;font-size:14px;color:var(--soft)}.ask div{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}.chip{min-width:44px;border-radius:22px;padding:6px 15px;background:var(--tint);color:var(--ink)}
-.fl span{border:0;background:var(--tint);color:var(--ink);padding:3px 10px;border-radius:12px}
-#chart{border-radius:0;margin-top:-16px}#mapNote:not(:empty){margin-bottom:26px}.note{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--card);border-radius:12px;padding:8px 8px 8px 14px;margin-bottom:8px;font-size:14px}.note button{flex:none}
+.ask{padding:10px 0 0;font-size:14px;color:var(--soft)}.ask div{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}.chip{min-width:44px;border-radius:var(--r);padding:6px 15px;background:var(--tint);color:var(--ink)}
+.fl span{border:0;background:var(--tint);color:var(--ink);padding:3px 10px;border-radius:var(--r)}
+#chart{border-radius:0;margin-top:-16px}#mapNote:not(:empty){margin-bottom:26px}.note{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--card);border-radius:var(--r);padding:8px 8px 8px 14px;margin-bottom:8px;font-size:14px}.note button{flex:none}
 #zoom button{background:var(--card);box-shadow:0 1px 4px #0004}#monthRow [aria-pressed=true]{background:var(--mag);color:var(--onmag)}
-#monthRow{grid-template-columns:repeat(12,1fr);gap:2px}#monthRow button{border-radius:4px;padding:0}#monthRow button:first-child{border-radius:10px 4px 4px 10px}#monthRow button:last-child{border-radius:4px 10px 10px 4px}
-#side{margin:0}#cond h2{margin-top:14px}#cond dl{font-size:15px}#hits .item{background:var(--card);padding:12px 14px;border:0;border-radius:12px;margin-bottom:6px}#cal td:empty{background:var(--shallow)}
+#monthRow{grid-template-columns:repeat(12,1fr);gap:2px}#monthRow button{border-radius:var(--r0);padding:0}#monthRow button:first-child{border-radius:var(--r) var(--r0) var(--r0) var(--r)}#monthRow button:last-child{border-radius:var(--r0) var(--r) var(--r) var(--r0)}
+#side{margin:0}#cond h2{margin-top:14px}#cond dl{font-size:15px}#hits .item{background:var(--card);padding:12px 14px;border:0;border-radius:var(--r);margin-bottom:6px}#cal td:empty{background:var(--shallow)}
 .trip .big{font-size:17px}.trip details .item{border-top:1px solid var(--rule);border-bottom:0}.grp{border-top:1px solid var(--rule)}.grp:last-of-type{border-bottom:1px solid var(--rule)}
 dialog{background:var(--card)}.acts{background:var(--card)}
-@media(min-width:900px){#chart{margin:0;border-radius:14px;border:0}#mapNote:not(:empty){margin-bottom:4px}}
+@media(min-width:900px){#chart{margin:0;border-radius:var(--r);border:0}#mapNote:not(:empty){margin-bottom:4px}}
 @media(max-width:360px){#monthRow{grid-template-columns:repeat(6,1fr)}}
 label.btn button{color:var(--ink)}
 /* layers under one trip: same look as the Fish switch, one row lower. Water temp runs pale to dark, one hue */
 #layMenu .lw{grid-column:1/-1;display:flex;gap:3px}#layMenu .lw>button:first-child{flex:1;min-width:0}#layMenu .lw small{font-size:13px;opacity:.85;white-space:nowrap}#layMenu .car{flex:none;width:46px;padding:0;justify-content:center}#layMenu .car[aria-expanded=true]{background:var(--tint)}#layMenu .car[aria-expanded=true] svg{transform:rotate(180deg)}
-#layMenu .sub{grid-column:1/-1;display:flex;gap:4px;padding:3px;border-radius:12px;background:var(--panel)}#layMenu .sub button{flex:1;min-width:0;justify-content:center;text-align:center;padding:0 4px;min-height:44px;font-weight:700} /* the choice of picture for chlorophyll and water temp, opened from the arrow beside the layer, a long hold or a right-click */
-#key .kpick{display:inline-flex;align-items:center;gap:2px;min-height:34px;padding:2px 4px 2px 10px;margin:2px 2px 2px 0;border-radius:8px;background:var(--card);color:var(--ink);font:inherit;font-weight:700;box-shadow:0 0 0 1px var(--rule);vertical-align:middle}#key .kpick svg{width:18px;height:18px}
+#layMenu .sub{grid-column:1/-1;display:flex;gap:4px;padding:3px;border-radius:var(--r);background:var(--panel)}#layMenu .sub button{flex:1;min-width:0;justify-content:center;text-align:center;padding:0 4px;min-height:44px;font-weight:700} /* the choice of picture for chlorophyll and water temp, opened from the arrow beside the layer, a long hold or a right-click */
+#key .kpick{display:inline-flex;align-items:center;gap:2px;min-height:44px;padding:2px 4px 2px 10px;margin:2px 2px 2px 0;border-radius:var(--r);background:var(--card);color:var(--ink);font:inherit;font-weight:700;box-shadow:0 0 0 1px var(--rule);vertical-align:middle}#key .kpick svg{width:18px;height:18px}
 #layBtn small{display:block;font-size:11px;font-weight:600;line-height:1.15;opacity:.85}@media(min-width:420px){#layBtn small{display:inline;font-size:12px;margin-left:6px}}
-#key i.nrk{display:inline-block;width:28px;height:15px;margin:0 6px 0 0;border-radius:3px;vertical-align:-2px;background-size:30px 30px;box-shadow:0 0 0 1px var(--rule)}#key i.nrk.f{background-color:var(--t2)} /* the no-reading pattern and its fainter filled-in version, as drawn on the chlorophyll picture */
-#key i.t{background:linear-gradient(90deg,var(--t1),var(--t2),var(--t3),var(--t4),var(--t4b) 87.5%,var(--t5))} /* red runs to purple by way of a dark red, never through pink */
+#key i.nrk{display:inline-block;width:28px;height:15px;margin:0 6px 0 0;border-radius:var(--r0);vertical-align:-2px;background-size:30px 30px;box-shadow:0 0 0 1px var(--rule)}#key i.nrk.f{background-color:var(--t2)} /* the no-reading pattern and its fainter filled-in version, as drawn on the chlorophyll picture */
+#key i.t{background:linear-gradient(90deg,var(--t1),var(--t2),var(--t3),var(--t4),var(--t4b) 87.5%,var(--t4c) 93.75%,var(--t5))} /* red runs to indigo by way of a dark red and a dark plum, never through pink or magenta */
 /* forecast time slider along the bottom of the chart; the key moves up to make room */
-#fcBar{position:absolute;left:10px;right:10px;bottom:10px;display:flex;align-items:center;gap:10px;background:var(--bg);border-radius:10px;padding:2px 12px}#fcBar[hidden]{display:none}#fcBar input{flex:1;min-width:0;padding:0;border:0;background:none;accent-color:var(--mag)}#fcL{min-width:5.5em;font-weight:700;color:var(--ink)}#chart.fc #key{bottom:66px}
+#fcBar{position:absolute;left:10px;right:10px;bottom:10px;display:flex;align-items:center;gap:10px;background:var(--bg);border-radius:var(--r);padding:2px 12px}#fcBar[hidden]{display:none}#fcBar input{flex:1;min-width:0;padding:0;border:0;background:none;accent-color:var(--mag)}#fcL{min-width:5.5em;font-weight:700;color:var(--ink)}#chart.fc #key{bottom:66px}
 /* NOAA chart switch, and the week of forecast values for a tapped point */
 input[type=radio]{width:24px;min-height:24px;flex:none;padding:0;accent-color:var(--mag)}#dlgF h3{margin:16px 0 4px;font-size:15px}#dlgF label.row>input{flex:none}#dlgF label.row{align-items:flex-start;gap:10px;padding:7px 0;color:var(--ink);font-size:15px}#dlgF label.row small{color:var(--soft);font-size:13px}.fct{border-collapse:collapse}.fct th,.fct td{padding:5px 12px;white-space:nowrap;text-align:center;font-size:14px;border-right:1px solid var(--rule)}.fct th{font-size:12px;color:var(--soft);font-weight:400}
 .procNote{flex-basis:100%;margin:2px 0 0;font-size:14px;color:var(--soft)}
-#spotsFc{margin-top:18px}.sp{background:var(--card);border-radius:12px;padding:12px 14px;margin-top:10px}.sp b{font-size:17px}.sp small{color:var(--soft);font-size:13px}.sp dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:8px 0;font-size:15px}.sp dt{color:var(--soft)}.sp dd{margin:0}.sp .scroll{margin:6px 0 10px}.sp .fct th[scope=row]{text-align:left;position:sticky;left:0;background:var(--card)}
-#layBtn{position:absolute;left:10px;top:10px;display:flex;align-items:center;gap:8px;padding:8px 14px 8px 10px;background:var(--card);box-shadow:0 1px 4px #0004;border-radius:10px;font-size:15px}
+#spotsFc{margin-top:18px}.sp{background:var(--card);border-radius:var(--r);padding:12px 14px;margin-top:10px}.sp b{font-size:17px}.sp small{color:var(--soft);font-size:13px}.sp dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:8px 0;font-size:15px}.sp dt{color:var(--soft)}.sp dd{margin:0}.sp .scroll{margin:6px 0 10px}.sp .fct th[scope=row]{text-align:left;position:sticky;left:0;background:var(--card)}
+#layBtn{position:absolute;left:10px;top:10px;display:flex;align-items:center;gap:8px;padding:8px 14px 8px 10px;background:var(--card);box-shadow:0 1px 4px #0004;border-radius:var(--r);font-size:15px}
 #layBtn[aria-expanded=true]{background:var(--mag);color:var(--onmag)}
-#layMenu{position:absolute;left:10px;top:60px;width:min(290px,calc(100% - 78px));max-height:calc(100% - 70px);overflow:auto;background:var(--bg);border-radius:14px;box-shadow:0 4px 18px #0006;padding:6px 10px 10px;z-index:3}
+#layMenu{position:absolute;left:10px;top:60px;width:min(290px,calc(100% - 78px));max-height:calc(100% - 70px);overflow:auto;background:var(--bg);border-radius:var(--r);box-shadow:0 4px 18px #0006;padding:6px 10px 10px;z-index:3}
 #layMenu[hidden]{display:none}
 #layMenu h3{margin:8px 2px 4px;font-size:12px;font-weight:400;color:var(--soft);text-transform:uppercase;letter-spacing:.06em}
 #layMenu div{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-#layMenu button{display:flex;align-items:center;gap:8px;padding:8px;min-height:46px;font-size:14px;text-align:left;line-height:1.15;border-radius:10px;background:var(--card)}
+#layMenu button{display:flex;align-items:center;gap:8px;padding:8px;min-height:46px;font-size:14px;text-align:left;line-height:1.15;border-radius:var(--r);background:var(--card)}
 #layMenu button[aria-checked=true]{background:var(--mag);color:var(--onmag)}
 #layMenu .wide{width:100%;margin-top:8px}
 #zoom #fullBtn,#zoom #meBtn,#zoom #msBtn{display:grid;place-items:center}#zoom #meBtn.wait{background:var(--mag);color:var(--onmag);animation:mewait 1s ease-in-out infinite alternate}@keyframes mewait{to{opacity:.55}}@media(prefers-reduced-motion:reduce){#zoom #meBtn.wait{animation:none}}
-#pin{display:none;position:absolute;left:10px;top:60px;max-width:calc(100% - 80px);background:var(--bg);padding:6px 10px;border-radius:8px;font-size:13px;white-space:pre-line;pointer-events:none}
+#pin{display:none;position:absolute;left:10px;top:60px;max-width:calc(100% - 80px);background:var(--bg);padding:6px 10px;border-radius:var(--r);font-size:13px;white-space:pre-line;pointer-events:none}
 #chart.full #pin:not(:empty){display:block}
-html.mapfull,html.mapfull body{overflow:hidden}
 #chart.full{position:fixed;inset:0;height:auto;margin:0;border:0;border-radius:0;z-index:20}
 #chart.full #zoom,#chart.full #layBtn{top:calc(10px + env(safe-area-inset-top,0px))}
 #chart.full #layMenu,#chart.full #pin{top:calc(60px + env(safe-area-inset-top,0px))}
@@ -115,12 +114,19 @@ html.mapfull,html.mapfull body{overflow:hidden}
 #chart.full.fc #key{bottom:calc(70px + env(safe-area-inset-bottom,0px))}
 #toast{z-index:30}
 #zoom #fullBtn[aria-pressed=true],#zoom #msBtn[aria-pressed=true]{background:var(--mag);color:var(--onmag)}
+/* Clear map: the first button in the column on the right. Pressed, everything laid over the map that is information goes (the key, the readout, the card for a tapped point, the welcome card, notes, chips, the "getting" line, and the status at the top unless it is a warning) and every button stays, so the water is easy to see. The mode keeps the old full-screen mode's class, "full"; the rules above for that mode placed things for a map that covered the header, which it no longer does, so the few that still bite are set back here. */
+#chart #zoom #fullBtn{display:grid}#zoom #fullBtn .ic{stroke-width:2;stroke-linecap:square;stroke-linejoin:miter}
+html.maphome #chart.full{z-index:auto}html.maphome #chart.full #zoom,html.maphome #chart.full #layMenu,html.maphome #chart.full #dayBar{top:calc(var(--top) + 52px)}html.maphome #chart.full #layBtn{top:var(--top)}html.maphome #chart.full #layMenu{max-height:calc(100% - 64px - var(--top))}
+#chart.full #low #key,#chart.full #pin:not(:empty),#chart.full #low #busy,#chart.full #hitsBox,#chart.full #first,#chart.full #saym,#chart.full #mapNote .note,#chart.full #tripChip,#chart.full #fchip,#chart.full #regChip{display:none}
+html.maphome.mapclear #status .pill:not(.bad):not(.mid){display:none}/* a warning (location blocked or lost, not saving) still shows */
+html.maphome.mapclear:not(:has(#status .pill:is(.bad,.mid))) #layBtn{max-width:calc(100% - 96px)}/* with the status gone the layers button has the room to show its whole name */
+@media(max-height:480px){#zoom{grid-template-columns:repeat(2,auto)}html.maphome #pin{max-width:calc(100% - 134px)}}/* a phone on its side: six buttons in one column would run under the bottom row, so they sit two abreast */
 #cv{transform-origin:50% 50%;will-change:transform}
-#busy{position:absolute;left:50%;top:14px;transform:translateX(-50%);max-width:calc(100% - 250px);background:var(--bg);padding:5px 10px;border-radius:8px;font-size:12px;text-align:center;pointer-events:none}#busy:empty{display:none}#chart.full #busy{top:calc(14px + env(safe-area-inset-top,0px))}#cond h3{margin:14px 0 4px;font-size:15px}#cond small{color:var(--soft);font-size:12px}
+#busy{position:absolute;left:50%;top:14px;transform:translateX(-50%);max-width:calc(100% - 250px);background:var(--bg);padding:5px 10px;border-radius:var(--r);font-size:12px;text-align:center;pointer-events:none}#busy:empty{display:none}#chart.full #busy{top:calc(14px + env(safe-area-inset-top,0px))}#cond h3{margin:14px 0 4px;font-size:15px}#cond small{color:var(--soft);font-size:12px}
 #pin:not(:empty){display:block}
-#dayBar{position:absolute;left:10px;top:60px;display:flex;align-items:center;gap:4px;background:var(--bg);border-radius:10px;padding:3px;font-size:14px;box-shadow:0 1px 4px #0004}
+#dayBar{position:absolute;left:10px;top:60px;display:flex;align-items:center;gap:4px;background:var(--bg);border-radius:var(--r);padding:3px;font-size:14px;box-shadow:0 1px 4px #0004}
 #dayBar[hidden]{display:none}
-#dayBar button{min-height:36px;width:40px;padding:0;font-size:13px;border-radius:8px;background:var(--card)}
+#dayBar button{min-height:36px;width:40px;padding:0;font-size:13px;border-radius:var(--r);background:var(--card)}
 #dayBar span{min-width:96px;text-align:center}
 #chart.photo #pin{top:110px}
 #chart.full #dayBar{top:calc(60px + env(safe-area-inset-top,0px))}
@@ -138,27 +144,27 @@ nav a:active,.item:active,summary:active{opacity:.55}
 #cv{cursor:crosshair}
 #hits a{color:var(--mag);font-weight:700}
 .fct th[scope=row]{white-space:normal;max-width:96px;text-align:left}
-#tripHead .go.big{display:block;width:100%;min-height:68px;margin:12px 0 10px;font-size:23px;border-radius:14px}#tripHead>p{font-size:15px;line-height:1.35}
+#tripHead .go.big{display:block;width:100%;min-height:68px;margin:12px 0 10px;font-size:23px;border-radius:var(--r)}#tripHead>p{font-size:15px;line-height:1.35}
 .trk{display:flex;align-items:center;gap:7px}.dot{flex:none;width:11px;height:11px;border-radius:50%;background:var(--soft)}.dot.ok{background:light-dark(#1d7f4a,#5fd394)}.dot.mid{background:var(--h2)}.dot.bad{background:var(--warn)}
 #trkLine{margin:12px 0 0;padding-top:10px;border-top:1px solid var(--rule);font-size:15px}#tripHead button.sure{background:var(--warn);border-color:var(--warn);color:var(--onwarn);font-weight:700}
-#say{background:var(--card);color:var(--ink);border-radius:14px;padding:14px 16px}#say h2{margin:0 0 10px;font-size:17px}#say ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:11px 14px}#say li{font-size:20px;font-weight:700;line-height:1.15}#say li span{display:block;margin-top:2px;font-size:14px;font-weight:400;color:var(--soft)}#say p{margin:12px 0 0;padding-top:10px;border-top:1px solid var(--rule);font-size:15px;line-height:1.4}
+#say{background:var(--card);color:var(--ink);border-radius:var(--r);padding:14px 16px}#say h2{margin:0 0 10px;font-size:17px}#say ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:11px 14px}#say li{font-size:20px;font-weight:700;line-height:1.15}#say li span{display:block;margin-top:2px;font-size:14px;font-weight:400;color:var(--soft)}#say p{margin:12px 0 0;padding-top:10px;border-top:1px solid var(--rule);font-size:15px;line-height:1.4}
 #v-log.rec #tripHead,#v-log.rec #setup,#v-log.rec #typeForm{display:none}#v-log.rec #talk{margin:30px auto 32px}
-#key .sk{display:block;position:relative;width:min(250px,100%);height:26px;margin:1px 8px 2px}#key .sk i{display:block;width:100%;height:10px;margin:0;border-radius:2px}#key .sk em{position:absolute;top:11px;transform:translateX(-50%);font-style:normal;font-size:11px;color:var(--soft)}
+#key .sk{display:block;position:relative;width:min(250px,100%);height:26px;margin:1px 8px 2px}#key .sk i{display:block;width:100%;height:10px;margin:0;border-radius:var(--r0)}#key .sk em{position:absolute;top:11px;transform:translateX(-50%);font-style:normal;font-size:11px;color:var(--soft)}
 /* species pictures: one sheet of engravings on a paper chip, the same in light and dark */
 :root{--pic:light-dark(#f4ecd8,#d6ccb2)}
-.fp{display:block;flex:none;width:60px;height:25px;border-radius:5px;background:var(--pic) url(fishpics.webp) 0 0/720px auto no-repeat;background-blend-mode:multiply}.fp.big{width:96px;height:40px;background-size:1152px auto;border-radius:7px}
+.fp{display:block;flex:none;width:60px;height:25px;border-radius:var(--r0);background:var(--pic) url(fishpics.webp) 0 0/720px auto no-repeat;background-blend-mode:multiply}.fp.big{width:96px;height:40px;background-size:1152px auto;border-radius:var(--r0)}
 svg.fp.sil{background:none;fill:var(--soft);stroke:none}.lead .fp{margin-bottom:1px}
 .fps{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 6px}.fps:empty{display:none}
-.spf{font-size:14px;color:var(--soft)}#spBtn{display:flex;align-items:center;gap:8px;width:100%;margin-top:3px;padding:6px 10px;text-align:left;font-size:16px;color:var(--ink);background:var(--card);border:1.5px solid var(--rule);border-radius:10px}#spBtn span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#spBtn::after{content:"";flex:none;border:5px solid transparent;border-top-color:var(--soft);margin-top:5px}
-.spg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:14px 0}.spk{display:grid;justify-items:start;align-content:start;gap:4px;min-height:64px;padding:10px 12px;text-align:left;background:var(--card);border:1.5px solid var(--rule);border-radius:12px;color:var(--ink)}.spk b{font-size:16px}.spk span{font-size:13px;color:var(--soft)}.spk.on{border-color:var(--mag);box-shadow:inset 0 0 0 1.5px var(--mag)}
+.spf{font-size:14px;color:var(--soft)}#spBtn{display:flex;align-items:center;gap:8px;width:100%;margin-top:3px;padding:6px 10px;text-align:left;font-size:16px;color:var(--ink);background:var(--card);border:1.5px solid var(--rule);border-radius:var(--r)}#spBtn span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#spBtn::after{content:"";flex:none;border:5px solid transparent;border-top-color:var(--soft);margin-top:5px}
+.spg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:14px 0}.spk{display:grid;justify-items:start;align-content:start;gap:4px;min-height:64px;padding:10px 12px;text-align:left;background:var(--card);border:1.5px solid var(--rule);border-radius:var(--r);color:var(--ink)}.spk b{font-size:16px}.spk span{font-size:13px;color:var(--soft)}.spk.on{border-color:var(--mag);box-shadow:inset 0 0 0 1.5px var(--mag)}
 /* key to the map marks in Map layers: white marks with a navy edge on a chip of water blue, as on the map */
-.mkey{display:grid;gap:8px;margin:8px 0 12px}.mkey span{display:flex;align-items:center;gap:10px;font-size:15px}.mkey svg{flex:none;width:34px;height:34px;border-radius:8px;background:light-dark(#8fb6c4,#335764)}.mkey .f{fill:#fff;stroke:#0b2a40;stroke-width:1.3;stroke-linejoin:round}.mkey .s{fill:none;stroke:#0b2a40;stroke-width:3.4;stroke-linecap:round}.mkey .s2{fill:none;stroke:#fff;stroke-width:1.4;stroke-linecap:round}
+.mkey{display:grid;gap:8px;margin:8px 0 12px}.mkey span{display:flex;align-items:center;gap:10px;font-size:15px}.mkey svg{flex:none;width:34px;height:34px;border-radius:var(--r);background:light-dark(#8fb6c4,#335764)}.mkey .f{fill:#fff;stroke:#0b2a40;stroke-width:1.3;stroke-linejoin:round}.mkey .s{fill:none;stroke:#0b2a40;stroke-width:3.4;stroke-linecap:square}.mkey .s2{fill:none;stroke:#fff;stroke-width:1.4;stroke-linecap:square}
 .fields .spf{grid-column:1/-1}
 
 /* ================= layout: three tabs, the map as the home screen, panels over it ================= */
 /* Brand green is for the name and the "all good" marks only. Navy stays the colour of things you press. */
 :root{--brand:light-dark(#1d5c3f,#7ed3a2);--tabh:calc(61px + env(safe-area-inset-bottom,0px));--samph:0px;--top:max(10px,env(safe-area-inset-top,0px))}
-html.samp{--samph:38px}
+html.samp{--samph:44px}
 /* bigger words everywhere: 18 for reading, nothing you need to read under 15. Legend ticks and forecast table heads stay small, as marks on a chart */
 body{font-size:18px}h2{font-size:20px}button{font-size:16px}label input:not([type=checkbox]),label select,label textarea{font-size:17px}
 #status,.fl span,#key,.pill,.stats dt,.item time,#dlgF label.row small,.sp small,#pin,.spk span,label,#tripHead p,.item q,#monthRow button,#talk span,.ask,.note,.fct td,.procNote,#layMenu button,#dayBar,#say li span,.spf,#layMenu h3,#busy,#cond small{font-size:15px}
@@ -167,23 +173,23 @@ body{font-size:18px}h2{font-size:20px}button{font-size:16px}label input:not([typ
 /* header: name, status, and the gear that opens settings from anywhere */
 header{justify-content:flex-start;gap:8px}header strong{margin-right:auto;font-size:21px;letter-spacing:.01em;color:var(--brand)}
 .pill.ok::before,.dot.ok{background:var(--brand)}#tripHead .trk{color:var(--brand);font-weight:700}
-#gear{flex:none;display:flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;border-radius:22px;background:var(--card);color:var(--ink);text-decoration:none;font-size:15px}#gear[aria-current]{background:var(--mag);color:var(--onmag)}#gear span{display:none}
+#gear{flex:none;display:flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;border-radius:var(--r);background:var(--card);color:var(--ink);text-decoration:none;font-size:15px}#gear[aria-current]{background:var(--mag);color:var(--onmag)}#gear span{display:none}
 @media(min-width:600px){html:not(.maphome) #gear{padding:0 14px 0 10px}html:not(.maphome) #gear span{display:inline}}
 /* three tabs */
 nav#tabs{grid-template-columns:repeat(3,1fr);height:var(--tabh)}
 nav a{font-size:15px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;border-top:3px solid transparent}nav a[aria-current]{border-top-color:var(--mag)}#badge{left:calc(50% + 10px);font-size:13px;letter-spacing:0}
 main{padding-bottom:calc(var(--tabh) + var(--samph) + 36px)}
-#sampleBar{position:fixed;left:0;right:0;bottom:var(--tabh);height:38px;z-index:5;flex-wrap:nowrap;gap:10px;padding:0 12px;font-size:15px}#sampleBar span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#sampleBar button{flex:none;min-height:38px;font-size:15px;font-weight:700}
+#sampleBar{position:fixed;left:0;right:0;bottom:var(--tabh);height:44px;z-index:5;flex-wrap:nowrap;gap:10px;padding:0 12px;font-size:15px}#sampleBar span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#sampleBar button{flex:none;min-height:44px;font-size:15px;font-weight:700}
 /* Messages: one slim bar docked on the tab bar, the same on every page. It is never a floating card: whatever sits at the bottom of the page moves up by the bar's height (--msgh) while it shows. In a dialog it is a line at the top of that dialog. */
 :root{--msg:light-dark(#0e3a5c,#24505f);--onmsg:#fff;--msgh:0px}
 #toast{z-index:50;left:0;right:0;bottom:calc(var(--tabh) + var(--samph));max-width:none;margin:0;min-height:44px;padding:9px max(16px,env(safe-area-inset-right,0px)) 9px max(16px,env(safe-area-inset-left,0px));border-radius:0;border-top:3px solid #c9a05a;background:var(--msg);color:var(--onmsg);font-size:16px;line-height:1.3}
-#toast button{flex:none;min-height:40px;padding:0 14px;border:1.5px solid currentColor;border-radius:8px;font-weight:700;text-decoration:none}
+#toast button{flex:none;min-height:40px;padding:0 14px;border:1.5px solid currentColor;border-radius:var(--r);font-weight:700;text-decoration:none}
 html.msgo #toast{bottom:0;padding-bottom:calc(9px + env(safe-area-inset-bottom,0px))}
 dialog>#toast{position:sticky;top:0;bottom:auto;z-index:3}
 html.msg main{padding-bottom:calc(var(--tabh) + var(--samph) + 36px + var(--msgh))}html.msg #low{padding-bottom:calc(10px + var(--msgh))}html.msg #onb{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px) + var(--msgh))}html.msg .sheet .shb{padding-bottom:var(--msgh)}
 /* Review and Settings are pages one step in, with a way back at the top */
 .subbar{margin:-4px 0 10px}.subbar button{display:inline-flex;align-items:center;gap:4px;padding:0 16px 0 8px;background:var(--card);font-weight:700}
-.revgo{display:flex;align-items:center;gap:10px;min-height:58px;padding:0 16px;margin:0 0 12px;border-radius:14px;background:var(--card);color:var(--ink);text-decoration:none;font-weight:700}.revgo span{flex:1}.revgo b{min-width:30px;padding:0 8px;border-radius:15px;background:var(--mag);color:var(--onmag);font-size:15px;line-height:30px;text-align:center}
+.revgo{display:flex;align-items:center;gap:10px;min-height:58px;padding:0 16px;margin:0 0 12px;border-radius:var(--r);background:var(--card);color:var(--ink);text-decoration:none;font-weight:700}.revgo span{flex:1}.revgo b{min-width:30px;padding:0 8px;border-radius:var(--r);background:var(--mag);color:var(--onmag);font-size:15px;line-height:30px;text-align:center}
 /* the map fills the screen above the tabs. Its own controls keep their corners; the header floats over the top right */
 html.maphome main{padding:0}#mapGrid{display:block}
 html.maphome #chart{position:fixed;inset:0 0 calc(var(--tabh) + var(--samph)) 0;height:auto;margin:0;border:0;border-radius:0}
@@ -205,44 +211,44 @@ html.maphome #layMenu{max-height:calc(100% - 64px - var(--top));z-index:7}html.m
 #saym{order:1}#first{order:2}#mapNote{order:3}#hitsBox{order:4}#chipRow{order:5}#low #key{order:6}#low #fcBar{order:7}#dock{order:9}
 #low #key,#low #fcBar{position:static;margin-top:8px;box-shadow:0 1px 4px #0004}#low #key:empty{display:none}#low #fcBar,#first,#mapNote,#hitsBox,#saym,#dock{align-self:stretch}
 #first:empty,#mapNote:empty{display:none}#mapNote:not(:empty){margin-bottom:0;max-height:34vh;overflow:auto;overscroll-behavior:contain}#mapNote .note,#mapNote .card,#first .card{margin:8px 0 0;box-shadow:0 2px 10px #0005}
-#first .card{position:relative}#first h2{margin:0 48px 6px 0}#first .go.big{display:block;width:100%;min-height:64px;margin:0 0 10px;font-size:23px;border-radius:14px}#first .shx{position:absolute;top:8px;right:8px}#first .hint{margin:0}
+#first .card{position:relative}#first h2{margin:0 48px 6px 0}#first .go.big{display:block;width:100%;min-height:64px;margin:0 0 10px;font-size:23px;border-radius:var(--r)}#first .shx{position:absolute;top:8px;right:8px}#first .hint{margin:0}
 @media(max-height:700px){#first .card>p:not(.hint){display:none}}
 #chipRow{display:flex;flex-wrap:wrap;gap:0 8px;align-items:center}#tripChip,#fchip{margin-top:8px;box-shadow:0 1px 4px #0004}
-#tripChip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:22px;background:var(--card);color:var(--ink);font-size:15px;font-weight:700;text-decoration:none}
-#fchip{display:inline-flex;align-items:center;max-width:100%;border-radius:22px;background:var(--mag);color:var(--onmag)}#fchip button{background:none;color:inherit;min-height:44px;font-size:15px;font-weight:700}#fchipT{padding:0 4px 0 16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:22px 0 0 22px}#fchipX{flex:none;display:grid;place-items:center;padding:0 12px 0 8px;border-radius:0 22px 22px 0}
-#hitsBox{position:relative}#hits{max-height:30vh;overflow:auto;overscroll-behavior:contain;margin-top:8px;padding:10px 12px;border-radius:14px;background:var(--panel);box-shadow:0 2px 10px #0005}#hits:empty,#hits:empty+#hitsX{display:none}#hits>h2:first-child{margin:2px 48px 6px 0}#hits>p:first-child{margin:2px 48px 8px 0}
+#tripChip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:var(--r);background:var(--card);color:var(--ink);font-size:15px;font-weight:700;text-decoration:none}
+#fchip{display:inline-flex;align-items:center;max-width:100%;border-radius:var(--r);background:var(--mag);color:var(--onmag)}#fchip button{background:none;color:inherit;min-height:44px;font-size:15px;font-weight:700}#fchipT{padding:0 4px 0 16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:var(--r) 0 0 var(--r)}#fchipX{flex:none;display:grid;place-items:center;padding:0 12px 0 8px;border-radius:0 var(--r) var(--r) 0}
+#chart.pick #low{max-height:calc(100% - 108px)}#low>#hitsBox{flex:0 1 auto;display:flex;flex-direction:column}#chart.pick #low>#hitsBox{min-height:96px}#hits{flex:0 1 auto;min-height:0} /* the card for a tapped point takes the room it needs, up to what is left under the buttons at the top once the key and the bottom row have theirs; only then does it scroll inside itself. With a fixed 30% of the screen, a tall key left its last button half hidden */
+#hitsBox{position:relative}#hits{max-height:56vh;overflow:auto;overscroll-behavior:contain;margin-top:8px;padding:10px 12px;border-radius:var(--r);background:var(--panel);box-shadow:0 2px 10px #0005}#hits:empty,#hits:empty+#hitsX{display:none}#hits>h2:first-child{margin:2px 48px 6px 0}#hits>p:first-child{margin:2px 48px 8px 0}
 #chart.pick #first,#chart.pick #mapNote .note,#first:not(:empty)+#mapNote .note{display:none}/* one card at a time over the map: the tapped point, else the welcome card, else the note */
 #hitsX{position:absolute;top:14px;right:6px}#hits button{color:var(--ink)}.item{grid-template-columns:78px 1fr}
-#saym{display:flex;flex-wrap:wrap;gap:6px 8px;margin-top:8px;padding:10px 12px;border-radius:14px;background:var(--card);box-shadow:0 2px 10px #0005}#saym b{flex-basis:100%}#saym span{padding:3px 9px;border-radius:8px;background:var(--tint);font-size:16px;font-weight:700}
+#saym{display:flex;flex-wrap:wrap;gap:6px 8px;margin-top:8px;padding:10px 12px;border-radius:var(--r);background:var(--card);box-shadow:0 2px 10px #0005}#saym b{flex-basis:100%}#saym span{padding:3px 9px;border-radius:var(--r);background:var(--tint);font-size:16px;font-weight:700}
 #chart.rec #first,#chart.rec #mapNote,#chart.rec #hitsBox,#chart.rec #chipRow>:not(#recChip),#chart.rec #dock>[data-p]{display:none}
 #dock{display:flex;align-items:flex-end;gap:8px;margin-top:8px}
-#dock>[data-p]{display:grid;justify-items:center;align-content:center;gap:1px;width:64px;min-height:60px;padding:0;border-radius:12px;background:var(--card);color:var(--ink);font-size:15px;font-weight:700;box-shadow:0 1px 4px #0004}#dock>[aria-expanded=true]{background:var(--mag);color:var(--onmag)}
+#dock>[data-p]{display:grid;justify-items:center;align-content:center;gap:1px;width:64px;min-height:60px;padding:0;border-radius:var(--r);background:var(--card);color:var(--ink);font-size:15px;font-weight:700;box-shadow:0 1px 4px #0004}#dock>[aria-expanded=true]{background:var(--mag);color:var(--onmag)}
 /* one kind of panel for Filters, Stats and My Spots: slides up from the bottom, closes by its X, the dimmed map, a pull down, Escape or Back */
 #scrim{position:fixed;inset:0;z-index:40;background:#0007;opacity:0;transition:opacity .2s}#scrim.in{opacity:1}
-.sheet,#side.sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;display:flex;flex-direction:column;max-width:640px;max-height:86dvh;margin:0 auto;padding:0;border-radius:16px 16px 0 0;background:var(--panel);box-shadow:0 -4px 24px #0006;transform:translateY(100%);transition:transform .2s ease-out}.sheet.in,#side.sheet.in{transform:none}
-.shh{position:relative;flex:none;display:flex;align-items:center;gap:10px;padding:16px 10px 6px 16px;touch-action:none}.shh i{position:absolute;top:7px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:var(--rule)}.shh h2{flex:1;margin:0}
-.shx{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;background:var(--tint)}
+.sheet,#side.sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;display:flex;flex-direction:column;max-width:640px;max-height:86dvh;margin:0 auto;padding:0;border-radius:var(--r) var(--r) 0 0;background:var(--panel);box-shadow:0 -4px 24px #0006;transform:translateY(100%);transition:transform .2s ease-out}.sheet.in,#side.sheet.in{transform:none}
+.shh{position:relative;flex:none;display:flex;align-items:center;gap:10px;padding:16px 10px 6px 16px;touch-action:none}.shh i{position:absolute;top:7px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:var(--r0);background:var(--rule)}.shh h2{flex:1;margin:0}
+.shx{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:var(--r);background:var(--tint)}
 .shb{overflow:auto;overscroll-behavior:contain;padding:4px 16px calc(20px + env(safe-area-inset-bottom,0px))}.shb #spotsFc{margin-top:0}.shb #spotsFc>h2:first-child{display:none}.shb #mapTitle{font-size:20px}#statT{font-weight:700;color:var(--ink)}#cond>:first-child{margin-top:0}
 html.statside #statP{left:auto;top:0;bottom:calc(var(--tabh) + var(--samph));width:380px;max-width:none;max-height:none;margin:0;border-radius:0;box-shadow:-2px 0 12px #0004;transform:translateX(100%)}html.statside #statP.in{transform:none}html.statside #statP .shh{touch-action:auto;padding-top:calc(var(--top) + 2px)}html.statside #statP .shh i{display:none}
 @media(prefers-reduced-motion:reduce){.sheet,#side.sheet,#scrim{transition:none}}
 /* month buttons: twelve in a row left each one under 30 points wide on a phone. Two rows of six give every month a full-size target. One row again where there is room. */
-@media(max-width:699px){#monthRow{grid-template-columns:repeat(6,1fr);gap:4px}#monthRow button,#monthRow button:first-child,#monthRow button:last-child{min-height:44px;border-radius:8px}}
+@media(max-width:699px){#monthRow{grid-template-columns:repeat(6,1fr);gap:4px}#monthRow button,#monthRow button:first-child,#monthRow button:last-child{min-height:44px;border-radius:var(--r)}}
 /* Regions: the chooser on the Welcome card, the "Get <region>" chip on the map, and the headings in the sector list */
-#first .regs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}#first .regs button{min-height:56px;padding:6px 10px;font-size:16px;font-weight:700;line-height:1.2;border-radius:12px;background:var(--brand);color:var(--onmag)}
-#regChip{display:inline-flex;align-items:center;max-width:100%;margin-top:8px;border-radius:22px;background:var(--brand);color:var(--onmag);box-shadow:0 1px 4px #0004}#regChip[hidden]{display:none}
-#regChip button{background:none;color:inherit;min-height:44px;font-size:15px;font-weight:700}#regChipT{padding:0 4px 0 16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:22px 0 0 22px}#regChipX{flex:none;display:grid;place-items:center;padding:0 12px 0 8px;border-radius:0 22px 22px 0}
-.regh{margin:16px 0 0}
+#first .regs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}#first .regs button{min-height:56px;padding:6px 10px;font-size:16px;font-weight:700;line-height:1.2;border-radius:var(--r);background:var(--brand);color:var(--onmag)}
+#regChip{display:inline-flex;align-items:center;max-width:100%;margin-top:8px;border-radius:var(--r);background:var(--brand);color:var(--onmag);box-shadow:0 1px 4px #0004}#regChip[hidden]{display:none}
+#regChip button{background:none;color:inherit;min-height:44px;font-size:15px;font-weight:700}#regChipT{padding:0 4px 0 16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:var(--r) 0 0 var(--r)}#regChipX{flex:none;display:grid;place-items:center;padding:0 12px 0 8px;border-radius:0 var(--r) var(--r) 0}
 /* No Talk button on the map: talking is on the Log page. While a recording runs, the map shows a chip that says so and stops it: a status, like the Tracking chip. */
-#recChip{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-top:8px;padding:0 16px;border-radius:22px;background:var(--ink);color:var(--bg);font-size:15px;font-weight:700;box-shadow:0 1px 4px #0004}#recChip::before{content:"";flex:none;width:10px;height:10px;border-radius:50%;background:var(--work)}
+#recChip{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-top:8px;padding:0 16px;border-radius:var(--r);background:var(--ink);color:var(--bg);font-size:15px;font-weight:700;box-shadow:0 1px 4px #0004}#recChip::before{content:"";flex:none;width:10px;height:10px;border-radius:50%;background:var(--work)}
 /* First-run setup: one step a screen, over everything except messages and dialogs */
 #onb{position:fixed;inset:0;z-index:45;display:flex;flex-direction:column;background:var(--panel);overflow:auto;overscroll-behavior:contain;padding:calc(14px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 #onb>div{width:100%;max-width:520px;margin:auto}
 .obtop{display:flex;align-items:center;gap:10px;min-height:44px;margin-bottom:6px}.obtop b{flex:1;font-size:15px;color:var(--soft)}
-.obbar{display:flex;gap:4px;margin-bottom:18px}.obbar i{flex:1;height:5px;border-radius:3px;background:var(--rule)}.obbar i.on{background:var(--brand)}
+.obbar{display:flex;gap:4px;margin-bottom:18px}.obbar i{flex:1;height:5px;border-radius:var(--r0);background:var(--rule)}.obbar i.on{background:var(--brand)}
 #onb h1{font-size:26px;margin:0 0 10px}#onb p{font-size:17px}#onb .hint{font-size:15px}
-#onb .go.big,#onb .obn{display:block;width:100%;min-height:60px;margin:10px 0 0;font-size:20px;border-radius:14px}#onb .obn{min-height:52px;font-size:17px;background:none;color:var(--ink);text-decoration:underline}
-#onb .regs{display:grid;gap:8px;margin:12px 0}#onb .regs button{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:56px;padding:8px 14px;text-align:left;font-size:17px;font-weight:700;line-height:1.2;border-radius:12px;background:var(--card);color:var(--ink)}#onb .regs small{flex:none;font-weight:400;font-size:15px;color:var(--soft)}#onb .regs button.on{background:var(--brand);color:var(--onmag)}#onb .regs button.on small{color:inherit}
-#onb .obres{margin:10px 0;padding:12px 14px;border-radius:12px;background:var(--card);color:var(--ink);font-size:17px}#onb .obres.bad{box-shadow:inset 0 0 0 2px var(--warn)}#onb ol{padding-left:22px;margin:8px 0;font-size:16px}#onb li{margin-bottom:6px}
+#onb .go.big,#onb .obn{display:block;width:100%;min-height:60px;margin:10px 0 0;font-size:20px;border-radius:var(--r)}#onb .obn{min-height:52px;font-size:17px;background:none;color:var(--ink);text-decoration:underline}
+#onb .regs{display:grid;gap:8px;margin:12px 0}#onb .regs button{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:56px;padding:8px 14px;text-align:left;font-size:17px;font-weight:700;line-height:1.2;border-radius:var(--r);background:var(--card);color:var(--ink)}#onb .regs small{flex:none;font-weight:400;font-size:15px;color:var(--soft)}#onb .regs button.on{background:var(--brand);color:var(--onmag)}#onb .regs button.on small{color:inherit}
+#onb .obres{margin:10px 0;padding:12px 14px;border-radius:var(--r);background:var(--card);color:var(--ink);font-size:17px}#onb .obres.bad{box-shadow:inset 0 0 0 2px var(--warn)}#onb ol{padding-left:22px;margin:8px 0;font-size:16px}#onb li{margin-bottom:6px}
 #onb .fields{margin:10px 0}#onb .row.wrap button{min-height:52px;font-size:17px}
 .fin{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}.fin div{flex:1 1 180px}.fin h2,.fin p{margin:0}.fin .quiet{background:none;text-decoration:underline}
 #v-more .sp b{display:block}
@@ -254,12 +260,13 @@ html.statside #statP{left:auto;top:0;bottom:calc(var(--tabh) + var(--samph));wid
 #dock{gap:6px}@media(max-width:339px){#dock>[data-p]{width:60px;font-size:14px}}
 /* Filters opens at the side on every screen (html.fside) and the map narrows beside it, so the water being filtered stays in view and follows each change. On a phone held upright it takes at most 58% of the width and its controls stack in one column. */
 :root{--fw:clamp(176px,58vw,340px)}@media(min-width:1000px){:root{--fw:380px}}
-html.fside #monthRow{grid-template-columns:repeat(6,1fr);gap:4px}html.fside #monthRow button{min-height:44px;border-radius:8px}html.fside #side.sheet{left:auto;right:0;top:0;bottom:calc(var(--tabh) + var(--samph));width:var(--fw);max-width:none;max-height:none;margin:0;border-radius:0;box-shadow:-2px 0 12px #0004;transform:translateX(100%)}html.fside #side.sheet.in{transform:none}
+html.fside #monthRow{grid-template-columns:repeat(6,1fr);gap:4px}html.fside #monthRow button{min-height:44px;border-radius:var(--r)}html.fside #side.sheet{left:auto;right:0;top:0;bottom:calc(var(--tabh) + var(--samph));width:var(--fw);max-width:none;max-height:none;margin:0;border-radius:0;box-shadow:-2px 0 12px #0004;transform:translateX(100%)}html.fside #side.sheet.in{transform:none}
 html.fside #side .shh{touch-action:pan-y;padding:calc(var(--top) + 2px) 6px 4px 12px}html.fside #side .shh i{display:none}html.fside #side,html.fside #side .shb{touch-action:pan-y}
 html.maphome.fside #chart,html.maphome.fside header{right:var(--fw)}
 @media(max-width:699px){
 html.fside #side .shb{padding:2px 10px calc(16px + env(safe-area-inset-bottom,0px))}html.fside #side .shb #mapTitle{font-size:17px}
 html.fside #monthRow{grid-template-columns:repeat(4,1fr)}html.fside #side .fields{grid-template-columns:minmax(0,1fr)}
+@media(max-width:360px){html.fside #monthRow{grid-template-columns:repeat(3,1fr)}} /* at 320 the side panel is 186 px wide: four months abreast were 38 px each, under the 44 a finger needs */
 html.fside #status,html.fside #dock>[data-p]:not([data-p=side]),html.fside #first,html.fside #mapNote{display:none}
 html.fside #gear{display:none}html.maphome.fside #layBtn{max-width:104px}
 }
@@ -279,20 +286,85 @@ html.desk #v-more{max-width:1120px;margin:0 auto;columns:2;column-gap:48px}html.
 /* compact controls with a pointer: about 36 px, hover and focus shown */
 html.desk button,html.desk select,html.desk input:not([type=checkbox]):not([type=radio]):not([type=range]),html.desk textarea{min-height:36px}html.desk button{padding:5px 12px;font-size:15px}html.desk summary{min-height:36px}
 html.desk button:hover:not(:disabled),html.desk summary:hover{filter:brightness(.93)}html.desk :focus-visible{outline:2px solid var(--mag);outline-offset:2px}
-html.desk #zoom{gap:4px}html.desk #zoom button{width:36px;min-height:36px;padding:0;border-radius:8px}
-html.desk #dock>[data-p]{display:flex;flex-direction:row;align-items:center;gap:6px;width:auto;min-height:36px;padding:0 12px 0 9px;border-radius:8px}
+html.desk #zoom{gap:4px}html.desk #zoom button{width:36px;min-height:36px;padding:0;border-radius:var(--r)}
+html.desk #dock>[data-p]{display:flex;flex-direction:row;align-items:center;gap:6px;width:auto;min-height:36px;padding:0 12px 0 9px;border-radius:var(--r)}
 html.desk .shx{width:32px;height:32px;min-height:32px}html.desk #tripChip,html.desk #recChip,html.desk #fchip button,html.desk #regChip button{min-height:32px}
-html.desk #layBtn{padding:5px 12px 5px 9px;border-radius:8px}html.desk #layMenu{width:300px}html.desk #layMenu button{min-height:32px}
+html.desk #layBtn{padding:5px 12px 5px 9px;border-radius:var(--r)}html.desk #layMenu{width:300px}html.desk #layMenu button{min-height:32px}
 html.desk header button.pill{min-height:32px}html.desk #low{width:440px}
 /* Filters, Stats and My Spots open beside the map, not over it */
 html.desk.statside #side.sheet,html.desk.statside #spotP,html.desk.statside #wxP,html.desk.statside #statP{left:auto;top:0;bottom:var(--samph);width:380px;max-width:none;max-height:none;margin:0;border-radius:0;box-shadow:-2px 0 12px #0004;transform:translateX(100%)}
 html.desk.statside #side.sheet.in,html.desk.statside #spotP.in,html.desk.statside #wxP.in,html.desk.statside #statP.in{transform:none}html.desk .sheet .shh{touch-action:auto;padding-top:14px}html.desk .sheet .shh i{display:none}
 /* dialogs and the setup steps are windows in the middle */
-html.desk dialog{width:min(600px,92vw);max-height:88dvh;margin:auto;border-radius:14px;box-shadow:0 16px 48px #0008}
-html.desk #onb{background:rgb(6 22 32/.74);padding:32px}html.desk #onb>div{max-width:560px;padding:28px 32px 30px;border-radius:16px;background:var(--panel);box-shadow:0 16px 48px #0008}
+html.desk dialog{width:min(600px,92vw);max-height:88dvh;margin:auto;border-radius:var(--r);box-shadow:0 16px 48px #0008}
+html.desk #onb{background:rgb(6 22 32/.74);padding:32px}html.desk #onb>div{max-width:560px;padding:28px 32px 30px;border-radius:var(--r);background:var(--panel);box-shadow:0 16px 48px #0008}
 html.desk #onb .go.big,html.desk #onb .obn{min-height:48px;font-size:17px}html.desk #onb .obn{min-height:40px;font-size:15px}html.desk #onb .row.wrap button{min-height:44px;font-size:16px}
 /* a name on hover for buttons that are only a picture */
 html.desk #zoom button[aria-label],html.desk #fchipX,html.desk #regChipX{position:relative}
-html.desk :is(#zoom button[aria-label],#gear,.shx,#hitsX,#fchipX,#regChipX):is(:hover,:focus-visible)::after{content:attr(aria-label);position:absolute;z-index:60;top:calc(100% + 6px);right:0;padding:3px 8px;border-radius:6px;background:var(--ink);color:var(--bg);font:400 13px/1.4 B612,Verdana,sans-serif;letter-spacing:0;text-transform:none;white-space:nowrap;pointer-events:none}
+html.desk :is(#zoom button[aria-label],#gear,.shx,#hitsX,#fchipX,#regChipX):is(:hover,:focus-visible)::after{content:attr(aria-label);position:absolute;z-index:60;top:calc(100% + 6px);right:0;padding:3px 8px;border-radius:var(--r0);background:var(--ink);color:var(--bg);font:400 13px/1.4 B612,Verdana,sans-serif;letter-spacing:0;text-transform:none;white-space:nowrap;pointer-events:none}
 html.desk #zoom button[aria-label]:is(:hover,:focus-visible)::after{top:50%;right:calc(100% + 8px);transform:translateY(-50%)}
 html.desk #gear:is(:hover,:focus-visible)::after{top:50%;right:auto;left:calc(100% + 10px);transform:translateY(-50%)}
+/* ---------- Settings, picture grids and setup (redesign) ---------- */
+/* One place for the typeface and the two corner sizes. A new font: change --font here and its @font-face in fonts.css. */
+:root{--font:B612,Verdana,sans-serif;--r:8px;--r0:2px}
+.fine,#onb .fine{font-size:13px;line-height:1.4;color:var(--soft);margin:8px 0}.fine b{color:var(--ink)}
+/* Settings: a list of parts, each opening its own screen */
+.set h1{margin:0 0 12px}.set.open>.setm{display:none}.sett{font-size:22px;margin:0 0 12px;outline:0}.set h1:focus{outline:0}
+.setb h3{margin:20px 0 8px;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}.setb h3:first-of-type{margin-top:4px}.setb>p{margin:0 0 10px}
+.setl{display:block;border-radius:var(--r);background:var(--card);overflow:hidden}.setb .setl{margin-top:12px}
+.srow{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:6px 10px 6px 16px;border-radius:0;background:none;color:var(--ink);font-size:16px;text-align:left;text-decoration:none;line-height:1.25}.srow+.srow{border-top:1px solid var(--rule)}
+.srow>span{flex:0 1 auto;min-width:0}.srow>small{flex:0 0 auto;max-width:60%;margin-left:auto;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--soft)}.srow>.chev{flex:none}.srow>span+.chev{margin-left:auto}/* the state is shown whole and sits at the right with the arrow; a long name wraps instead of pushing it out */.srow .chev{width:18px;height:18px;color:var(--soft)}button.srow,html.desk button.srow{padding:6px 16px}
+.srow[aria-current]{background:var(--tint);font-weight:700;box-shadow:inset 4px 0 0 var(--brand)}.srow:focus-visible{outline:3px solid var(--mag);outline-offset:-3px}
+/* a switch: the whole row is the target */
+.sw{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:52px;margin-top:8px;padding:8px 16px;border-radius:var(--r);background:var(--card);color:var(--ink);font-size:16px;line-height:1.25;cursor:pointer}.sw small{display:block;margin-top:2px;font-size:13px;color:var(--soft)}
+.sw input{-webkit-appearance:none;appearance:none;flex:none;position:relative;width:46px;height:26px;min-height:26px;margin:0;padding:0;border:2px solid var(--soft);border-radius:var(--r0);background:var(--card);cursor:pointer}
+.sw input::before{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;background:var(--soft)}.sw input:checked{border-color:var(--brand);background:var(--brand)}.sw input:checked::before{left:23px;background:var(--onmag)}
+.sw input:checked::after{content:"";position:absolute;left:7px;top:3px;width:5px;height:10px;border:solid var(--onmag);border-width:0 2px 2px 0;transform:rotate(45deg)}.sw input:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+/* pictures to choose from: press to select, then one shared button acts on the selection */
+.gps{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.gp{display:flex;flex-direction:column;align-items:stretch;gap:1px;min-height:44px;padding:5px 5px 7px;border:1.5px dashed var(--line);border-radius:var(--r);background:var(--card);color:var(--ink);font-size:14px;line-height:1.2;text-align:left}
+.gp.have{border-style:solid;border-color:var(--soft)}.gp>b{margin-top:5px;font-size:14px;overflow-wrap:anywhere}.gp>small{font-size:13px;color:var(--soft)}.gp:disabled{opacity:1}.gp:disabled:not(.busy):not(.have)>*{opacity:.5}
+.gpp{position:relative;display:block;container-type:inline-size}.gps .gp .rpic{--rp:84px;margin:0;border-radius:var(--r0)}@supports (width:1cqw){.gps .gp .rpic{--rp:100cqw}}.gp:not(.have) .rpic{filter:saturate(.35)}
+.gpk{position:absolute;top:4px;right:4px;width:22px;height:22px;border:1.5px solid var(--soft);border-radius:var(--r0);background:var(--card)}
+.gp[aria-pressed=true]{border-style:solid;border-color:var(--mag);outline:2px solid var(--mag);outline-offset:-1px}.gp[aria-pressed=true] .gpk{border-color:var(--mag);background:var(--mag)}
+.gp[aria-pressed=true] .gpk::after{content:"";position:absolute;left:6px;top:1.5px;width:6px;height:12px;border:solid var(--onmag);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}.gp:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+.gpb{position:absolute;left:0;right:0;bottom:0;height:7px;background:var(--card);border-top:1px solid var(--soft);overflow:hidden}.gpb::after{content:"";display:block;height:100%;width:calc(var(--p,0)*100%);background:var(--brand)}
+.gpb.any::after{width:40%;animation:gpb 1.1s linear infinite}@keyframes gpb{from{transform:translateX(-100%)}to{transform:translateX(250%)}}@media (prefers-reduced-motion:reduce){.gpb.any::after{width:100%;animation:none;opacity:.6}}
+.gbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.gbar button{flex:1 1 120px;min-height:48px}.gbar .go,.gbar .del{flex:2 1 160px}
+button.del{background:var(--warn);color:var(--onwarn);font-weight:700}.danger{margin-top:32px;padding-top:14px;border-top:1px solid var(--rule)}.danger .del{background:none;color:var(--warn);box-shadow:inset 0 0 0 1.5px var(--warn)}
+.go.wide{display:block;width:100%;min-height:52px;font-size:17px}.setb .st{margin:0 0 10px}
+.who{display:grid;gap:2px;margin-bottom:10px;padding:14px 16px;border-radius:var(--r);background:var(--card)}.who b{font-size:18px;overflow-wrap:anywhere}.who small{font-size:13px;color:var(--soft);overflow-wrap:anywhere}
+#acctBox .fields{margin:0 0 10px}#acctBox .row.wrap button{flex:1 1 130px}#acctBox .row.wrap .go{flex:1 1 100%;min-height:52px;font-size:17px}
+.setb .perm,#onb .perm{padding:10px 0}.setb .perm:first-child,#onb .perm:first-of-type{border-top:0}.setb .perm p,#onb .perm p{font-size:13px;line-height:1.4;color:var(--soft)}.perm .mo{flex-basis:100%;margin:0}.setb .perm b{flex:1 1 90px}.setb .perm span,#onb .perm span{font-size:13px}#keepNote{margin-top:16px}.go.wide+.fine{margin-top:10px}
+#instBox ol{margin:0 0 10px;padding-left:22px}#instBox li{margin-bottom:6px}
+#ar-p:empty,#offP:empty,#onbP:empty,#keepNote:empty{display:none}
+/* setup: the title and its few words on top, the main button in the same place on every step */
+#onb>div{flex:1 0 auto;display:flex;flex-direction:column;margin:0 auto}#onb .obm{flex:1 0 auto}#onb h1{font-size:24px;line-height:1.2;outline:0}
+#onb .obf{position:sticky;bottom:0;display:flex;flex-wrap:wrap;align-content:flex-start;gap:0 8px;min-height:130px;padding-top:6px;background:var(--panel)}#onb .obf .go.big{flex:1 0 100%;margin-top:6px}#onb .obf .obn{flex:1 1 0;width:auto;margin-top:6px;font-size:16px}
+#onb .gps{margin:12px 0}#onb .obres{font-size:15px}
+/* a wide window: the list stays at the side and the part opens beside it */
+html.desk #v-more{max-width:1040px;columns:auto}html.desk .set{display:grid;grid-template-columns:300px minmax(0,1fr);gap:36px;align-items:start}html.desk .set.open>.setm{display:block}html.desk .setb>.subbar{display:none}html.desk .setb{max-width:620px}
+html.desk .srow{min-height:44px}html.desk .gps{grid-template-columns:repeat(auto-fill,minmax(128px,1fr))}html.desk .go.wide{width:auto;min-width:240px;min-height:44px}html.desk #acctBox .row.wrap .go{flex:0 1 auto;min-height:44px}html.desk #acctBox .row.wrap button{flex:0 1 auto}
+html.desk #onb>div{flex:none;min-height:min(732px,calc(100dvh - 64px));margin:auto}html.desk #onb .obf{position:static;min-height:106px}html.desk #onb .obf .obn{min-height:40px}
+/* ---------- The short map key (water temp and chlorophyll) ---------- */
+#key .krow{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}#key .krow .kpick{margin:2px 0;flex:none}#key .kmo{padding:2px 12px}#key .kmo[aria-expanded=true]{background:var(--mag);color:var(--onmag);box-shadow:none;text-decoration:underline}
+#key .kwhen{flex:1 1 8em;min-width:0;font-size:13px;line-height:1.35;color:var(--soft)}#key .kwhen i.nrk{margin:0 5px 0 0}
+#key .kx{display:none;margin:6px 0 2px;font-size:13px;line-height:1.4;color:var(--soft)}#key.open .kx{display:block}
+
+.gbar button:disabled{opacity:1;background:none;color:var(--soft);border:1.5px dashed var(--rule);box-shadow:none} /* nothing chosen yet: an outline with no fill, so it does not read as a live button in either mode (in dark mode the filled one at half strength looked pressable) */
+/* ---------- The layers button's name ---------- */
+#layBtn .ln{font-style:normal}#layBtn .ln.s{display:none}
+@media(min-width:360px) and (max-width:419px){html.maphome #layBtn{max-width:156px}html.maphome header{padding-left:calc(max(10px,env(safe-area-inset-left,0px)) + 162px)}} /* a 360 to 419 px screen has the room for the whole name beside the status */
+@media(max-width:359px){html.maphome #layBtn{max-width:124px}html.maphome header{padding-left:calc(max(10px,env(safe-area-inset-left,0px)) + 130px)}html.maphome #layBtn .ln:not(.s){display:none}html.maphome #layBtn .ln.s{display:inline}}
+html.maphome.fside:not(.desk) #layBtn .ln:not(.s){display:none}html.maphome.fside:not(.desk) #layBtn .ln.s{display:inline}
+
+/* ---------- Polish after the merge check ---------- */
+select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:30px;background-image:linear-gradient(45deg,transparent 50%,var(--soft) 50%),linear-gradient(135deg,var(--soft) 50%,transparent 50%);background-position:calc(100% - 15px) calc(50% + 2px),calc(100% - 10px) calc(50% + 2px);background-size:5px 5px;background-repeat:no-repeat} /* every pick-one box carries the same small arrow as the Species button, not the browser's own */
+html.desk #gear[aria-current],html.desk.maphome #gear[aria-current]{background:var(--mag);color:var(--onmag)} /* Settings open: the rail's gear is filled like any other pressed button (the rail's pale tint under a white icon was washed out) */
+@media(max-width:359px){html:not(.maphome) header .pill{font-size:13px;padding:4px 10px;gap:6px;white-space:nowrap}} /* "Location off" beside the name at 320: one line */
+html.maphome.mapclear #sampleBar{display:none}html.maphome.mapclear.samp{--samph:0px} /* the example's note is information, so clear map hides it too */
+html:not(.desk) #chart.lmenu #dock{visibility:hidden} /* the Layers menu reaches down over the bottom row: the row steps aside so no slivers of its buttons show under the menu */
+@media(max-height:500px) and (orientation:landscape){.sheet{max-width:min(640px,calc(100% - 236px))}} /* a phone on its side: a sheet stops short of the map buttons, two abreast at the right */
+/* the "Where do you fish?" card on the map: a picture and a name on the same card and dashed outline as the picture grids in Settings and setup, kept as short rows so the card covers little of the map. One press still adds that region at once */
+#first .regs{grid-template-columns:repeat(2,minmax(0,1fr))}html #first .regs button{display:flex;flex-direction:row;align-items:center;gap:8px;min-height:56px;padding:5px 8px 5px 5px;border:1.5px dashed var(--line);background:var(--card);color:var(--ink);font-size:14px;line-height:1.2;text-align:left}
+#first .regs .rpic{--rp:44px;flex:none;margin:0;border-radius:var(--r0)}#first .regs button span:last-child{min-width:0;overflow-wrap:anywhere}
+@media(max-height:600px){#first .hint:has(+.regs){display:none}}@media(max-width:359px){html #first .regs button{font-size:13px;gap:6px}#first .regs .rpic{--rp:36px}}

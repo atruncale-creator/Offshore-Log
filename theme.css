@@ -1,0 +1,123 @@
+/* Greenhorn Angler brand theme. Every name starts with --ga- or .ga- so it cannot clash with existing styles.
+   Follows the phone's light or dark setting. data-theme="light" or "dark" on <html> overrides it. */
+
+@font-face { font-family: "Saira"; font-weight: 400; font-style: normal; font-display: swap; src: url("fonts/Saira-400.woff2") format("woff2"); }
+@font-face { font-family: "Saira"; font-weight: 500; font-style: normal; font-display: swap; src: url("fonts/Saira-500.woff2") format("woff2"); }
+@font-face { font-family: "Saira"; font-weight: 700; font-style: normal; font-display: swap; src: url("fonts/Saira-700.woff2") format("woff2"); }
+@font-face { font-family: "Saira Condensed"; font-weight: 700; font-style: normal; font-display: swap; src: url("fonts/SairaCondensed-700.woff2") format("woff2"); }
+@font-face { font-family: "Chakra Petch"; font-weight: 500; font-style: normal; font-display: swap; src: url("fonts/ChakraPetch-500.woff2") format("woff2"); }
+@font-face { font-family: "Chakra Petch"; font-weight: 600; font-style: normal; font-display: swap; src: url("fonts/ChakraPetch-600.woff2") format("woff2"); }
+@font-face { font-family: "Chakra Petch"; font-weight: 700; font-style: normal; font-display: swap; src: url("fonts/ChakraPetch-700.woff2") format("woff2"); }
+
+/* The palette. Use the role names below in the app, not these. */
+:root {
+  --ga-chart-blue: #c5e0e8;
+  --ga-navy: #0e3a5c;
+  --ga-chart-gold: #ead7a2;
+  --ga-working-green: #1b4a35;
+  --ga-white: #ffffff;
+  --ga-night-water: #1f4a58;
+  --ga-olive-gold: #4d472b;
+  --ga-bone: #f1ebda;
+  --ga-font-display: "Saira Condensed", "Arial Narrow", Arial, sans-serif;
+  --ga-font-sans: Saira, Arial, sans-serif;
+  --ga-font-data: "Chakra Petch", Arial, sans-serif;
+  --ga-space-1: 4px;
+  --ga-space-2: 8px;
+  --ga-space-3: 12px;
+  --ga-space-4: 16px;
+  --ga-space-6: 24px;
+  --ga-space-8: 32px;
+  --ga-tap: 60px;
+  --ga-radius-sm: 4px;
+  --ga-radius-md: 8px;
+}
+
+/* Light mode */
+:root {
+  color-scheme: light;
+  --ga-page: var(--ga-white);
+  --ga-card: var(--ga-white);
+  --ga-band: var(--ga-chart-blue);
+  --ga-selected: var(--ga-chart-gold);
+  --ga-headline: var(--ga-navy);
+  --ga-ink: var(--ga-navy);
+  --ga-ink-muted: #0e3a5ccc;
+  --ga-action: var(--ga-working-green);
+  --ga-on-action: var(--ga-white);
+  --ga-line: #0e3a5c99;
+  --ga-line-soft: #0e3a5c33;
+  --ga-bar: var(--ga-navy);
+  --ga-on-bar: var(--ga-white);
+  --ga-bar-active: var(--ga-chart-gold);
+  --ga-map-water: var(--ga-chart-blue);
+  --ga-map-mid: #ffffff80;
+  --ga-map-deep: #ffffffd9;
+  --ga-map-land: var(--ga-chart-gold);
+  --ga-map-line: var(--ga-navy);
+  --ga-map-catch: var(--ga-working-green);
+  --ga-map-catch-ring: var(--ga-white);
+}
+
+/* Dark mode: from the phone's setting, or forced */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ga-page: var(--ga-night-water);
+    --ga-card: var(--ga-working-green);
+    --ga-band: var(--ga-working-green);
+    --ga-selected: var(--ga-olive-gold);
+    --ga-headline: var(--ga-white);
+    --ga-ink: var(--ga-bone);
+    --ga-ink-muted: #f1ebdacc;
+    --ga-action: var(--ga-bone);
+    --ga-on-action: var(--ga-working-green);
+    --ga-line: #f1ebda8c;
+    --ga-line-soft: #f1ebda33;
+    --ga-bar: var(--ga-working-green);
+    --ga-on-bar: var(--ga-bone);
+    --ga-bar-active: var(--ga-white);
+    --ga-map-water: var(--ga-night-water);
+    --ga-map-mid: #f1ebda14;
+    --ga-map-deep: #f1ebda29;
+    --ga-map-land: var(--ga-olive-gold);
+    --ga-map-line: var(--ga-bone);
+    --ga-map-catch: var(--ga-bone);
+    --ga-map-catch-ring: var(--ga-working-green);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ga-page: var(--ga-night-water);
+  --ga-card: var(--ga-working-green);
+  --ga-band: var(--ga-working-green);
+  --ga-selected: var(--ga-olive-gold);
+  --ga-headline: var(--ga-white);
+  --ga-ink: var(--ga-bone);
+  --ga-ink-muted: #f1ebdacc;
+  --ga-action: var(--ga-bone);
+  --ga-on-action: var(--ga-working-green);
+  --ga-line: #f1ebda8c;
+  --ga-line-soft: #f1ebda33;
+  --ga-bar: var(--ga-working-green);
+  --ga-on-bar: var(--ga-bone);
+  --ga-bar-active: var(--ga-white);
+  --ga-map-water: var(--ga-night-water);
+  --ga-map-mid: #f1ebda14;
+  --ga-map-deep: #f1ebda29;
+  --ga-map-land: var(--ga-olive-gold);
+  --ga-map-line: var(--ga-bone);
+  --ga-map-catch: var(--ga-bone);
+  --ga-map-catch-ring: var(--ga-working-green);
+}
+
+/* Text styles */
+.ga-display { font: 700 60px/60px var(--ga-font-display); } /* Posters, ads and the website's first line. */
+.ga-title { font: 700 34px/38px var(--ga-font-display); } /* Screen and card titles. */
+.ga-lead { font: 500 22px/30px var(--ga-font-sans); } /* Intro lines. */
+.ga-body { font: 400 18px/26px var(--ga-font-sans); } /* Default for sentences. */
+.ga-button { font: 700 20px/24px var(--ga-font-sans); } /* Button text. */
+.ga-readout { font: 600 34px/40px var(--ga-font-data); } /* Conditions and catch numbers. */
+.ga-coordinate { font: 500 19px/26px var(--ga-font-data); } /* Positions. */
+.ga-label { font: 600 16px/22px var(--ga-font-data); } /* Labels, map names, map tools, dates and captions. */
+.ga-tab { font: 700 15px/18px var(--ga-font-data); } /* Tab bar only. The smallest size allowed. */

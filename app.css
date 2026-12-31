@@ -1,5 +1,5 @@
 /* Colours follow a paper nautical chart: buff land, blue shallows, white deep water, magenta marks. */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1a20);--ink:light-dark(#10191d,#eef4f5);--soft:light-dark(#4a5a61,#a9bac0);--rule:light-dark(#b9cbd2,#2f454e);--panel:light-dark(#eaf4f7,#142831);--shallow:light-dark(#cfe6ee,#1b3843);--shelf:light-dark(#e9f4f7,#122a34);--deep:light-dark(#fff,#0b1a21);--land:light-dark(#ecdcae,#4a432c);--coast:light-dark(#7d6c3b,#a4935d);--line:light-dark(#8fb6c4,#335764);--mag:light-dark(#0e3a5c,#fff);--onmag:light-dark(#fff,#0d1a20);--warn:light-dark(#8a4b12,#e0a860);--onwarn:light-dark(#fff,#1c1206);--lane:light-dark(#2b6a94,#7fb6d6);--work:light-dark(#8a5a1e,#c9a05a);--h1:light-dark(#c9a05a,#6b4f22);--h2:light-dark(#a5722c,#a87d3c);--h3:light-dark(#7a4a14,#dcb26e);--h4:light-dark(#3f2407,#fff0cf);--t1:#bfe6f5;--t2:#3fb56b;--t3:#f2e03a;--t4:#e0322b;--t4b:#8f1420;--t4c:#43154f;--t5:#4a1f9c}
+:root{color-scheme:light dark;--bg:var(--ga-page);--ink:var(--ga-ink);--soft:var(--ga-ink-muted);--rule:var(--ga-line-soft);--panel:var(--ga-page);--shallow:var(--ga-map-water);--shelf:var(--ga-map-mid);--deep:var(--ga-map-deep);--land:var(--ga-map-land);--coast:var(--ga-map-line);--line:var(--ga-line);--mag:var(--ga-action);--onmag:var(--ga-on-action);--warn:light-dark(#8a4b12,#e0a860);--onwarn:light-dark(#fff,#1c1206);--lane:light-dark(#2b6a94,#7fb6d6);--work:light-dark(#8a5a1e,#c9a05a);--h1:light-dark(#c9a05a,#6b4f22);--h2:light-dark(#a5722c,#a87d3c);--h3:light-dark(#7a4a14,#dcb26e);--h4:light-dark(#3f2407,#fff0cf);--t1:#bfe6f5;--t2:#3fb56b;--t3:#f2e03a;--t4:#e0322b;--t4b:#8f1420;--t4c:#43154f;--t5:#4a1f9c}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html,body{height:100%;overscroll-behavior-y:contain}/* Android: pulling down at the top must not reload the app in the middle of a trip */
@@ -54,9 +54,9 @@ dialog{border:0;padding:0;width:min(640px,100vw);max-height:94dvh;margin:auto au
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* second pass: softer controls, clearer hierarchy */
-body{background:var(--panel)}:root{--tint:light-dark(#dcebf2,#1d3a47);--card:light-dark(#fff,#13242c)}
+body{background:var(--panel)}:root{--tint:var(--ga-line-soft);--card:var(--ga-card)}
 header{padding-bottom:12px}header strong{font-size:17px}#status{display:flex;gap:6px;align-items:center}
-.pill{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:4px 12px;border:0;border-radius:var(--r);background:var(--card);font-size:13px}.pill::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--soft)}.pill.ok::before{background:light-dark(#1d7f4a,#5fd394)}.pill.mid::before{background:var(--h2)}.pill.bad{background:var(--warn);color:var(--onwarn)}.pill.bad::before{background:currentColor}
+.pill{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:4px 12px;border:0;border-radius:var(--r);background:var(--card);font-size:13px}.pill::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--soft)}.pill.ok::before{background:var(--brand)}.pill.mid::before{background:var(--h2)}.pill.bad{background:var(--warn);color:var(--onwarn)}.pill.bad::before{background:currentColor}
 #sampleBar{padding:2px 16px;font-size:13px}
 button{border:0;background:var(--shallow);border-radius:var(--r);font-size:15px}button.go{border:0}button.quiet{background:var(--shallow)}
 input,select,textarea{border-radius:var(--r);background:var(--card)}
@@ -145,7 +145,7 @@ nav a:active,.item:active,summary:active{opacity:.55}
 #hits a{color:var(--mag);font-weight:700}
 .fct th[scope=row]{white-space:normal;max-width:96px;text-align:left}
 #tripHead .go.big{display:block;width:100%;min-height:68px;margin:12px 0 10px;font-size:23px;border-radius:var(--r)}#tripHead>p{font-size:15px;line-height:1.35}
-.trk{display:flex;align-items:center;gap:7px}.dot{flex:none;width:11px;height:11px;border-radius:50%;background:var(--soft)}.dot.ok{background:light-dark(#1d7f4a,#5fd394)}.dot.mid{background:var(--h2)}.dot.bad{background:var(--warn)}
+.trk{display:flex;align-items:center;gap:7px}.dot{flex:none;width:11px;height:11px;border-radius:50%;background:var(--soft)}.dot.ok{background:var(--brand)}.dot.mid{background:var(--h2)}.dot.bad{background:var(--warn)}
 #trkLine{margin:12px 0 0;padding-top:10px;border-top:1px solid var(--rule);font-size:15px}#tripHead button.sure{background:var(--warn);border-color:var(--warn);color:var(--onwarn);font-weight:700}
 #say{background:var(--card);color:var(--ink);border-radius:var(--r);padding:14px 16px}#say h2{margin:0 0 10px;font-size:17px}#say ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:11px 14px}#say li{font-size:20px;font-weight:700;line-height:1.15}#say li span{display:block;margin-top:2px;font-size:14px;font-weight:400;color:var(--soft)}#say p{margin:12px 0 0;padding-top:10px;border-top:1px solid var(--rule);font-size:15px;line-height:1.4}
 #v-log.rec #tripHead,#v-log.rec #setup,#v-log.rec #typeForm{display:none}#v-log.rec #talk{margin:30px auto 32px}
@@ -158,12 +158,12 @@ svg.fp.sil{background:none;fill:var(--soft);stroke:none}.lead .fp{margin-bottom:
 .spf{font-size:14px;color:var(--soft)}#spBtn{display:flex;align-items:center;gap:8px;width:100%;margin-top:3px;padding:6px 10px;text-align:left;font-size:16px;color:var(--ink);background:var(--card);border:1.5px solid var(--rule);border-radius:var(--r)}#spBtn span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#spBtn::after{content:"";flex:none;border:5px solid transparent;border-top-color:var(--soft);margin-top:5px}
 .spg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:14px 0}.spk{display:grid;justify-items:start;align-content:start;gap:4px;min-height:64px;padding:10px 12px;text-align:left;background:var(--card);border:1.5px solid var(--rule);border-radius:var(--r);color:var(--ink)}.spk b{font-size:16px}.spk span{font-size:13px;color:var(--soft)}.spk.on{border-color:var(--mag);box-shadow:inset 0 0 0 1.5px var(--mag)}
 /* key to the map marks in Map layers: white marks with a navy edge on a chip of water blue, as on the map */
-.mkey{display:grid;gap:8px;margin:8px 0 12px}.mkey span{display:flex;align-items:center;gap:10px;font-size:15px}.mkey svg{flex:none;width:34px;height:34px;border-radius:var(--r);background:light-dark(#8fb6c4,#335764)}.mkey .f{fill:#fff;stroke:#0b2a40;stroke-width:1.3;stroke-linejoin:round}.mkey .s{fill:none;stroke:#0b2a40;stroke-width:3.4;stroke-linecap:square}.mkey .s2{fill:none;stroke:#fff;stroke-width:1.4;stroke-linecap:square}
+.mkey{display:grid;gap:8px;margin:8px 0 12px}.mkey span{display:flex;align-items:center;gap:10px;font-size:15px}.mkey svg{flex:none;width:34px;height:34px;border-radius:var(--r);background:var(--ga-map-water)}.mkey .f{fill:#fff;stroke:#0b2a40;stroke-width:1.3;stroke-linejoin:round}.mkey .s{fill:none;stroke:#0b2a40;stroke-width:3.4;stroke-linecap:square}.mkey .s2{fill:none;stroke:#fff;stroke-width:1.4;stroke-linecap:square}
 .fields .spf{grid-column:1/-1}
 
 /* ================= layout: three tabs, the map as the home screen, panels over it ================= */
 /* Brand green is for the name and the "all good" marks only. Navy stays the colour of things you press. */
-:root{--brand:light-dark(#1d5c3f,#7ed3a2);--tabh:calc(61px + env(safe-area-inset-bottom,0px));--samph:0px;--top:max(10px,env(safe-area-inset-top,0px))}
+:root{--brand:light-dark(var(--ga-working-green),var(--ga-bone));--tabh:calc(61px + env(safe-area-inset-bottom,0px));--samph:0px;--top:max(10px,env(safe-area-inset-top,0px))}
 html.samp{--samph:44px}
 /* bigger words everywhere: 18 for reading, nothing you need to read under 15. Legend ticks and forecast table heads stay small, as marks on a chart */
 body{font-size:18px}h2{font-size:20px}button{font-size:16px}label input:not([type=checkbox]),label select,label textarea{font-size:17px}
@@ -181,8 +181,8 @@ nav a{font-size:15px;font-weight:700;text-transform:uppercase;letter-spacing:.06
 main{padding-bottom:calc(var(--tabh) + var(--samph) + 36px)}
 #sampleBar{position:fixed;left:0;right:0;bottom:var(--tabh);height:44px;z-index:5;flex-wrap:nowrap;gap:10px;padding:0 12px;font-size:15px}#sampleBar span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#sampleBar button{flex:none;min-height:44px;font-size:15px;font-weight:700}
 /* Messages: one slim bar docked on the tab bar, the same on every page. It is never a floating card: whatever sits at the bottom of the page moves up by the bar's height (--msgh) while it shows. In a dialog it is a line at the top of that dialog. */
-:root{--msg:light-dark(#0e3a5c,#24505f);--onmsg:#fff;--msgh:0px}
-#toast{z-index:50;left:0;right:0;bottom:calc(var(--tabh) + var(--samph));max-width:none;margin:0;min-height:44px;padding:9px max(16px,env(safe-area-inset-right,0px)) 9px max(16px,env(safe-area-inset-left,0px));border-radius:0;border-top:3px solid #c9a05a;background:var(--msg);color:var(--onmsg);font-size:16px;line-height:1.3}
+:root{--msg:var(--ga-bar);--onmsg:var(--ga-on-bar);--msgh:0px}
+#toast{z-index:50;left:0;right:0;bottom:calc(var(--tabh) + var(--samph));max-width:none;margin:0;min-height:44px;padding:9px max(16px,env(safe-area-inset-right,0px)) 9px max(16px,env(safe-area-inset-left,0px));border-radius:0;border-top:3px solid var(--ga-bar-active);background:var(--msg);color:var(--onmsg);font-size:16px;line-height:1.3}
 #toast button{flex:none;min-height:40px;padding:0 14px;border:1.5px solid currentColor;border-radius:var(--r);font-weight:700;text-decoration:none}
 html.msgo #toast{bottom:0;padding-bottom:calc(9px + env(safe-area-inset-bottom,0px))}
 dialog>#toast{position:sticky;top:0;bottom:auto;z-index:3}
@@ -305,7 +305,7 @@ html.desk #zoom button[aria-label]:is(:hover,:focus-visible)::after{top:50%;righ
 html.desk #gear:is(:hover,:focus-visible)::after{top:50%;right:auto;left:calc(100% + 10px);transform:translateY(-50%)}
 /* ---------- Settings, picture grids and setup (redesign) ---------- */
 /* One place for the typeface and the two corner sizes. A new font: change --font here and its @font-face in fonts.css. */
-:root{--font:B612,Verdana,sans-serif;--r:8px;--r0:2px}
+:root{--font:var(--ga-font-sans);--font-display:var(--ga-font-display);--font-data:var(--ga-font-data);--r:8px;--r0:2px}
 .fine,#onb .fine{font-size:13px;line-height:1.4;color:var(--soft);margin:8px 0}.fine b{color:var(--ink)}
 /* Settings: a list of parts, each opening its own screen */
 .set h1{margin:0 0 12px}.set.open>.setm{display:none}.sett{font-size:22px;margin:0 0 12px;outline:0}.set h1:focus{outline:0}
@@ -360,6 +360,46 @@ html.maphome.fside:not(.desk) #layBtn .ln:not(.s){display:none}html.maphome.fsid
 /* ---------- Polish after the merge check ---------- */
 select:not([multiple]){-webkit-appearance:none;appearance:none;padding-right:30px;background-image:linear-gradient(45deg,transparent 50%,var(--soft) 50%),linear-gradient(135deg,var(--soft) 50%,transparent 50%);background-position:calc(100% - 15px) calc(50% + 2px),calc(100% - 10px) calc(50% + 2px);background-size:5px 5px;background-repeat:no-repeat} /* every pick-one box carries the same small arrow as the Species button, not the browser's own */
 html.desk #gear[aria-current],html.desk.maphome #gear[aria-current]{background:var(--mag);color:var(--onmag)} /* Settings open: the rail's gear is filled like any other pressed button (the rail's pale tint under a white icon was washed out) */
+/* ================= Greenhorn Angler brand ================= */
+/* The colour variables at the top of this file now point at the brand's roles in theme.css (--ga-*), and --font is the sentence typeface. What follows is everything a variable alone could not do: the three typefaces by job, the sizes (sentences 18, labels 16, nothing under 15), the tab bar, the main and second buttons, selected states, and the edges the brand asks for. No colour is named here except through a role. */
+/* typefaces. Sentences and buttons: Saira (--font, set on body). Headlines, card titles and the name: Saira Condensed Bold. Readings, labels, map names, dates, captions and tabs: Chakra Petch, never lighter than 500 */
+h1,h2,h3,.sett{font-family:var(--font-display);font-weight:700;letter-spacing:0;color:var(--ga-headline)}header strong{font-family:var(--font-display);font-weight:700;font-size:24px;letter-spacing:0}
+h1,#onb h1{font-size:30px;line-height:1.15}h2,.sett{font-size:26px;line-height:1.15}h3,#dlgF h3,#cond h3,#wxBody h3{font-size:20px;line-height:1.2}#say h2{font-size:22px}.shb #mapTitle{font-size:24px}html.desk h2{font-size:22px}
+@media(max-width:699px){html.fside #side .shb #mapTitle{font-size:20px}}
+nav a,#badge,.pill,#pin,#key,#dayBar,#fcL,.fct,.stats,#cond dl,.sp dl,.sp b,time,.revgo b,#dock>[data-p],#layBtn,#zoom button,#tripChip,#fchip button,#regChip button,#recChip,label,.spf,.srow>small,.sw small,.gp,#monthRow button,#cal,.fl span,.obtop b,#layMenu button,.spk span,.who small{font-family:var(--font-data);font-weight:600}
+.fct th,.srow>small,.sw small,.gp>small,.spk span,.who small,#key .kwhen{font-weight:500}
+input,select,textarea,label.row,label.btn,.sw,#key .kx{font-family:var(--font);font-weight:400}
+#layMenu h3,.setb h3{font:600 16px/22px var(--font-data);letter-spacing:0;text-transform:none;color:var(--soft)}/* capitals are for the tab bar only */
+label,.spf,.stats dt,.obtop b{font-size:16px}.stats dd{font-weight:600;color:var(--ga-headline)}
+html .rpic text{font-family:var(--font-data)}
+/* nothing under 15 */
+#layBtn small,.fct th,#key .sk em,.fine,#onb .fine,.srow>small,.sw small,.gp,.gp>b,.gp>small,.who small,.setb .perm p,#onb .perm p,.setb .perm span,#onb .perm span,#key .kwhen,#key .kx,#layMenu .lw small,#badge,#cal,#cal td button,#dayBar button,html.maphome .pill,html:not(.maphome) header .pill.pill,html #dock>[data-p],html.desk nav a,html #first .regs button:is(button){font-size:15px}
+#key .sk{height:32px}#key{font-weight:500}html #dock>[data-p]{width:auto;min-width:64px;padding:0 2px}@media(max-width:339px){html #dock>[data-p]{min-width:60px}}/* the dock keeps its size; a label that is wider in the new typeface (Weather) gets the few points it needs */
+html.desk [aria-label]:is(:hover,:focus-visible)::after{font:500 15px/1.4 var(--font-data)!important}
+html.desk header strong,html.desk.maphome header strong{font-size:20px;color:var(--ga-on-bar)}
+/* the header band, and the tab bar: bar, on-bar, and bar-active with a 3px rule above the tab you are on */
+header{background:var(--ga-band);border-bottom:1px solid var(--ga-line)}html.maphome header{border-bottom:0}
+nav#tabs{background:var(--ga-bar);border-top:1px solid var(--ga-line)}nav a{color:var(--ga-on-bar);font:700 15px/18px var(--font-data)}nav a[aria-current]{color:var(--ga-bar-active);border-top-color:var(--ga-bar-active)}nav a:focus-visible{outline-color:var(--ga-bar-active);outline-offset:-4px}
+#badge{background:var(--ga-bar-active);color:var(--ga-bar)}#toast :focus-visible{outline-color:var(--ga-bar-active)}
+html.desk nav#tabs{border-right-color:var(--ga-line)}html.desk nav a[aria-current]{border-left-color:var(--ga-bar-active)}html.desk nav a:hover{background:none;color:var(--ga-bar-active)}
+/* buttons. The main one is action with on-action words (working green in light mode, bone in dark) and 60 px tall on a touch screen, as are the trip and recording buttons. Every other button is a card with a 2px line border. Plain rows, chips and the close X carry no border */
+button,button.quiet{border:2px solid var(--ga-line);background:var(--ga-card)}
+button.go,button.del,.srow,.obn,.chip,.shx,#fchip button,#regChip button,.fin .quiet,#recChip{border:0}
+button.go{font:700 20px/24px var(--font)}
+html:not(.desk) button.go,html:not(.desk) #acctBox .row.wrap .go,html:not(.desk) #tripHead button,html:not(.desk) #recChip{min-height:var(--ga-tap)}
+.revact .go{background:var(--ga-card);color:var(--ga-ink);border:2px solid var(--ga-line)}html:not(.desk) .revact .go{min-height:44px}/* one main button a screen: in Review that is "Approve N complete entries"; each entry's own Approve is a second button */
+#monthRow button{border-color:var(--ga-line)}#key .kpick,#layMenu .foot button{box-shadow:none}
+input,select,textarea{border-color:var(--ga-line)}
+#gear,#tripChip{border:2px solid var(--ga-line)}.pill{border:1px solid var(--ga-line)}
+#talk{box-shadow:0 0 0 12px var(--ga-band),0 0 0 14px var(--ga-line-soft)}
+/* selected: the brand's own fill, with bold words */
+[aria-pressed=true],#layMenu button[aria-checked=true],#layBtn[aria-expanded=true],#dock>[aria-expanded=true],#monthRow [aria-pressed=true],#zoom #fullBtn[aria-pressed=true],#zoom #msBtn[aria-pressed=true],#zoom #meBtn.wait,.wxl button[aria-pressed=true],#key .kmo[aria-expanded=true],#layMenu .car[aria-expanded=true],#gear[aria-current],#fchip,.srow[aria-current],.spk.on{background:var(--ga-selected);color:var(--ga-ink);font-weight:700}
+#fchip{border:2px solid var(--ga-line)}
+html.desk #gear,html.desk.maphome #gear{background:none;color:var(--ga-on-bar);border:1px solid var(--ga-on-bar)}html.desk #gear:hover{background:none}html.desk #gear[aria-current],html.desk.maphome #gear[aria-current]{background:var(--ga-bar-active);color:var(--ga-bar);border-color:var(--ga-bar-active)}
+/* edges. Page and card are the same white in light mode and almost equally dark in dark mode, so every card, panel and box laid over the map carries a 1px line */
+.card,.trip,.rev,#side,#tripHead,#feed,.sp,.setl,.sw,.who,#say,#saym,.revgo,.note,#hits,#hits .item,.sheet,dialog,#layMenu,#key,#pin,#busy,#fcBar,#dayBar,#onb .obres,html.desk #onb>div{border:1px solid var(--ga-line)}
+#key,#pin,#busy,#fcBar,#dayBar,#layMenu{background:var(--ga-card)}
+#cal td:empty{background:var(--tint)}
 @media(max-width:359px){html:not(.maphome) header .pill{font-size:13px;padding:4px 10px;gap:6px;white-space:nowrap}} /* "Location off" beside the name at 320: one line */
 html.maphome.mapclear #sampleBar{display:none}html.maphome.mapclear.samp{--samph:0px} /* the example's note is information, so clear map hides it too */
 html:not(.desk) #chart.lmenu #dock{visibility:hidden} /* the Layers menu reaches down over the bottom row: the row steps aside so no slivers of its buttons show under the menu */

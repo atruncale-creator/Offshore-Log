@@ -1,7 +1,17 @@
 # Read by Cloudflare for the site's static files (wrangler.jsonc), and by Netlify, which uses the same format. These apply to the site's own files only;
 # the pass-through paths (/erddap, /cwerd, /ndbc, /wx) set their own headers in functions/_relay.js.
+#
+# Content-Security-Policy tells the browser what this site's pages may load and run, so that text which somehow got into a page
+# (a name in a backup file, an answer from an outside service) cannot run as code or send the log anywhere else.
+#  - script-src: only this site's own script files, and the speech library at the one address asr.js loads it from. No inline script anywhere:
+#    the opening screen's script lives in open.js for that reason. 'wasm-unsafe-eval' lets the speech model run; it does not allow eval.
+#  - connect-src: every outside service app.js asks, and nothing else. A new service in app.js needs its host added here, or the browser will refuse it.
+#  - style-src allows style="" on elements, which app.js uses for sizes and positions.
+# One line per header, and Cloudflare reads at most 2,000 characters a line.
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: SAMEORIGIN
   Permissions-Policy: geolocation=(self), microphone=(self), camera=(), payment=(), usb=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; connect-src 'self' https://xurpouqepgnvquppptpz.supabase.co https://api.open-meteo.com https://marine-api.open-meteo.com https://api.tidesandcurrents.noaa.gov https://api.weather.gov https://gibs.earthdata.nasa.gov https://gis.ngdc.noaa.gov https://pae-paha.pacioos.hawaii.edu https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'

@@ -10,6 +10,7 @@
 #ghOpen{position:fixed;inset:0;z-index:2147483000;overflow:hidden}
 .gh-open-s{position:absolute;inset:0;background:#1B4A35;display:grid;place-items:center;will-change:transform}
 .gh-open-e{position:absolute;top:0;right:calc(100% - 1px);width:150px;height:200%;fill:#1B4A35;will-change:transform}
+#ghOpen{animation:gh-open-fail 0s linear 12s forwards!important}@keyframes gh-open-fail{to{visibility:hidden;pointer-events:none}} /* a last resort that needs no script (offshore-32): open.js takes the screen away, at 10 s at the latest; if that file itself never arrives, the screen still goes at 12 s */
 #ghOpen.go{pointer-events:none}
 #ghOpen.go .gh-open-s{transform:translateX(calc(100% + 150px));transition:transform .7s cubic-bezier(.65,0,.35,1)}
 #ghOpen.go .gh-open-e{transform:translateY(-50%);transition:transform .7s linear}
@@ -42,13 +43,7 @@
 <path fill-rule="evenodd" d="M500.9 861.7C392.6 857.7 291.4 803 228.7 714.5C183.8 651.1 161 573.9 164.5 497.1C168.9 399.5 212.8 309.3 286.6 246.1C356.6 186.3 447 156.4 538.8 162.9C609.6 167.9 677 194.2 732.9 238.8C758.1 258.9 769.9 289 764.7 320.1C759.4 352.6 735 379.5 703 388.1C690.7 391.4 676.9 391.8 664.5 389.4C628 382.1 600.1 351.6 596.5 315C595.9 309.1 595.7 307.5 595.1 304.6C590.7 282.5 573.4 264.2 551.5 258.4C538 254.8 509 254 485.6 256.6C391.5 267.2 310.5 328.9 275.5 416.9C248.6 484.5 251.6 560.3 283.8 625.6C300.3 659.2 324.1 688.8 353.4 712.4C424.4 769.4 520.8 784.6 605.9 752C654.5 733.4 696.1 700.7 725.7 657.9C740.9 635.8 752.4 611.9 760.2 585.9C760.9 583.5 761.6 581.4 761.6 581.2C761.8 580.8 756.4 580.8 650.1 580.8C538.5 580.8 538.5 580.8 538.5 581.4C538.5 585.3 541.3 600 544 610.2C546.6 619.9 552 636.8 555.4 646C556 647.7 556.5 649.1 556.4 649.1C556.4 649.2 552.5 645.4 547.7 640.8C483.7 578.5 425.5 538.1 368.4 516.2C365.3 515 362.8 514 362.9 513.9C363.3 513.7 378 510.1 385.2 508.5C437.4 496.6 487.9 490.2 544.8 488.2C557.7 487.7 775.8 487.7 783.2 488.2C798.8 489.2 808.9 491.1 818.8 495C838.5 502.8 852.4 518.5 857.5 538.5C861.9 555.8 860 575.4 850.9 607.5C831 677.5 789.6 739.9 733 785.1C667.1 837.8 585.1 864.9 500.9 861.7ZM687.9 346.9C703.8 344 716.2 333 720.7 317.8C727.4 295.5 714.1 271.9 691.6 266C668.2 259.9 645 274.5 640.2 298.4C639.4 302.4 639.4 309.6 640.2 313.7C643.1 328.2 653.3 340.2 666.8 345C670.1 346.1 672.3 346.6 677.4 347.4C678.9 347.6 685.9 347.3 687.9 346.9Z"/></g></g></g></g>
 </svg>
 </div></div>
-<script>/* The opening screen leaves when app.js says the first screen is drawn (ghOpenDone), never sooner than 0.6 s after the page began to load (counted from the start of loading, not from when this script runs) so it cannot flicker, and after 8 s whatever happens, so a fault can never leave anyone behind it. Adding ?slow=1 to the address holds it for 4 s, for looking at it; it changes nothing else. The bar at the top of the device is green while it shows. */
-(function(){var o=document.getElementById('ghOpen'),s=o.firstElementChild,t0=0,gone=0,hold=/[?&]slow=1(&|$)/.test(location.search)?4000:600,m=[].slice.call(document.querySelectorAll('meta[name=theme-color]')),was=m.map(function(e){return e.content});
-m.forEach(function(e){e.content='#1B4A35'});
-function end(){if(o.parentNode)o.parentNode.removeChild(o)}
-function out(){if(gone)return;gone=1;clearTimeout(cap);m.forEach(function(e,i){e.content=was[i]});o.setAttribute('aria-hidden','true');o.classList.add('go');s.addEventListener('transitionend',function(e){if(e.target===s)end()});setTimeout(end,1100)}
-window.ghOpenDone=function(){setTimeout(function(){var f=0,go=function(){if(!f){f=1;out()}};requestAnimationFrame(function(){requestAnimationFrame(go)});setTimeout(go,300)},Math.max(0,hold-(performance.now()-t0)))};
-var cap=setTimeout(out,8000);})();</script>
+<script src="open.js"></script>
 <link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="app.css">
 <header><strong>Greenhorn</strong><div id="status" role="status"></div><a id="gear" href="#more" aria-label="Settings"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm0-4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm0-3v3m0 14v3M2 12h3m14 0h3M4.9 4.9l2.2 2.2m9.8 9.8 2.2 2.2m-14.2 0 2.2-2.2m9.8-9.8 2.2-2.2"/></svg><span>Settings</span></a></header>
 <div id="sampleBar" hidden><span>Example log.</span><button id="clearSample" type="button">Clear it and start mine</button></div>

@@ -1,0 +1,7 @@
+/* The opening screen covers the app while it gets ready. It leaves when app.js says the first screen is whole (ghOpenDone: everything it shows has arrived, see openBusy in app.js), never sooner than 1.2 s after the page began to load (counted from the start of loading, not from when this script runs), and after 10 s whatever happens, so a fault can never leave anyone behind it. Adding ?slow=1 to the address holds it for at least 4 s, for looking at it; it changes nothing else. The bar at the top of the device is green while it shows. */
+(function(){var o=document.getElementById('ghOpen'),s=o.firstElementChild,t0=0,gone=0,hold=/[?&]slow=1(&|$)/.test(location.search)?4000:1200,m=[].slice.call(document.querySelectorAll('meta[name=theme-color]')),was=m.map(function(e){return e.content});
+m.forEach(function(e){e.content='#1B4A35'});
+function end(){if(o.parentNode)o.parentNode.removeChild(o)}
+function out(){if(gone)return;gone=1;clearTimeout(cap);m.forEach(function(e,i){e.content=was[i]});o.setAttribute('aria-hidden','true');o.classList.add('go');s.addEventListener('transitionend',function(e){if(e.target===s)end()});setTimeout(end,1100)}
+window.ghOpenDone=function(){setTimeout(function(){var f=0,go=function(){if(!f){f=1;out()}};requestAnimationFrame(function(){requestAnimationFrame(go)});setTimeout(go,300)},Math.max(0,hold-(performance.now()-t0)))};
+var cap=setTimeout(out,Math.max(0,10000-performance.now()));})();

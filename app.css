@@ -476,7 +476,7 @@ html:not(.desk) #hitsBox .grab{padding-right:156px}html:not(.desk) #hitsBox.mine
 html.mapclear:not(.desk) nav#tabs,html.mapclear:not(.desk) #dock,html.mapclear:not(.desk) #gear,html.mapclear:not(.desk) #chipRow>:not(#recChip):not(#tripChip),html.mapclear:not(.desk) .bs{display:none}
 html.maphome.mapclear:not(.desk) #chart{bottom:0}
 html.maphome.mapclear:not(.desk) #low{padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}/* with the tab bar gone the trip and recording chips keep clear of the home bar */
-#layMenu [data-s=heat],#layMenu [data-s=wave],#layMenu [data-b=photo]{grid-column:1/-1}/* with Fish per hour and the two chart base maps gone (offshore-28), a choice left alone on its row takes the whole row */
+#layMenu [data-s=wave],#layMenu [data-b=photo],#layMenu [data-pd]{grid-column:1/-1}/* with Fish per hour and the two chart base maps gone (offshore-28), a choice left alone on its row takes the whole row */
 /* ---------- Icon-only buttons sit dead centre (offshore-28) ---------- */
 html.desk #hitsX{display:grid;place-items:center;width:32px;height:32px;min-height:32px;padding:0;border:0;border-radius:var(--r);background:var(--tint)}/* was a plain 50 by 43 button whose X sat on the text baseline, 3 px above the middle; now the same close button as every panel's */
 #regChipX{padding:0 10px}/* was 8 left and 12 right, which put the X 2 px left of the middle */
@@ -489,3 +489,18 @@ html #spList .spn{display:block;width:100%;min-height:44px;margin:0;padding:0 10
 .spr input{flex:none;width:24px;height:24px;margin:0;accent-color:var(--ga-action)}.spr span{flex:1;min-width:0}.spr small{flex:none;font:500 15px/1 var(--font-data);color:var(--soft)}.spr .fp{flex:none}
 @media (max-width:359px){#wxBody .wxh{flex-wrap:wrap}#wxBody .wxh select{flex:1 1 100%}#wxBody #wxWhen{flex:1 1 0}} /* a narrow screen gives the place chooser a row of its own, so the place is not cut short */
 @media (max-width:359px){#wxBody .wg{grid-template-columns:minmax(0,1fr);padding-left:6px}#wxBody .wg .wgd{display:none}} /* too narrow for dial and words side by side: the words keep the direction, the dial goes */
+/* ---------- Weather: two places compared (offshore-29) ----------
+   One column of names and a column for each place, every reading on one line so the two line up. Only the readings: no timeline, no table. On a phone the whole of it sits in the sheet at half height; on a computer the panel widens and each reading gets its dial. */
+#wxBody .wxh2{justify-content:flex-start}#wxBody .wxh2 #wxWhen{flex:1 1 0;text-align:left}
+html #wxEnd{flex:none;min-height:44px;margin:0;padding:0 12px;font:600 16px/1 var(--font-data);border:2px solid var(--ga-line);border-radius:var(--r0);background:var(--card);color:var(--ink)}
+.wc2{display:grid;grid-template-columns:62px minmax(0,1fr) minmax(0,1fr);border:1px solid var(--ga-line);border-radius:var(--r0);background:var(--card)}
+.wc2.wc2h{grid-template-columns:minmax(0,1fr) minmax(0,1fr);border:0;background:none;gap:0 4px;margin:0 0 4px}.wc2.wc2h>span{display:none}#wxBody .wc2h select{min-width:0;width:100%;min-height:44px;margin:0;text-overflow:ellipsis}
+.wc2>span{display:flex;align-items:center;flex-wrap:wrap;gap:0 5px;min-width:0;min-height:31px;padding:1px 6px;border-top:1px solid var(--rule);font:600 15px/18px var(--font-data);color:var(--ink)}.wc2>span:nth-child(-n+3){border-top:0}
+.wc2 .wcl{color:var(--soft)}.wc2 .wcc{border-left:1px solid var(--rule)}
+.wc2 .wv{font:700 19px/22px var(--font-data);font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ga-headline)}.wc2 .wv small{margin-left:2px;font:500 15px/1 var(--font-data);color:var(--soft)}.wc2 .wv small.ab{margin:0 4px 0 0}
+.wc2 i{font-style:normal;font-weight:500;white-space:nowrap;color:var(--soft)}.wc2 .wgd{display:none;grid-row:auto;flex:none}
+.wc2 .wct{display:none}html.wx2 #wxBody .wxf{display:none}html.wx2 #wxBody .wxs.wxq{display:none}html.wx2 #wxBody .wxs{margin:4px 0 0} /* at half height on a phone there is room for the readings and nothing else: the word beside the tide arrow and the small print come back where the panel is wide */
+@container (min-width:560px){.wc2 .wct{display:inline}.wc2.wc2h{grid-template-columns:84px minmax(0,1fr) minmax(0,1fr)}.wc2.wc2h>span{display:block}html.wx2 #wxBody .wxs.wxq{display:flex}html.wx2 #wxBody .wxf{display:block}.wc2{grid-template-columns:84px minmax(0,1fr) minmax(0,1fr)}.wc2>span{min-height:48px;gap:0 8px;padding:3px 10px}.wc2 .wgd{display:block}.wc2 .wv{font-size:24px;line-height:26px}}
+@media (min-width:1100px){html.desk.statside.wx2 #wxP{width:640px}html.maphome.statside.wx2 #chart,html.maphome.statside.wx2 header{right:640px}}
+@media (max-width:359px){#wxBody .wxh2{flex-wrap:wrap}.wc2{grid-template-columns:58px minmax(0,1fr) minmax(0,1fr)}.wc2>span{padding:1px 4px}}
+.wc2.wc2h>select{grid-row:1}.wc2.wc2h>#wxPlace{grid-column:1}.wc2.wc2h>#wxPlace2{grid-column:2}@container (min-width:560px){.wc2.wc2h>#wxPlace{grid-column:2}.wc2.wc2h>#wxPlace2{grid-column:3}} /* the two place choosers always sit side by side over their columns, at every width */

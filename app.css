@@ -1,5 +1,5 @@
 /* Colours follow a paper nautical chart: buff land, blue shallows, white deep water, magenta marks. */
-:root{color-scheme:light dark;--bg:var(--ga-page);--ink:var(--ga-ink);--soft:var(--ga-ink-muted);--rule:var(--ga-line-soft);--panel:var(--ga-page);--shallow:var(--ga-map-water);--shelf:var(--ga-map-mid);--deep:var(--ga-map-deep);--land:var(--ga-map-land);--coast:var(--ga-map-line);--line:var(--ga-line);--mag:var(--ga-action);--onmag:var(--ga-on-action);--warn:light-dark(#8a4b12,#e0a860);--onwarn:light-dark(#fff,#1c1206);--lane:light-dark(#2b6a94,#7fb6d6);--work:light-dark(#8a5a1e,#c9a05a);--h1:light-dark(#c9a05a,#6b4f22);--h2:light-dark(#a5722c,#a87d3c);--h3:light-dark(#7a4a14,#dcb26e);--h4:light-dark(#3f2407,#fff0cf);--t1:#bfe6f5;--t2:#3fb56b;--t3:#f2e03a;--t4:#e0322b;--t4b:#8f1420;--t4c:#43154f;--t5:#4a1f9c;--danger:light-dark(#b3261e,#d32f22);--ondanger:#fff}
+:root{color-scheme:light dark;--bg:var(--ga-page);--ink:var(--ga-ink);--soft:var(--ga-ink-muted);--rule:var(--ga-line-soft);--panel:var(--ga-page);--shallow:var(--ga-map-water);--shelf:var(--ga-map-mid);--deep:var(--ga-map-deep);--land:var(--ga-map-land);--coast:var(--ga-map-line);--line:var(--ga-line);--mag:var(--ga-action);--onmag:var(--ga-on-action);--warn:light-dark(#8a4b12,#e0a860);--onwarn:light-dark(#fff,#1c1206);--lane:light-dark(#2b6a94,#7fb6d6);--work:light-dark(#8a5a1e,#c9a05a);--h1:light-dark(#6fc48a,#2e8063);--h2:light-dark(#2a9968,#36a88f);--h3:light-dark(#12787c,#5cc8d8);--h4:light-dark(#0a4a78,#cfeeff);--mid:#8a5a1e;--t1:#bfe6f5;--t2:#3fb56b;--t3:#f2e03a;--t4:#e0322b;--t4b:#8f1420;--t4c:#43154f;--t5:#4a1f9c;--danger:light-dark(#b3261e,#d32f22);--ondanger:#fff}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html,body{height:100%;overscroll-behavior-y:contain}/* Android: pulling down at the top must not reload the app in the middle of a trip */
@@ -56,7 +56,7 @@ dialog{border:0;padding:0;width:min(640px,100vw);max-height:94dvh;margin:auto au
 /* second pass: softer controls, clearer hierarchy */
 body{background:var(--panel)}:root{--tint:var(--ga-line-soft);--card:var(--ga-card)}
 header{padding-bottom:12px}header strong{font-size:17px}#status{display:flex;gap:6px;align-items:center}
-.pill{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:4px 12px;border:0;border-radius:var(--r);background:var(--card);font-size:13px}.pill::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--soft)}.pill.ok::before{background:var(--brand)}.pill.mid::before{background:var(--h2)}.pill.bad{background:var(--warn);color:var(--onwarn)}.pill.bad::before{background:currentColor}
+.pill{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:4px 12px;border:0;border-radius:var(--r);background:var(--card);font-size:13px}.pill::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--soft)}.pill.ok::before{background:var(--brand)}.pill.mid::before{background:var(--mid)}.pill.bad{background:var(--warn);color:var(--onwarn)}.pill.bad::before{background:currentColor}
 #sampleBar{padding:2px 16px;font-size:13px}
 button{border:0;background:var(--card);border-radius:var(--r);font-size:15px}button.go{border:0}button.quiet{background:var(--card)}
 input,select,textarea{border-radius:var(--r);background:var(--card)}
@@ -73,7 +73,7 @@ nav#tabs{border-top:1px solid var(--rule);background:var(--card)}nav a{flex-dire
 .fl span{border:0;background:var(--tint);color:var(--ink);padding:3px 10px;border-radius:var(--r)}
 #chart{border-radius:0;margin-top:-16px}#mapNote:not(:empty){margin-bottom:26px}.note{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--card);border-radius:var(--r);padding:8px 8px 8px 14px;margin-bottom:8px;font-size:14px}.note button{flex:none}
 #zoom button{background:var(--card);box-shadow:0 1px 4px #0004}#monthRow [aria-pressed=true]{background:var(--mag);color:var(--onmag)}
-#monthRow{grid-template-columns:repeat(12,1fr);gap:2px}#monthRow button{border-radius:var(--r0);padding:0}#monthRow button:first-child{border-radius:var(--r) var(--r0) var(--r0) var(--r)}#monthRow button:last-child{border-radius:var(--r0) var(--r) var(--r) var(--r0)}
+#monthRow{grid-template-columns:repeat(6,1fr);gap:4px}#monthRow button{border-radius:var(--r0);padding:0}#monthRow button:first-child{border-radius:var(--r) var(--r0) var(--r0) var(--r)}#monthRow button:last-child{border-radius:var(--r0) var(--r) var(--r) var(--r0)}
 #side{margin:0}#cond h2{margin-top:14px}#cond dl{font-size:15px}#hits .item{background:var(--card);padding:12px 14px;border:0;border-radius:var(--r);margin-bottom:6px}#cal td:empty{background:var(--tint)}
 .trip .big{font-size:17px}.trip details .item{border-top:1px solid var(--rule);border-bottom:0}.grp{border-top:1px solid var(--rule)}.grp:last-of-type{border-bottom:1px solid var(--rule)}
 dialog{background:var(--card)}.acts{background:var(--card)}
@@ -116,7 +116,7 @@ input[type=radio]{width:24px;min-height:24px;flex:none;padding:0;accent-color:va
 /* Clear map: the first button in the column on the right. Pressed, everything laid over the map that is information goes (the key and its time slider, the day of a satellite photo, the readout, the sheet or card for a tapped point, the welcome card, notes, chips, the "getting" line, and the status at the top unless it is a warning) and every button stays, so the water is easy to see. The mode keeps the old full-screen mode's class, "full"; the rules above for that mode placed things for a map that covered the header, which it no longer does, so the few that still bite are set back here. */
 #chart #zoom #fullBtn{display:grid}#zoom #fullBtn .ic{stroke-width:2;stroke-linecap:square;stroke-linejoin:miter}
 html.maphome #chart.full{z-index:auto}html.maphome #chart.full #zoom,html.maphome #chart.full #layMenu,html.maphome #chart.full #dayBar{top:calc(var(--top) + 52px)}html.maphome #chart.full #layBtn{top:var(--top)}html.maphome #chart.full #layMenu{max-height:calc(100% - 64px - var(--top))}
-#chart.full #low #key,#chart.full #fcBar,#chart.full #dayBar,#chart.full #pin:not(:empty),#chart.full #low #busy,#chart.full #hitsBox,#chart.full #first,#chart.full #saym,#chart.full #mapNote .note,#chart.full #tripChip,#chart.full #regChip{display:none}
+#chart.full #low #key,#chart.full #fcBar,#chart.full #dayBar,#chart.full #pin:not(:empty),#chart.full #low #busy,#chart.full #hitsBox,#chart.full #first,#chart.full #saym,#chart.full #mapNote .note,html.desk #chart.full #tripChip,#chart.full #regChip{display:none}
 html.maphome.mapclear #status .pill:not(.bad):not(.mid){display:none}/* a warning (location blocked or lost, not saving) still shows */
 html.maphome.mapclear:not(:has(#status .pill:is(.bad,.mid))) #layBtn{max-width:calc(100% - 96px)}/* with the status gone the layers button has the room to show its whole name */
 @media(max-height:480px){#zoom{grid-template-columns:repeat(2,auto)}html.maphome #pin{max-width:calc(100% - 134px)}}/* a phone on its side: six buttons in one column would run under the bottom row, so they sit two abreast */
@@ -143,7 +143,7 @@ nav a:active,.item:active,summary:active{opacity:.55}
 #cv{cursor:crosshair}
 .fct th[scope=row]{white-space:normal;max-width:96px;text-align:left}
 #tripHead .go.big{display:block;width:100%;min-height:68px;margin:12px 0 10px;font-size:23px;border-radius:var(--r)}#tripHead>p{font-size:15px;line-height:1.35}
-.trk{display:flex;align-items:center;gap:7px}.dot{flex:none;width:11px;height:11px;border-radius:50%;background:var(--soft)}.dot.ok{background:var(--brand)}.dot.mid{background:var(--h2)}.dot.bad{background:var(--warn)}
+.trk{display:flex;align-items:center;gap:7px}.dot{flex:none;width:11px;height:11px;border-radius:50%;background:var(--soft)}.dot.ok{background:var(--brand)}.dot.mid{background:var(--mid)}.dot.bad{background:var(--warn)}
 #trkLine{margin:12px 0 0;padding-top:10px;border-top:1px solid var(--rule);font-size:15px}#tripHead button.sure{background:var(--warn);border-color:var(--warn);color:var(--onwarn);font-weight:700}
 #say{background:var(--card);color:var(--ink);border-radius:var(--r);padding:14px 16px}#say h2{margin:0 0 10px;font-size:17px}#say ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:11px 14px}#say li{font-size:20px;font-weight:700;line-height:1.15}#say li span{display:block;margin-top:2px;font-size:14px;font-weight:400;color:var(--soft)}#say p{margin:12px 0 0;padding-top:10px;border-top:1px solid var(--rule);font-size:15px;line-height:1.4}
 #v-log.rec #tripHead,#v-log.rec #setup,#v-log.rec #typeForm{display:none}#v-log.rec #talk{margin:30px auto 32px}
@@ -277,7 +277,7 @@ html.desk button,html.desk select,html.desk input:not([type=checkbox]):not([type
 html.desk button:hover:not(:disabled),html.desk summary:hover{filter:brightness(.93)}html.desk :focus-visible{outline:2px solid var(--mag);outline-offset:2px}
 html.desk #zoom{gap:4px}html.desk #zoom button{width:36px;min-height:36px;padding:0;border-radius:var(--r)}
 html.desk #dock>[data-p]{display:flex;flex-direction:row;align-items:center;gap:6px;width:auto;min-height:36px;padding:0 12px 0 9px;border-radius:var(--r)}
-html.desk .shx{width:32px;height:32px;min-height:32px}html.desk #tripChip,html.desk #recChip,html.desk #regChip button{min-height:32px}
+html.desk .shx{width:32px;height:32px;min-height:32px;padding:0}html.desk #tripChip,html.desk #recChip,html.desk #regChip button{min-height:32px}
 html.desk #layBtn{padding:5px 12px 5px 9px;border-radius:var(--r)}html.desk #layMenu{width:300px}html.desk #layMenu button{min-height:32px}
 html.desk header button.pill{min-height:32px}html.desk #low{width:440px}
 /* Filters, Stats and My Spots open beside the map, not over it */
@@ -423,52 +423,69 @@ html:not(.desk) #chart.lmenu .bs{visibility:hidden} /* the Layers menu comes ove
 html:not(.desk) #monthRow{grid-template-columns:repeat(6,1fr);gap:4px}html:not(.desk) #monthRow button{min-height:44px;border-radius:var(--r)}
 @media(max-width:359px){html:not(.desk) #monthRow{grid-template-columns:repeat(4,1fr)}} /* six months abreast would be 37 px each here, under the 44 a finger needs */
 /* ---------- Weather: the selected time, its boxes and the timeline (redesign) ---------- */
-#wxBody .wxh{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:2px 0 8px}#wxBody .wxh select{flex:0 1 auto;min-width:0;max-width:100%;min-height:44px;margin:0;width:auto}#wxWhen{flex:1 1 auto;font-size:19px;line-height:1.2;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-.wxb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.wb{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:baseline;gap:0 4px;min-width:0;min-height:74px;align-content:start;padding:6px 8px 7px;background:var(--card);border-left:3px solid var(--mag);border-radius:var(--r0)}
-.wb .wl{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--soft)}.wb .wd{justify-self:end;display:inline-flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap;overflow:hidden;max-width:100%}
-.wb .wv{grid-column:1/-1;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}.wb .wv small{font-size:13px;font-weight:400;color:var(--soft)}
-.wb .ws{grid-column:1/-1;font-size:12px;line-height:1.3;color:var(--soft);overflow-wrap:anywhere}.wb .wst{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wb.no{border-left-color:var(--rule)}.wb.no .wv{font-size:15px;font-weight:400;color:var(--soft);white-space:normal;padding-top:4px}
-.wa{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:square;stroke-linejoin:miter}
-.wxd{display:flex;gap:6px;overflow-x:auto;margin:10px -16px 0;padding:0 16px 2px;scrollbar-width:none}.wxd::-webkit-scrollbar{display:none}
-html .wxd button{flex:none;min-height:44px;min-width:44px;margin:0;padding:0 12px;font-size:14px;white-space:nowrap;background:var(--card);color:var(--ink);border:1px solid var(--rule);border-radius:var(--r0)}html .wxd button[aria-pressed=true]{background:var(--mag);color:var(--onmag);border-color:var(--mag)}
-.wxtl{position:relative;margin:8px -16px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);background:var(--bg)}
-.wxsc{position:relative;z-index:1;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;overscroll-behavior-x:contain;scrollbar-width:none;cursor:grab}.wxsc::-webkit-scrollbar{display:none}.wxsc:focus-visible{outline:2px solid var(--mag);outline-offset:-2px}
-.wxin{display:block;width:max-content;padding:0 calc(50% - 40px);box-sizing:content-box}.wxin canvas{display:block}
-.wxm{position:absolute;top:0;bottom:0;left:50%;width:2px;margin-left:-1px;background:var(--mag);pointer-events:none}.wxm::before{content:"";position:absolute;top:0;left:-4px;border:5px solid transparent;border-top:7px solid var(--mag);border-bottom:0}
-.wxn{position:absolute;left:0;padding:1px 6px 1px 8px;font-size:11px;line-height:1.3;color:var(--soft);background:var(--bg);pointer-events:none;z-index:2}
-html:not(.desk) #wxBody :is(.wxd,.wxtl){margin-left:-14px;margin-right:-14px}html:not(.desk) #wxBody .wxd{padding-left:14px;padding-right:14px} /* the sheet's own edge is 14 px, not the side panel's 16 */
-#wxBody .wxs{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0;font-size:13px;line-height:1.4;color:var(--soft)}html #wxBody .wxs button{flex:none;min-height:44px;margin:0;padding:0 14px;font-size:14px}
-.wxtb{border-top:1px solid var(--rule)}.wxtb summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700}.wxtb caption{text-align:left;font-weight:700;padding:0 0 4px}.wxtb .fct{font-size:13px}.wxtb .fct td,.wxtb .fct th{white-space:nowrap}
-html #wxBody .wxrow{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;margin:0;padding:0;background:none;color:var(--ink);border:0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);border-radius:0;font-weight:700;text-align:left}.wxrow .ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:square}
-#wxBody .wxf{margin-top:10px}
-/* a short panel (a sheet at half height, a phone on its side): the boxes keep their numbers and drop their second lines, so the time, the boxes and the top of the timeline show without scrolling */
-#wxBody.wxc .wxh{margin-bottom:6px}#wxBody.wxc #wxWhen{font-size:17px}#wxBody.wxc .wb{min-height:0;padding:4px 8px 5px}#wxBody.wxc .wb .ws{display:none}#wxBody.wxc .wb .wv{font-size:22px}#wxBody.wxc .wxd{margin-top:6px}#wxBody.wxc .wxtl{margin-top:6px}
-@media(max-width:359px){.wxb{grid-template-columns:repeat(2,minmax(0,1fr))}#wxWhen{font-size:17px}}
-#wxBody{container-type:inline-size}@container (min-width:720px){.wxb{grid-template-columns:repeat(6,minmax(0,1fr))}} /* a wide panel: the six boxes in one row */
-@media(prefers-reduced-motion:no-preference){.wxsc{scroll-behavior:auto}}
 /* ---------- The brand over the bottom sheet and Weather (offshore-27) ----------
    The two blocks above were written before the brand. This brings them to its rules: Saira Condensed Bold for the strip's name, Chakra Petch (500 or heavier) for readings, labels, times and dates, nothing under 15 px, a 1px line round every card and box, and the brand's own fill for a pressed choice. No colour is named here except through a role. */
 html:not(.desk) .bs{border:1px solid var(--ga-line)}@media(min-height:481px){html:not(.desk) .grab{height:62px;min-height:62px}} /* the edge adds 2 px: the strip gives them back, so it stands 64 px as before */
 .grab b{font:700 20px/24px var(--font-display);color:var(--ga-headline)}.grab span{font:500 15px/19px var(--font-data)}
 @media(max-height:480px){html:not(.desk) .grab b{font-size:18px;line-height:20px}html:not(.desk) .grab span{line-height:18px}}
 #fN{min-width:22px;font:600 15px/22px var(--font-data);background:var(--ga-action);color:var(--ga-on-action)}
-#wxWhen{font-family:var(--font-data);font-weight:600}
-.wb{display:flex;flex-wrap:wrap;align-items:center;align-content:flex-start;gap:0 4px;border:1px solid var(--ga-line);border-left:3px solid var(--ga-action)}.wb.no{border-left-color:var(--ga-line)}
-.wb .wl{font:600 15px/20px var(--font-data);letter-spacing:0;text-transform:none}.wb .wd{margin-left:auto;font:500 15px/20px var(--font-data)}
-.wb .wv{flex:0 0 100%;font-family:var(--font-data);font-weight:600;color:var(--ga-headline)}.wb .wv small{font-size:15px;font-weight:500}
-.wb .ws{flex:0 0 100%;min-width:0;font:500 15px/19px var(--font-data)}.wb.no .wv{font-family:var(--font);font-weight:400}
-html .wxd button{font:600 15px/18px var(--font-data);border:1px solid var(--ga-line)}html .wxd button[aria-pressed=true]{background:var(--ga-selected);color:var(--ga-on-action);border-color:var(--ga-line);font-weight:700}
-.wxn{font:600 15px/19px var(--font-data)}
-#wxBody .wxs{font-size:15px}html #wxBody .wxs button{font-size:16px}.wxtb .fct{font-size:15px}.wxtb summary,html #wxBody .wxrow{font-family:var(--font)}
-/* the boxes, two abreast on a phone: at the brand's sizes a label and its direction ("Tide, falling", "Air, 30.20 inHg") need about 150 px to share a line. Three abreast from 480 px, six in a row from 720 */
-.wxb{grid-template-columns:repeat(2,minmax(0,1fr))}@container (min-width:480px){.wxb{grid-template-columns:repeat(3,minmax(0,1fr))}}@container (min-width:720px){.wxb{grid-template-columns:repeat(6,minmax(0,1fr))}}
-/* the short panel: the place and the time share one line (the place is also on the strip above), so the top of the timeline still shows under the boxes */
-#wxBody.wxc #wxWhen{font-size:16px}@container (min-width:330px){#wxBody.wxc .wxh{flex-wrap:nowrap}#wxBody.wxc .wxh select{flex:1 1 0;min-width:88px;text-overflow:ellipsis}#wxBody.wxc #wxWhen{flex:0 0 auto}}#wxBody.wxc .wb .wv{line-height:22px}#wxBody.wxc .wb :is(.wl,.wd){line-height:18px}#wxBody.wxc .wxb{gap:4px}
 /* ---------- One look in light and dark (offshore-27) ----------
    The interface is the same in both modes (theme.css): its colour scheme is always light, so every light-dark() colour used by the interface (warning, red, status dots, form controls) takes its light value on bone. Only the map follows the device. What the map draws is read through an element of class mapc (css(name, true) in app.js), whose scheme does follow the device, and these are the map's own words and lines: green names with a bone edge on the light chart, bone names with a night-water edge on the dark one, depth lines in the brand's navy or bone. The fish key's bar is a piece of the map's shading, so it follows the map too. */
 :root{--mink:light-dark(#1b4a35,#f1ebda);--mbg:light-dark(#f1ebda,#1f4a58);--msoft:light-dark(#1b4a35cc,#f1ebdacc);--mline:light-dark(#0e3a5c99,#f1ebda8c);--mmag:light-dark(#1b4a35,#f1ebda)}
 .mapc,#key i{color-scheme:light dark}:root[data-theme=light] :is(.mapc,#key i){color-scheme:light}:root[data-theme=dark] :is(.mapc,#key i){color-scheme:dark}
 [aria-pressed=true] small,[aria-checked=true] small,.srow[aria-current] :is(small,span),.spk.on :is(small,span),#fchip :is(small,span,b){color:inherit} /* small print inside a selected (green) choice takes its bone words, not the muted green */
-#wxBody.wxc .wb.no .wv{font-size:15px;line-height:20px}
+/* ---------- Weather (offshore-28): the time, a slider across the whole forecast, six gauges, and the timeline ----------
+   Pulled fully up on a phone the whole of it shows without scrolling: the place and the time on one line, the slider, the gauges two abreast, and every row of the timeline. Nothing is under 15 px. The only colours are the interface's roles; the thin strips in the timeline are the layers' own scales. */
+#wxBody{container-type:inline-size}
+#wxBody .wxh{display:flex;align-items:center;gap:8px;margin:0 0 4px}#wxBody .wxh select{flex:1 1 0;min-width:84px;min-height:44px;margin:0;width:auto;text-overflow:ellipsis}
+#wxWhen{flex:0 1 auto;min-width:0;font:600 16px/1.2 var(--font-data);text-align:right;font-variant-numeric:tabular-nums}
+html #wxNow{flex:none;min-height:44px;min-width:52px;margin:0;padding:0 10px;font:600 16px/1 var(--font-data);border:2px solid var(--ga-line);border-radius:var(--r0);background:var(--card);color:var(--ink)}html #wxNow:disabled{opacity:.45}
+/* the slider: a day to each cell, the selected time a bar that stands over them. 52 px shows; the press is taken 4 px above and below as well, 60 in all */
+.wxsl{position:relative;height:52px;margin:0 0 4px;border:1px solid var(--ga-line);border-radius:var(--r0);background:var(--card);touch-action:pan-y;cursor:pointer;user-select:none;-webkit-user-select:none}.wxsl::before{content:"";position:absolute;inset:-4px 0}
+.wxsl:focus-visible{outline:3px solid var(--ga-action);outline-offset:2px}
+.wxsl span{position:absolute;top:0;bottom:0;display:grid;align-content:center;justify-items:center;overflow:hidden;border-left:1px solid var(--ga-line);font:600 15px/18px var(--font-data);color:var(--ink);pointer-events:none}.wxsl span:first-of-type{border-left:0}.wxsl span b{font-weight:500}
+.wxsl span.nar{font-size:0}.wxsl span.nar b{display:none}.wxsl span.on{background:var(--ga-action);color:var(--ga-on-action)}
+.wxth{position:absolute;top:-3px;bottom:-3px;width:8px;margin-left:-4px;border:2px solid var(--ga-action);border-radius:var(--r0);background:var(--card);pointer-events:none;box-shadow:0 0 0 1px var(--card)}
+/* the gauges */
+.wxb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}@container (min-width:560px){.wxb{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.wg{display:grid;grid-template-columns:38px minmax(0,1fr);grid-template-rows:19px 26px;align-items:center;gap:0 6px;min-width:0;height:51px;padding:2px 6px 2px 5px;border:1px solid var(--ga-line);border-radius:var(--r0);background:var(--card);color:var(--ink)}
+.wgd{grid-row:1/3;width:38px;height:38px;fill:none;stroke:var(--ink);stroke-width:1.3;stroke-linecap:butt;stroke-linejoin:miter}.wgd .wn{stroke-width:3}.wgd .wp{stroke-width:2.6}.wgd .wf{fill:var(--ga-action);stroke:none}
+.wg .wl{font:600 15px/19px var(--font-data);color:var(--soft);white-space:nowrap}.wg .wd,.wg .wr{justify-self:end;min-width:0;max-width:100%;overflow:hidden;white-space:nowrap;font:600 15px/19px var(--font-data);display:inline-flex;align-items:center;gap:3px}.wg .wr{align-self:end;line-height:22px}
+.wg .wv{align-self:end;font:700 24px/26px var(--font-data);font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ga-headline)}.wg .wv small{margin-left:3px;font:500 15px/1 var(--font-data);color:var(--soft)}.wg .wv small.ab{margin:0 4px 0 0}
+.wg .wv i{font:500 15px/22px var(--font-data);font-style:normal;color:var(--soft)}.wg .w1,.wg .w2{display:flex;justify-content:space-between;align-items:baseline;gap:6px;min-width:0}
+.wa{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:square;stroke-linejoin:miter}
+/* the timeline. It scrolls sideways under the marker and lets a finger that moves up or down scroll the sheet */
+.wxtl{position:relative;margin:4px -16px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);background:var(--bg)}html:not(.desk) #wxBody .wxtl{margin-left:-14px;margin-right:-14px}
+.wxsc{position:relative;z-index:1;overflow-x:auto;overflow-y:hidden;touch-action:pan-x pan-y;overscroll-behavior-x:contain;scrollbar-width:none;cursor:grab;scroll-behavior:auto}.wxsc::-webkit-scrollbar{display:none}
+.wxin{display:block;width:max-content;padding:0 calc(50% - 40px);box-sizing:content-box}.wxin canvas{display:block}
+.wxm{position:absolute;top:0;bottom:0;left:50%;width:2px;margin-left:-1px;background:var(--mag);pointer-events:none}.wxm::before{content:"";position:absolute;top:0;left:-4px;border:5px solid transparent;border-top:7px solid var(--mag);border-bottom:0}
+.wxn{position:absolute;left:0;padding:0 6px 0 8px;font:600 15px/18px var(--font-data);color:var(--soft);background:var(--bg);pointer-events:none;z-index:2}
+#wxBody .wxs{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:32px;margin:4px 0;font-size:15px;line-height:1.4;color:var(--soft)}html #wxBody .wxs button{flex:none;min-height:44px;margin:0;padding:0 14px;font-size:16px}
+.wxtb{border-top:1px solid var(--rule)}.wxtb summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700;font-family:var(--font)}.wxtb caption{text-align:left;font-weight:700;padding:0 0 4px}.wxtb .fct{font-size:15px}.wxtb .fct td,.wxtb .fct th{white-space:nowrap}
+html #wxBody .wxrow{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;margin:0;padding:0;background:none;color:var(--ink);border:0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);border-radius:0;font-weight:700;font-family:var(--font);text-align:left}.wxrow .ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:square}
+#wxBody .wxf{margin-top:10px}
+/* ---------- A tapped point: Add spot and Weather on the strip (offshore-28) ---------- */
+#hitsAct{display:none}
+html:not(.desk) #chart.pick #hitsAct{display:flex;gap:6px;position:absolute;top:8px;right:8px;z-index:2}html:not(.desk) .hin .row.wrap{display:none}
+html #hitsAct button{display:grid;justify-items:center;align-content:center;gap:0;min-width:64px;height:48px;min-height:48px;margin:0;padding:0 6px;border:2px solid var(--ga-line);border-radius:var(--r0);background:var(--card);color:var(--ink);font:600 15px/17px var(--font-data);white-space:nowrap}#hitsAct .ic{width:20px;height:20px}
+#hitsBox.mine #hitsAct [data-a=spotsave]{display:none}
+html:not(.desk) #hitsBox .grab{padding-right:156px}html:not(.desk) #hitsBox.mine .grab{padding-right:86px}html:not(.desk) #hitsBox .grab .ic{display:none}
+@media(max-width:359px){html #hitsAct button{min-width:48px;padding:0}#hitsAct span{display:none}#hitsAct .ic{width:24px;height:24px}html:not(.desk) #hitsBox .grab{padding-right:118px}html:not(.desk) #hitsBox.mine .grab{padding-right:64px}}
+@media(max-height:480px){html:not(.desk) #chart.pick #hitsAct{top:2px}}
+/* ---------- Clear map on a touch screen (offshore-28): only the map's own buttons stay ---------- */
+html.mapclear:not(.desk) nav#tabs,html.mapclear:not(.desk) #dock,html.mapclear:not(.desk) #gear,html.mapclear:not(.desk) #chipRow>:not(#recChip):not(#tripChip),html.mapclear:not(.desk) .bs{display:none}
+html.maphome.mapclear:not(.desk) #chart{bottom:0}
+html.maphome.mapclear:not(.desk) #low{padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}/* with the tab bar gone the trip and recording chips keep clear of the home bar */
+#layMenu [data-s=heat],#layMenu [data-s=wave],#layMenu [data-b=photo]{grid-column:1/-1}/* with Fish per hour and the two chart base maps gone (offshore-28), a choice left alone on its row takes the whole row */
+/* ---------- Icon-only buttons sit dead centre (offshore-28) ---------- */
+html.desk #hitsX{display:grid;place-items:center;width:32px;height:32px;min-height:32px;padding:0;border:0;border-radius:var(--r);background:var(--tint)}/* was a plain 50 by 43 button whose X sat on the text baseline, 3 px above the middle; now the same close button as every panel's */
+#regChipX{padding:0 10px}/* was 8 left and 12 right, which put the X 2 px left of the middle */
+/* ---------- Filters (offshore-28): months by their three letters, and a species list with a box on each row ---------- */
+#monthRow button,#monthRow button:first-child,#monthRow button:last-child{min-height:44px;padding:0;border-radius:var(--r0);font-size:15px}
+#spBtn[aria-expanded=true]::after{transform:rotate(180deg);margin-top:-5px}
+#spList{margin-top:4px;border:1px solid var(--ga-line);border-radius:var(--r0);background:var(--card);max-height:308px;overflow:auto;overscroll-behavior:contain}
+html #spList .spn{display:block;width:100%;min-height:44px;margin:0;padding:0 10px;border:0;border-bottom:1px solid var(--ga-line);border-radius:0;background:none;color:var(--ink);font:600 16px/1 var(--font-data);text-align:left}html #spList .spn:disabled{color:var(--soft)}
+.spr{display:flex;align-items:center;gap:10px;min-height:48px;margin:0;padding:2px 10px;border-bottom:1px solid var(--rule);font:500 16px/1.2 var(--font);color:var(--ink);cursor:pointer}.spr:last-child{border-bottom:0}
+.spr input{flex:none;width:24px;height:24px;margin:0;accent-color:var(--ga-action)}.spr span{flex:1;min-width:0}.spr small{flex:none;font:500 15px/1 var(--font-data);color:var(--soft)}.spr .fp{flex:none}
+@media (max-width:359px){#wxBody .wxh{flex-wrap:wrap}#wxBody .wxh select{flex:1 1 100%}#wxBody #wxWhen{flex:1 1 0}} /* a narrow screen gives the place chooser a row of its own, so the place is not cut short */
+@media (max-width:359px){#wxBody .wg{grid-template-columns:minmax(0,1fr);padding-left:6px}#wxBody .wg .wgd{display:none}} /* too narrow for dial and words side by side: the words keep the direction, the dial goes */

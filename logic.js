@@ -261,7 +261,7 @@ L.placeOk = function (e, f, mode) { /* applies to stops and fish alike */
 };
 L.fishOk = function (e, f) {
   const q = (f.q || '').toLowerCase().trim();
-  return (!f.species || e.species === f.species) && (!f.result || (f.result === 'landed' ? e.count > 0 : f.result === 'kept' ? e.kept > 0 : e.lost > 0)) &&
+  return (f.spp && f.spp.length ? f.spp.includes(e.species) : !f.species || e.species === f.species) && (!f.result || (f.result === 'landed' ? e.count > 0 : f.result === 'kept' ? e.kept > 0 : e.lost > 0)) &&
     (!q || [e.bait, e.position, e.gear, e.structure, e.clarity, e.notes, e.text, e.spotName].join(' ').toLowerCase().includes(q));
 };
 L.weight = (e, f) => f.result === 'landed' ? e.count || 0 : f.result === 'kept' ? e.kept || 0 : f.result === 'lost' ? e.lost || 0 : (e.count || 0) + (e.lost || 0);

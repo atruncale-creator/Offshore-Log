@@ -88,12 +88,21 @@ L.species = function (s) {
 };
 
 /* ---------- words to a draft entry ---------- */
+/* a count of fish with no species named: '5 fish', '3 more fish'. Never a size or weight ('19 inch fish', '2 pound fish'), never 'fish on', and never none */
+const SOMEFISH = new RegExp('\\b([1-9]\\d*)(?: (?!pounds?\\b|lbs?\\b|inch|in\\b|ft\\b|feet\\b|foot\\b|degrees?\\b|fathoms?\\b|minutes?\\b|hours?\\b|miles?\\b)[a-z]+)? fish\\b(?! on\\b(?! (?:(?:a|an|the|some) )?(?:[a-z]+ )?(?:' + LURE + ')\\b))'); /* '5 fish on, lost 2' is five bites, not five fish landed; '5 fish on clams' is five fish */
+/* a start that names its place straight after the start word: 'starting on the north barge', 'started at the Mohawk' */
+const STARTAT = /^(?:(?:we(?:'re| are)|i'?m|just|now|ok(?:ay)?|all ?right) )*(?:start(?:ing|ed)?|begin(?:ning)?|began)(?: (?:up|out|off|here))? (?:on|at|over) (?:top of )?(?:the )?(?!(?:the|time|my|our|a|an|it|this|that|ebb|flood|incoming|outgoing|slack|high|low|tide|way|next|last|first|second)\b)[a-z_]/;
+/* words that open with the bait and name no fish: 'on green crab 40 feet down', 'using clams'. 'rig' alone is left out: 'on the rig' is a place in the Gulf */
+const BAITFIRST = new RegExp('^(?:(?:caught|got|had) (?:them|him|her|it|all|both) )?(?:on|using) (?:(?:a|an|the|some) )?(?:(?:green|white|pink|blue|black|purple|red|yellow|chartreuse|zucchini|gold|silver|pearl|rainbow|diamond|live|dead|rigged|chunk|butterfly|slow pitch|fresh|cut|whole|frozen|salted|big|small) ){0,3}(?!(?:rig|naked)\\b)(?:' + LURE + ')\\b');
+/* where, said after the bait, is not part of the bait: 'green crab on the wreck' */
+const BAITPLACE = / (?:on|at|over|off|near|by)(?: top of)? (?:the |a )?(?:canyon|wreck|reef|rock ?pile|rocks?|ledge|lump|ridge|edge|snags?|rubble|bottom|barge|pots?|drop ?off|hump|channel|inlet|jetty|bridge)\b.*$/;
 L.parse = function (text) {
   const s = L.digits(text || ''), e = {};
   if (!s) return {type: 'note'};
   let m;
   const sp = L.species(s);
-  const start = /\b(start(?:ing|ed)?|begin(?:ning)?|began|setting up|set up|anchor(?:ed|ing)|lines (?:are )?in|deploying)\b/.test(s) && /\b(fish(?:ing)?|troll\w*|chunk\w*|jigging|casting|drift\w*|anchor\w*|lines|spread|drop\w*|bottom)\b/.test(s) && !/\b(engine|motor|won'?t start)\b/.test(s);
+  const start = /\b(start(?:ing|ed)?|begin(?:ning)?|began|setting up|set up|anchor(?:ed|ing)|lines (?:are )?in|deploying)\b/.test(s) && (/\b(fish(?:ing)?|troll\w*|chunk\w*|jigging|casting|drift\w*|anchor\w*|lines|spread|drop\w*|bottom)\b/.test(s) || STARTAT.test(s)) && !/\b(engine|motor|won'?t start)\b/.test(s); /* 'starting on the north barge' names the place straight after the start word, so it is a start without the word fishing */
+  const some = sp ? null : SOMEFISH.exec(s), baitFirst = BAITFIRST.test(s); /* '5 fish' with no species named is still a count of fish; 'on green crab 40 feet down' is a detail about a fish */
   const leave = /\b(leaving|pulling (?:the )?(?:anchor|hook)|done (?:here|fishing)|lines (?:out|up)|heading (?:home|in|back)|picking up|pick up and move|moving (?:off|spots|on)|on the move)\b/.test(s);
   const hooked = /\b(fish on|hooked? ?up|hooked|bites?|bit|knock ?down|strike|double header|on the (?:line|rod))\b/.test(s);
   const out = {
@@ -110,6 +119,8 @@ L.parse = function (text) {
   else if (leave) e.type = 'leave';
   else if (/\b(engine|motor|alarm|overheat\w*|bilge|pump|leak\w*|fuel|batter\w*|electronics|steering|broken|not working|prop)\b/.test(s) && !out.lost) e.type = 'issue';
   else if (out.lost || out.landed || /^(?:he|she|it)(?:'s| is| was)\b.*\b(?:inch|pound|lb)/.test(s)) e.type = 'update';
+  else if (some) e.type = 'fish'; /* a count of fish with no species: the species stays blank and Review asks for it */
+  else if (baitFirst) e.type = 'update';
   else if (/\b(water|temp|current|visibility|color)\b/.test(s)) e.type = 'water';
   else e.type = 'note';
 
@@ -138,6 +149,7 @@ L.parse = function (text) {
   const lo = /\blost (\d+)(?! ?(?:lb|pound|inch|ft|feet))\b/.exec(s) || /\b(\d+)(?: more)? (?:lost|pulled hooks?|break ?offs?)\b/.exec(s);
   let c = null;
   if (sp) { const b = s.slice(0, sp.i).match(/(\d+)(?: (?!pound|lb|inch|ft|feet|degree)[a-z]+){0,2} ?$/); if (b) c = N(b[1]); }
+  if (c === null && some && !saw && !heard && !/\blost \d+(?: [a-z]+)? fish\b/.test(s)) c = N(some[1]); /* '5 fish, 3 kept' keeps the 5. Fish seen or heard about are not counted, and 'lost 2 fish' is read as lost, as before */
   if (k || sh) { const kn = k ? N(k[1]) : null, rn = sh ? N(sh[1]) : 0; e.kept = kn === null ? 0 : kn; e.count = Math.max(c || 0, (kn || 0) + rn); }
   else if (c !== null) e.count = c;
   if (rel && c !== null) e.kept = Math.max(0, c - N(rel[1]));
@@ -167,7 +179,7 @@ L.parse = function (text) {
   const segs = s.split(/[,;]|\.(?:\s|$)| (?=biggest|smallest|largest|lost|released|kept)/);
   for (const g of segs) {
     let b = /\b(?:on|using|ate|with) (?:a |an |the )?(.+)$/.exec(g);
-    if (b && lureRe.test(b[1]) && !(pm && b[1].trim() === pm[0])) { e.bait = b[1].replace(posRe, '').replace(/ (?:in|at|down) \d+.*$/, '').replace(/^(?:on|with|the|a) /, '').replace(/ (?:on|with|the)$/, '').trim(); break; }
+    if (b && lureRe.test(b[1]) && !(pm && b[1].trim() === pm[0])) { e.bait = b[1].replace(posRe, '').replace(/ (?:in|at|down) \d+.*$/, '').replace(/ \d+(?:\.\d+)? ?(?:ft|feet|foot|'|fathoms?)\b.*$/, '').replace(BAITPLACE, '').replace(/^(?:on|with|the|a) /, '').replace(/ (?:on|with|the)$/, '').trim(); break; }
   }
   if (!e.bait) for (const g of segs) { /* "on a live spot", "on bluefish chunks": a fish that is often bait, named straight after bait wording, is the bait even though it is not in the lure list. "with" needs "live", "dead" and the like, so "a sea bass with a bluefish" stays two fish */
     const b = /\b(on|using|ate|took|with) (?:a |an |the |some )?((?:(?:live|dead|fresh|cut|chunked|rigged|whole|frozen|salted) )*)(.+)$/.exec(g); if (!b || (b[1] === 'with' && !b[2])) continue;

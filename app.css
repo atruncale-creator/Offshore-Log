@@ -504,3 +504,61 @@ html #wxEnd{flex:none;min-height:44px;margin:0;padding:0 12px;font:600 16px/1 va
 @media (min-width:1100px){html.desk.statside.wx2 #wxP{width:640px}html.maphome.statside.wx2 #chart,html.maphome.statside.wx2 header{right:640px}}
 @media (max-width:359px){#wxBody .wxh2{flex-wrap:wrap}.wc2{grid-template-columns:58px minmax(0,1fr) minmax(0,1fr)}.wc2>span{padding:1px 4px}}
 .wc2.wc2h>select{grid-row:1}.wc2.wc2h>#wxPlace{grid-column:1}.wc2.wc2h>#wxPlace2{grid-column:2}@container (min-width:560px){.wc2.wc2h>#wxPlace{grid-column:2}.wc2.wc2h>#wxPlace2{grid-column:3}} /* the two place choosers always sit side by side over their columns, at every width */
+
+/* ---------- the tour (offshore-30): a light on one control, a bone card with green words beside it. Bone and working green only; the dimming is plain black, as behind a box */
+#tourHole{position:fixed;z-index:90;pointer-events:none;box-sizing:border-box;border-radius:12px;box-shadow:0 0 0 3px #f1ebda,0 0 0 200vmax #0009;transition:left .28s ease,top .28s ease,width .28s ease,height .28s ease,border-radius .28s ease}
+#tourHole.none{box-shadow:0 0 0 200vmax #0006}#tourHole.none.see{box-shadow:none}
+#tourHole:not(.none)::after{content:"";position:absolute;inset:-3px;border-radius:inherit;border:3px solid #f1ebda;animation:tourPulse 1.5s ease-out infinite}
+@keyframes tourPulse{from{inset:-3px;opacity:.95}to{inset:-20px;opacity:0}}
+#tourCard{position:fixed;z-index:91;left:12px;right:12px;width:auto;max-width:460px;margin:0 auto;box-sizing:border-box;background:var(--card);color:var(--ink);border:2px solid var(--ink);border-radius:var(--r);padding:10px 14px 14px;box-shadow:0 10px 30px #0008;font-family:var(--font)}
+#tourCard.top{top:calc(10px + env(safe-area-inset-top,0px))}#tourCard.bot{bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+#tourCard.indlg{position:sticky;top:0;left:auto;right:auto;bottom:auto;z-index:4;max-width:none;margin:0;border-radius:0;border-width:0 0 2px;box-shadow:0 6px 16px #0004}
+#tourCard .tq{display:flex;align-items:center;gap:10px;min-height:44px}
+#tourCard .tq b{font:600 15px/1 var(--font-data);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+#tourCard .td{display:flex;gap:4px;flex:1;min-width:0}#tourCard .td i{flex:1;max-width:22px;height:5px;background:var(--ga-line-soft,#1b4a3540)}#tourCard .td i.on{background:var(--ink)}
+#tourCard button{font:600 17px/1.2 var(--font);min-height:48px;padding:0 16px;border-radius:var(--r);border:2px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer}
+#tourCard [data-t=skip]{margin-left:auto;min-height:44px;border:0;background:none;text-decoration:underline;padding:0 4px 0 12px}
+#tourCard p{color:var(--ink);margin:2px 0 0;font-size:19px;line-height:1.32;font-weight:500}#tourCard p.tfine{font-size:16px;font-weight:400;margin-top:6px}
+#tourCard .tf{display:flex;justify-content:flex-end;margin-top:12px}#tourCard .tf button{min-width:112px}
+#tourCard .tf button.go{flex:1;min-height:60px;font-size:21px;border-color:var(--mag);background:var(--mag);color:var(--onmag)}
+#tourCard button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#tourFinger{position:fixed;z-index:92;left:50%;top:60%;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;background:#f1ebda;box-shadow:0 3px 10px #0009;pointer-events:none;transition:left .5s ease,top .5s ease,transform .18s ease}
+#tourFinger::after{content:"";position:absolute;inset:12px;border-radius:50%;background:#1b4a35}#tourFinger.tap{transform:scale(.72)}
+label.tourhi{outline:3px solid var(--ink);outline-offset:2px;border-radius:6px}
+html.tour #toast{display:none}
+@media (prefers-reduced-motion:reduce){#tourHole,#tourFinger{transition:none}#tourHole:not(.none)::after{animation:none}}
+@media (max-width:340px){#tourCard{left:8px;right:8px;padding:8px 12px 12px}#tourCard p{font-size:18px}}
+/* ---- Rising tide (offshore-31): the waiting mark inside the app (tide() in app.js). The owner's artwork and timing; it takes the colour of the words it sits with, so it is green on bone and bone on a green button, and never a map colour. --d: how long until it shows (0.3 s unless its place was already waiting); --t: where in its motion it starts, so a redraw does not start it over ---- */
+.tw{display:inline-block;flex:none;width:26px;height:26px;margin:0 7px 0 0;vertical-align:-7px;color:inherit;opacity:0;animation:tw-in .2s linear var(--d,.3s) forwards}
+.tw.on{opacity:1;animation:none}
+.tw.m{display:block;width:64px;height:64px;margin:14px 0 8px}
+.tw.g{display:block;grid-row:1/3;width:38px;height:38px;margin:0}
+.gp small .tw{display:block;width:22px;height:22px;margin:0 5px 0 0}.gp small:has(.tw){display:flex;align-items:center}
+@keyframes tw-in{to{opacity:1}}
+.gh-tide{display:block;width:100%;height:100%}
+.gh-tide-l{animation:gh-tide-l 4.8s cubic-bezier(.45,0,.55,1) var(--t,0s) infinite}
+@keyframes gh-tide-l{0%,100%{transform:translateY(840px)}46%,58%{transform:translateY(110px)}}
+.gh-tide-w{animation:gh-tide-w 1.6s linear var(--t,0s) infinite}
+.gh-tide-k{animation:gh-tide-w 2.4s linear var(--t,0s) infinite reverse}
+@keyframes gh-tide-w{to{transform:translateX(400px)}}
+@media(prefers-reduced-motion:reduce){.gh-tide-l,.gh-tide-w,.gh-tide-k{animation:none}.gh-tide-l{transform:translateY(-100px)}.gh-tide{animation:gh-tide-fade 2.4s ease-in-out infinite!important}.tw{opacity:1}} /* !important: the app stops every animation for reduced motion (line 54); the slow fade is the supplied stand-in for the motion and is kept */
+@keyframes gh-tide-fade{50%{opacity:.55}}
+#busy,#key{color:var(--ga-ink)}
+
+/* the species box in the entry editor (offshore-31): fish pictures to press, under the typed box */
+.espp{display:flex;flex-wrap:wrap;gap:6px;margin-top:-4px}.espp:empty{display:none}
+.espb{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin:0;padding:4px 10px;border:1px solid var(--ga-line);border-radius:var(--r0);background:var(--card);color:var(--ink);font:500 15px/1.2 var(--font);text-align:left}
+span.espb.on{border-color:var(--ink)}
+/* offshore-31: Weather at full height on small screens. A short narrow screen keeps the place, the time and Now on one row, so every gauge shows above the fold; a phone on its side gets three gauges across without dials, so both rows show. The timeline is one scroll of the sheet away. */
+@media (max-width:359px) and (max-height:640px){#wxBody .wxh{flex-wrap:nowrap}#wxBody .wxh select{flex:1 1 0;min-width:84px}#wxBody .wxh #wxWhen{flex:none}#wxBody .wxh [data-wx]{padding-left:10px;padding-right:10px}}
+@media (max-height:480px) and (min-width:700px){html:not(.desk) #wxBody .wxb{grid-template-columns:repeat(3,minmax(0,1fr))}html:not(.desk) #wxBody .wg{grid-template-columns:minmax(0,1fr);padding-left:6px}html:not(.desk) #wxBody .wg .wgd{display:none}html:not(.desk) #wxBody .wg{height:44px;grid-template-rows:17px 23px;padding-top:1px;padding-bottom:1px}html:not(.desk) #wxBody .wg .wl,html:not(.desk) #wxBody .wg .wd{line-height:17px}html:not(.desk) #wxBody .wg .wv{line-height:23px}html:not(.desk) #wxBody .wg .wr{line-height:20px}html:not(.desk) #wxBody .wxb{margin-bottom:2px}}
+/* offshore-31: on the narrowest screens the three buttons under an entry keep their whole words (Approve was cut short at 320 wide) */
+@media (max-width:359px){.acts{gap:6px}.acts button{padding-left:8px;padding-right:8px}.acts .go{flex:1 1 auto}}
+
+/* offshore-31, from the audit */
+html.maphome.st2 #dayBar{top:calc(var(--top) + 102px)}html.maphome.st2 #chart.photo #pin{top:calc(var(--top) + 152px)} /* a second status (Offline, Not saving) sits where the photo's day bar was: the bar drops a row */
+html:not(.desk) #hitsBox .grab{height:auto;padding-bottom:6px}html:not(.desk) #hitsBox .grab b,html:not(.desk) #hitsBox .grab span{white-space:normal;overflow-wrap:anywhere} /* a tapped mark's name and depth wrap instead of losing their ends (they were cut at 320 wide, and the depth line at 390 too) */
+@media(max-height:480px){html:not(.desk) #onb .obf{position:static;min-height:0}} /* a device on its side: the setup button follows the words instead of sitting over them */
+.chip{background:var(--card);border:2px solid var(--ink)} /* Review's answers read as buttons, not as switched-off ones */
+html:not(.desk) #dock>[data-p]{padding:0 6px} /* "Weather" no longer touches the edges of its button */
+.rpic{color-scheme:light dark}:root[data-theme=light] .rpic{color-scheme:light}:root[data-theme=dark] .rpic{color-scheme:dark}html .rpic text,html .rpic circle.rd{fill:var(--mink)} /* the little region maps follow the device like the big one, so their place names do too: bone on the night water, not green on it */

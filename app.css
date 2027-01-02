@@ -370,7 +370,7 @@ html .rpic text{font-family:var(--font-data)}
 html.desk [aria-label]:is(:hover,:focus-visible)::after{font:500 15px/1.4 var(--font-data)!important}
 html.desk header strong,html.desk.maphome header strong{font-size:20px;color:var(--ga-on-bar)}
 /* offshore-35: in the web view the G mark stands where the word was, at the top of the rail. The word stays in the page for screen readers */
-html.desk header strong,html.desk.maphome header strong{top:24px;height:22px;font-size:0;color:transparent;background:var(--brand);-webkit-mask:url(logo-g.png) center/22px 22px no-repeat;mask:url(logo-g.png) center/22px 22px no-repeat} /* offshore-36: a green G on the rail, no tile behind it */
+html.desk header strong,html.desk.maphome header strong{top:21px;height:28px;font-size:0;color:transparent;background:var(--brand);-webkit-mask:url(logo-g.png) center/28px 28px no-repeat;mask:url(logo-g.png) center/28px 28px no-repeat} /* offshore-36: a green G on the rail, no tile behind it */
 /* the header band, and the tab bar: bar, on-bar, and bar-active with a 3px rule above the tab you are on */
 header{background:var(--ga-band);border-bottom:1px solid var(--ga-line)}html.maphome header{border-bottom:0}
 nav#tabs{background:var(--ga-bar);border-top:1px solid var(--ga-line)}nav a{color:var(--ga-on-bar);font:700 15px/18px var(--font-data)}nav a[aria-current]{color:var(--ga-bar-active);border-top-color:var(--ga-bar-active)}nav a:focus-visible{outline-color:var(--ga-bar-active);outline-offset:-4px}

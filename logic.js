@@ -396,12 +396,14 @@ L.WXEDGE = 85; L.TIDENM = 30; L.METNM = 20;
 L.BAYNM = 10; L.BAYSEANM = 5;
 /* stations of a list within max miles, nearest first. i is where the latitude sits in each row (longitude follows it). */
 L.nearSt = (list, la, lo, max, i) => (list || []).map(s => ({s, nm: L.nm(la, lo, s[i], s[i + 1])})).filter(x => x.nm <= max).sort((a, b) => a.nm - b.nm);
-/* Is this point inside a bay, sound or river? Tide stations stand on the shore, so water with stations all the way round it (no half of the compass empty within 15 miles) is enclosed. Open water off a beach has them on one side only. Used to keep open-ocean wave figures out of sheltered water. */
-L.sheltered = function (la, lo, tide) {
-  const b = (tide || []).filter(s => Math.abs(s[2] - la) < .3 && L.nm(la, lo, s[2], s[3]) <= 15).map(s => (Math.atan2((s[3] - lo) * Math.cos(la * Math.PI / 180), s[2] - la) * 180 / Math.PI + 360) % 360).sort((x, y) => x - y);
-  if (b.length < 3) return false; let gap = b[0] + 360 - b[b.length - 1]; for (let i = 1; i < b.length; i++) gap = Math.max(gap, b[i] - b[i - 1]);
-  return gap < 180;
+/* Is this point inside a bay, sound or river? Tide stations stand on the shore, so water with stations all the way round it is enclosed; open water off a beach has them on one side only. Used to keep open-ocean wave figures out of sheltered water.
+   offshore-37: the first rule (no half of the compass empty of stations within 15 miles) also caught open ocean wherever the coast bends round it: off Sandy Hook, Rockaway and Cape May out to 3 miles and more, and close in off Manasquan, Ocean City and Virginia Beach, so no waves showed there. Now the ring has to be tighter: no gap wider than 150 degrees among the stations within 8 miles (a bay a few miles across), or none wider than 110 degrees within 15 (a wide bay or sound). Checked against 66 open-beach points from New Hampshire to the Gulf (20 wrongly sheltered before, 4 now) and 24 bays and sounds (1 missed before, 2 now: Pamlico Sound and the Indian River, too wide or too thinly stationed for any ring). */
+L.shelGap = function (la, lo, tide, R) {
+  const b = (tide || []).filter(s => Math.abs(s[2] - la) < .3 && L.nm(la, lo, s[2], s[3]) <= R).map(s => (Math.atan2((s[3] - lo) * Math.cos(la * Math.PI / 180), s[2] - la) * 180 / Math.PI + 360) % 360).sort((x, y) => x - y);
+  if (b.length < 3) return 360; let gap = b[0] + 360 - b[b.length - 1]; for (let i = 1; i < b.length; i++) gap = Math.max(gap, b[i] - b[i - 1]);
+  return gap;
 };
+L.sheltered = (la, lo, tide) => L.shelGap(la, lo, tide, 8) < 150 || L.shelGap(la, lo, tide, 15) < 110;
 /* NOAA's high and low water predictions (times in GMT) to [{k, at}] */
 L.hilo = j => ((j && j.predictions) || []).map(p => ({k: p.type === 'H' ? 'high' : p.type === 'L' ? 'low' : '', at: Date.parse(String(p.t).replace(' ', 'T') + ':00Z')})).filter(p => p.k && p.at === p.at).sort((a, b) => a.at - b.at);
 /* the same record L.tide gives, from a list of highs and lows: the nearest one within 7 hours */

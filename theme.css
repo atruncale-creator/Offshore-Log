@@ -19,6 +19,10 @@
   --ga-night-water: #1f4a58;
   --ga-olive-gold: #4d472b;
   --ga-bone: #f1ebda;
+  --ga-grey: #e3e6e7;
+  --ga-charcoal: #2c312f;
+  --ga-mist: #dfe3e1;
+  --ga-signal-green: #4cad82;
   --ga-font-display: "Saira Condensed", "Arial Narrow", Arial, sans-serif;
   --ga-font-sans: Saira, Arial, sans-serif;
   --ga-font-data: "Chakra Petch", Arial, sans-serif;
@@ -122,22 +126,56 @@
 .ga-label { font: 600 16px/22px var(--ga-font-data); } /* Labels, map names, map tools, dates and captions. */
 .ga-tab { font: 700 15px/18px var(--ga-font-data); } /* Tab bar only. The smallest size allowed. */
 
-/* ---- The app's own theme, offshore-27 (the owner's decision after seeing mockups; this departs from BRAND.md) ----
-   One look for the interface in light and dark mode: bone surfaces, working green words, icons, outlines and rules, and a green fill with bone words for the main action and for anything selected. No navy in the interface. Chart blue, night water, chart gold and olive gold belong to the map picture alone: the --ga-map-* roles above are untouched and still follow the device's light or dark setting, so only the map changes between the two. */
+/* ---- The app's own theme, offshore-39 (the owner's decision of 1 Jan 2027 after seeing mockups; it replaces the bone look of offshore-27) ----
+   Light mode: cool light grey surfaces, working green words, icons, outlines and rules, and a green fill with grey words for the main action and for anything selected.
+   Dark mode: charcoal surfaces, mist (light grey) words and icons, mid-grey outlines, and the same green fill with mist words for the main action and for anything selected. Green is never used for words on charcoal: it does not show. Signal green, a lighter green, marks the current tab.
+   No navy and no bone in the interface. Chart blue, night water, chart gold, olive gold and bone belong to the map picture alone: the --ga-map-* roles above are untouched and follow the device's light or dark setting. */
 :root:root:root {
   color-scheme: light;
-  --ga-page: var(--ga-bone);
-  --ga-card: var(--ga-bone);
-  --ga-band: var(--ga-bone);
+  --ga-page: var(--ga-grey);
+  --ga-card: var(--ga-grey);
+  --ga-band: var(--ga-grey);
   --ga-selected: var(--ga-working-green);
   --ga-headline: var(--ga-working-green);
   --ga-ink: var(--ga-working-green);
   --ga-ink-muted: #1b4a35cc;
   --ga-action: var(--ga-working-green);
-  --ga-on-action: var(--ga-bone);
+  --ga-on-action: var(--ga-grey);
   --ga-line: var(--ga-working-green);
   --ga-line-soft: #1b4a3540;
-  --ga-bar: var(--ga-bone);
+  --ga-bar: var(--ga-grey);
   --ga-on-bar: var(--ga-working-green);
   --ga-bar-active: var(--ga-working-green);
+}
+@media (prefers-color-scheme: dark) {
+  :root:root:root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ga-page: var(--ga-charcoal);
+    --ga-card: var(--ga-charcoal);
+    --ga-band: var(--ga-charcoal);
+    --ga-headline: var(--ga-mist);
+    --ga-ink: var(--ga-mist);
+    --ga-ink-muted: #dfe3e1cc;
+    --ga-on-action: var(--ga-mist);
+    --ga-line: #6b7471;
+    --ga-line-soft: #dfe3e133;
+    --ga-bar: var(--ga-charcoal);
+    --ga-on-bar: var(--ga-mist);
+    --ga-bar-active: var(--ga-signal-green);
+  }
+}
+:root:root:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ga-page: var(--ga-charcoal);
+  --ga-card: var(--ga-charcoal);
+  --ga-band: var(--ga-charcoal);
+  --ga-headline: var(--ga-mist);
+  --ga-ink: var(--ga-mist);
+  --ga-ink-muted: #dfe3e1cc;
+  --ga-on-action: var(--ga-mist);
+  --ga-line: #6b7471;
+  --ga-line-soft: #dfe3e133;
+  --ga-bar: var(--ga-charcoal);
+  --ga-on-bar: var(--ga-mist);
+  --ga-bar-active: var(--ga-signal-green);
 }

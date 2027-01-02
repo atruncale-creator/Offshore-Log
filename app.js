@@ -1135,7 +1135,7 @@ function wxDraw() {
   const line = (a, Y, w) => { c.strokeStyle = ink; c.lineWidth = w; for (const g of runs(a)) { c.beginPath(); g.forEach((i, n) => n ? c.lineTo(X(T[i]), Y(a[i])) : c.moveTo(X(T[i]), Y(a[i]))); if (g.length === 1) c.lineTo(X(T[g[0]]) + 1, Y(a[g[0]])); c.stroke(); } };
   const label = (s, x, y, bold) => { c.font = (bold ? '600' : '500') + ' 15px ' + FONT_DATA; c.textAlign = 'center'; c.fillStyle = ink; say(s, x, y); };
   const num = (t, s, y, deg) => { c.font = '600 15px ' + FONT_DATA; const w = c.measureText(s).width, x = X(t) - (w + (deg == null ? 0 : 13)) / 2; if (deg != null) arrow(x + 5, y - 5, deg, 5); c.textAlign = 'left'; c.fillStyle = ink; say(s, x + (deg == null ? 0 : 13), y); }; /* a row's number every six hours, on one line at the top of the row, with its arrow beside it */
-  const fillTo = P.dark ? 'rgba(197,224,232,.24)' : 'rgba(27,74,53,.18)', band = P.dark ? 'rgba(241,235,218,.16)' : 'rgba(27,74,53,.12)'; /* working green, thinned */
+  const fillTo = P.dark ? 'rgba(197,224,232,.24)' : 'rgba(27,74,53,.18)', band = P.dark ? 'rgba(223,227,225,.16)' : 'rgba(27,74,53,.12)'; /* working green, thinned */
   for (const row of lay.rows) { const y0 = row.y, h = row.h;
     c.strokeStyle = rule; c.lineWidth = 1; c.beginPath(); c.moveTo(0, y0 + h + 3.5); c.lineTo(Wd, y0 + h + 3.5); c.stroke();
     const yN = y0 + 15, pt = y0 + 21;

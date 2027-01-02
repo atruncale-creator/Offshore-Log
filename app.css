@@ -369,6 +369,8 @@ html .rpic text{font-family:var(--font-data)}
 #key .sk{height:32px}#key{font-weight:500}html #dock>[data-p]{width:auto;min-width:64px;padding:0 2px}@media(max-width:339px){html #dock>[data-p]{min-width:60px}}/* the dock keeps its size; a label that is wider in the new typeface (Weather) gets the few points it needs */
 html.desk [aria-label]:is(:hover,:focus-visible)::after{font:500 15px/1.4 var(--font-data)!important}
 html.desk header strong,html.desk.maphome header strong{font-size:20px;color:var(--ga-on-bar)}
+/* offshore-35: in the web view the G mark stands where the word was, at the top of the rail. The word stays in the page for screen readers */
+html.desk header strong,html.desk.maphome header strong{top:14px;height:44px;font-size:0;color:transparent;background:url(email-logo.png) center/44px 44px no-repeat}
 /* the header band, and the tab bar: bar, on-bar, and bar-active with a 3px rule above the tab you are on */
 header{background:var(--ga-band);border-bottom:1px solid var(--ga-line)}html.maphome header{border-bottom:0}
 nav#tabs{background:var(--ga-bar);border-top:1px solid var(--ga-line)}nav a{color:var(--ga-on-bar);font:700 15px/18px var(--font-data)}nav a[aria-current]{color:var(--ga-bar-active);border-top-color:var(--ga-bar-active)}nav a:focus-visible{outline-color:var(--ga-bar-active);outline-offset:-4px}
